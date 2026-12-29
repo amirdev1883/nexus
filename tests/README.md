@@ -20,7 +20,7 @@ repository access.
 
 These checks cannot determine whether a guide preserves all requirements
 or identify every possible disclosure. Review content, links, staged files
-and public commit metadata manually. CI has no application tests in Phase 0.
+and public commit metadata manually. CI also builds Compose and runs Django tests. The browser suite requires a disposable installation at 127.0.0.1:18947 with the synthetic demo account from frontend/tests. Run npm run e2e in frontend after installing Playwright Chromium.
 
 ## Add tests with the owning workflow
 
@@ -39,3 +39,9 @@ Use synthetic data, private temporary storage and fake providers. Never use
 production credentials, uploads, database copies or a runner on the owner's
 production host for public CI. Follow the [data policy](../docs/DATA_POLICY.md)
 for owner-controlled recovery drills.
+
+Run `python backend/manage.py shell < tests/browser_fixture.py` once in
+the disposable test environment before each browser run. The fixture adds
+an unanswered synthetic assessment. The tests run a loopback server and
+use the built assets. CI starts the isolated Compose stack instead. Tests
+depend on an unauthenticated browser context and a fresh test database.

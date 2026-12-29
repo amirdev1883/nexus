@@ -1,0 +1,393 @@
+import { useState, useEffect } from "react";
+import { type Row, useData, Form, refOf, type Field, note } from "./ui";
+import { Jobs, Summary } from "./Library";
+type Data = { parts: Row[]; summaries: Row[]; jobs: Row[]; attempts: Row[] };
+const fields: Field[] = [
+  ["count", "Questions (1–20)", "number!"],
+  ["difficulty", "Difficulty", "text!", ["Easy", "Medium", "Hard"]],
+  [
+    "type",
+    "Format",
+    "text!",
+    ["mixed", "single", "multi", "boolean", "blank", "open", "scenario"],
+  ],
+];
+function score(v: number | null) {
+  return v == null ? "Insufficient evidence" : v + "%";
+}
+export function Revision({ page }: { page: string }) {
+  const { data, message, submit, refresh } = useData<Data>("revision/history");
+  const [review, read] = useState(""),
+    [focus, open] = useState(""),
+    [inspect, show] = useState(""),
+    [filter, search] = useState(""),
+    [selected, choose] = useState<string[]>([]);
+  useEffect(() => {
+    if (data?.jobs.some((j) => ["running", "queued"].includes(j.state))) {
+      const t = setTimeout(refresh, 3000);
+      return () => clearTimeout(t);
+    }
+  }, [data]);
+  if (!data) return <>{message}Loading revision history…</>;
+  const { parts, summaries, jobs, attempts } = data;
+  const generation = (s: Row, k: string, label: string, a?: Row) => (
+    <Form
+      button={label}
+      primary
+      fields={fields}
+      initial={{ difficulty: "Medium", type: "mixed", count: 5 }}
+      submit={async (v) => {
+        const ok = await submit({
+          kind: k,
+          summary: s.id,
+          ...v,
+          ...(a ? refOf(a) : {}),
+        });
+        if (ok) {
+          open("");
+          show("");
+          location.hash = "Quizzes";
+        }
+        return ok;
+      }}
+    />
+  );
+  const attempt = attempts.find((a) => a.id === focus) ?? attempts[0];
+  const questions: Row[] = attempt?.items || [];
+  const item =
+    questions.find((i) => i.id === inspect) ??
+    questions.find((i) => !i.answered) ??
+    questions.at(-1);
+  const practice = async (ids: string[]) => {
+    if (await submit({ kind: "practice", questions: ids })) {
+      open("");
+      show("");
+      location.hash = "Quizzes";
+    }
+  };
+  function bookmark(q: Row) {
+    return (
+      <button
+        onClick={() =>
+          submit({ kind: "bookmark", ...refOf(q), saved: !q.saved })
+        }
+      >
+        {q.saved ? "Remove bookmark" : "Save question"}
+      </button>
+    );
+  }
+  function answered(i: Row) {
+    const q = i.question;
+    return (
+      <section className="stack">
+        <h3>
+          {q.disputed
+            ? "Under review"
+            : i.points === 100
+              ? "Correct"
+              : i.points == null
+                ? "Awaiting grading"
+                : i.points + " / 100"}
+        </h3>
+        <p>Your answer · {i.response.join(", ")}</p>
+        <b>Answer · {q.solution.join(", ")}</b>
+        <article>{q.explanation}</article>
+        {i.grades.map((g: Row) => (
+          <p key={g.id}>
+            {g.origin} · {g.points}/100 {g.origin !== "Exact v1" && g.reason}
+          </p>
+        ))}
+        <div className="row">
+          {i.grades.length === 0 && (
+            <button onClick={() => submit({ kind: "grade", ...refOf(i) })}>
+              Request grading
+            </button>
+          )}
+          {q.detail ? (
+            <details open>
+              <summary>More Explanation</summary>
+              <article>{q.detail}</article>
+            </details>
+          ) : (
+            <button onClick={() => submit({ kind: "explain", ...refOf(i) })}>
+              More Explanation
+            </button>
+          )}
+          <Form
+            button={
+              q.disputed ? "Resolve and reassess" : "Report Incorrect Question"
+            }
+            fields={
+              q.disputed
+                ? [
+                    ["points", "Points out of 100", "number!"],
+                    ["reason", "Reason", "textarea!"],
+                  ]
+                : [["reason", "Reason", "textarea!"]]
+            }
+            submit={(d) =>
+              submit({
+                ...d,
+                kind: q.disputed ? "resolve" : "dispute",
+                ...refOf(i),
+              })
+            }
+          />
+        </div>
+      </section>
+    );
+  }
+  function quiz(i: Row) {
+    const q = i.question,
+      index = questions.indexOf(i),
+      next = questions[index + 1];
+    return (
+      <section className="panel stack" key={i.id}>
+        <small>
+          Question {index + 1} of {questions.length} · Round {i.batch} ·{" "}
+          {q.difficulty}
+        </small>
+        <progress
+          value={questions.filter((x) => x.answered).length}
+          max={questions.length}
+        />
+        <h2>{q.prompt}</h2>
+        {bookmark(q)}
+        {i.answered ? (
+          <>
+            {answered(i)}
+            {next && (
+              <button className="primary" onClick={() => show(next.id)}>
+                Next question
+              </button>
+            )}
+          </>
+        ) : (
+          <form
+            className="stack"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const response = new FormData(e.currentTarget).getAll("response");
+              if (await submit({ kind: "answer", response, ...refOf(i) }))
+                show(i.id);
+            }}
+          >
+            {q.options.length ? (
+              q.options.map((s: string) => (
+                <label className="line" key={s}>
+                  <input
+                    style={{ width: "auto" }}
+                    type={q.kind === "multi" ? "checkbox" : "radio"}
+                    name="response"
+                    value={s}
+                  />
+                  {s}
+                </label>
+              ))
+            ) : (
+              <textarea aria-label="Answer" name="response" required />
+            )}
+            <button className="primary">Submit answer</button>
+          </form>
+        )}
+      </section>
+    );
+  }
+  const saved = Array.from(
+    new Map<string, Row>(
+      attempts
+        .flatMap((a) => a.items)
+        .filter((i) => i.question.saved && i.answered)
+        .map((i) => [i.question.id, i]),
+    ).values(),
+  );
+  return (
+    <div className="stack">
+      <header>
+        <div>
+          <small>LEARNING STUDIO</small>
+          <h1>{page}</h1>
+        </div>
+        <button onClick={refresh}>Refresh</button>
+      </header>
+      {message}
+      <Jobs jobs={jobs} />
+      {page === "Revision" ? (
+        <>
+          <p>
+            Choose a part to review. For a delayed recall check, start before
+            reopening the summary.
+          </p>
+          {parts.map((p) => {
+            const s = summaries.find((x) => x.part_id === p.id);
+            return (
+              <section key={p.id} className="panel stack">
+                <div className="row">
+                  <h2>{p.title}</h2>
+                  <span className="chip">{p.count} sessions</span>
+                  {p.due && (
+                    <span>Next · {new Date(p.due).toLocaleDateString()}</span>
+                  )}
+                </div>
+                <p>
+                  Mastery · {score(p.mastery)}　 Retention ·{" "}
+                  {score(p.retention)}
+                </p>
+                {!s ? (
+                  <a href="#Subjects">Write or generate a summary first</a>
+                ) : review === p.id ? (
+                  <>
+                    <Summary row={s} />
+                    {generation(s, "quiz", "Finish review and generate quiz")}
+                  </>
+                ) : (
+                  <div className="row">
+                    <button onClick={() => read(p.id)}>Review summary</button>
+                    {p.count > 0 && generation(s, "recall", "Recall check")}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+          {!parts.length && <a href="#Subjects">Add a subject first →</a>}
+        </>
+      ) : page === "Saved Questions" ? (
+        <>
+          <input
+            type="search"
+            placeholder="Filter by question, collection, notes or difficulty"
+            value={filter}
+            onChange={(e) => search(e.target.value)}
+          />
+          {selected.length > 0 && (
+            <button onClick={() => practice(selected)}>
+              Practice selected ({selected.length})
+            </button>
+          )}
+          {saved.map((i) => {
+            const q = i.question;
+            if (
+              ![q.prompt, q.note, q.collection, q.difficulty]
+                .join(" ")
+                .toLowerCase()
+                .includes(filter.toLowerCase())
+            )
+              return null;
+            return (
+              <section className="panel stack" key={q.id}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(q.id)}
+                    onChange={(e) =>
+                      choose(
+                        e.target.checked
+                          ? [...selected, q.id]
+                          : selected.filter((x) => x !== q.id),
+                      )
+                    }
+                  />{" "}
+                  {q.prompt}
+                </label>
+                <p>
+                  {q.collection} {q.note}
+                </p>
+                <div className="row">
+                  {bookmark(q)}
+                  <Form
+                    button="Organize"
+                    fields={[note, ["collection", "Collection"]]}
+                    initial={q}
+                    submit={(v) =>
+                      submit({
+                        ...v,
+                        kind: "bookmark",
+                        ...refOf(q),
+                        saved: true,
+                      })
+                    }
+                  />
+                </div>
+                {answered(i)}
+              </section>
+            );
+          })}
+          {!saved.length && (
+            <p>Bookmark a question and answer it to review it here.</p>
+          )}
+        </>
+      ) : !item ? (
+        <a href="#Revision">Start with a review →</a>
+      ) : (
+        <div className="split">
+          <div className="stack">
+            {quiz(item)}
+            {attempt.finished && (
+              <section className="panel stack">
+                <h2>Results · {score(attempt.score)}</h2>
+                <p>
+                  {questions.filter((i) => i.points === 100).length} correct ·{" "}
+                  {questions.filter((i) => i.points === null).length} ungraded
+                  or disputed · {questions.length} total
+                </p>
+                <div className="row">
+                  {questions.map((i, index) => (
+                    <button key={i.id} onClick={() => show(i.id)}>
+                      {index + 1} · {i.points ?? "—"}
+                    </button>
+                  ))}
+                </div>
+                {attempt.mode !== "practice" &&
+                  generation(
+                    { id: attempt.summary_id } as Row,
+                    "more",
+                    "Generate More Questions",
+                    attempt,
+                  )}
+                {questions.some((i) => i.points != null && i.points < 100) && (
+                  <button
+                    onClick={() =>
+                      practice(
+                        questions
+                          .filter((i) => i.points != null && i.points < 100)
+                          .map((i) => i.question.id),
+                      )
+                    }
+                  >
+                    Retry incorrect questions
+                  </button>
+                )}
+                {attempt.feedback ? (
+                  <article>{attempt.feedback}</article>
+                ) : (
+                  <button
+                    onClick={() =>
+                      submit({ kind: "analysis", attempt: attempt.id })
+                    }
+                  >
+                    Analyze performance
+                  </button>
+                )}
+              </section>
+            )}
+          </div>
+          <section className="panel stack">
+            <h2>Quiz history</h2>
+            {attempts.map((a) => (
+              <button
+                key={a.id}
+                onClick={() => {
+                  open(a.id);
+                  show("");
+                }}
+              >
+                {a.mode} · {new Date(a.created).toLocaleDateString()} ·{" "}
+                {a.finished ? score(a.score) : "Resume"}
+              </button>
+            ))}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

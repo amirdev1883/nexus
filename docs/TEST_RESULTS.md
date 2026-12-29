@@ -4,3 +4,19 @@ Phase 0 · Five repository checks passed locally. GitHub job 162480476576
 failed before starting those checks. The replacement validates FETCH_HEAD
 against the event revision.
 Verified event-ref checkout and all five checks from a fresh SHA-256 clone.
+
+## Phase 1
+
+PR #2 and push passed. Django 2/2, Playwright 1/1, Ruff, client build and OpenAPI validation passed. Fresh test Compose install and update, health and separate recovery startup passed. Synthetic files and DB round trip, refusal of nonempty targets, corruption detection and CSRF verified.
+
+## Phase 2
+
+PR #3 CI passed. Four backend checks including DST transitions, template snapshots, progress, correction and promotion passed. Playwright owner and planning journeys passed. Inspected rendered settings and dashboard.
+
+## Phase 3
+
+Five backend tests including mock provider failures and spending denial. Built frontend and verified library through Chromium. PR #4 CI passed.
+
+## Phase 4
+
+Six backend tests passed including question redaction, rejected duplicate, evidence changes and retained grades. Browser verified submission, bookmark, reload and score. PR #5 CI green.

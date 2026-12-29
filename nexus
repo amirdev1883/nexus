@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+export NEXUS_ROOT="$(realpath -m "${NEXUS_ROOT:-$HOME/.local/share/nexus}")"
+export LOCAL_UID="$(id -u)" LOCAL_GID="$(id -g)"
+export NEXUS_RELEASE="$(git rev-parse --short=12 HEAD)"
+current=$NEXUS_RELEASE
+if [[ -f "$NEXUS_ROOT/release" ]]; then NEXUS_RELEASE=$(cat "$NEXUS_ROOT/release"); fi
+export COMPOSE_PROJECT_NAME="nexus-$(printf %s "$NEXUS_ROOT" | sha256sum | cut -c1-12)"
+[[ "$NEXUS_ROOT/" != "$PWD/"* && "$NEXUS_ROOT" != / ]] || exit 1
+root=$NEXUS_ROOT
+compose() { docker compose -f compose.yaml "$@"; }
+manage() { compose run --rm -T web python manage.py "$@"; }
+vault() { compose run --rm -T backup python manage.py archive "$@"; }
+init() {
+    [[ ! -e "$root" ]] || { echo "Refusing to initialize an existing directory"; exit 1; }
+    mkdir -p "$(dirname "$root")"
+    mkdir "$root"
+    mkdir "$root"/{database,media,backups}
+    python3 - "$root" "$1" <<'PY'
+from pathlib import Path
+import secrets,sys
+p=Path(sys.argv[1])
+db='POSTGRES_PASSWORD='+secrets.token_hex(32)+'\n'
+(p/'db.env').write_text(db+'POSTGRES_USER=nexus\nPOSTGRES_DB=nexus\n')
+(p/'app.env').write_text(db+'DJANGO_SECRET_KEY='+secrets.token_hex(48)+'\nNEXUS_ENV='+sys.argv[2]+'\nNEXUS_MEDIA_STORAGE=/media\nNEXUS_BACKUP_STORAGE=/backups\nNEXUS_AI_SPENDING_ENABLED=false\nNEXUS_AI_EXTERNAL_SHARING_ENABLED=false\n')
+import base64
+(p/'recovery.env').write_text('NEXUS_RECOVERY_KEY='+base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()+'\n')
+PY
+    compose build web
+    manage migrate --noinput
+    echo "$NEXUS_RELEASE" > "$root/release"
+    touch "$root/installed" "$root/media/.storage"
+}
+cmd=${1:-help}
+case "$cmd" in
+  install) init "${NEXUS_ENV:-production}"; echo "Run ./nexus owner then ./nexus start"; exit ;;
+  restore|import)
+    src=$(realpath "$2")
+    [[ -f "$src/manifest" ]] || exit 1
+    init recovery
+    cp -r "$src" "$root/backups/recovered"
+    if [[ "$cmd" == restore ]]; then
+      cp "$3" "$root/recovery.env"
+      vault restore recovered
+    else
+      compose run --rm web python manage.py owner
+      vault preview recovered
+      vault import recovered
+    fi
+    echo "Recovery target ready for inspection with ./nexus start"
+    exit ;;
+  help) echo "install | owner | start | stop | restart | health | backup | verify NAME | export NAME | restore PATH KEYFILE | import PATH | update | test | password USER"; exit ;;
+esac
+[[ -f "$root/installed" && -f "$root/media/.storage" && -d "$root/backups" ]] || { echo "Missing installation or storage"; exit 1; }
+# Inspect the postgres-owned volume read-only before any service can initialize it.
+check_db() {
+    docker run --rm --network none --mount "type=bind,src=$root/database,dst=/check,readonly" --entrypoint sh postgres:17-bookworm -c 'test "$(cat /check/PG_VERSION)" = 17'
+}
+if [[ "$cmd" != stop ]]; then check_db; fi
+start() {
+    if grep -q '^NEXUS_ENV=recovery$' "$root/app.env"; then compose up -d web; else compose up -d; fi
+}
+case "$cmd" in
+  owner) compose run --rm web python manage.py owner ;;
+  password) compose run --rm web python manage.py changepassword "$2" ;;
+  start) start ;;
+  stop) compose stop ;;
+  restart) compose stop; start ;;
+  health) curl -fsS "http://127.0.0.1:${NEXUS_PORT:-8787}/health"; compose ps ;;
+  backup) vault backup ;;
+  verify|export) vault "$cmd" "$2" ;;
+  test) grep -q "^NEXUS_ENV=test$" "$root/app.env" || exit 1; manage makemigrations --check --dry-run; manage spectacular --validate --file /tmp/schema.yml; manage test --noinput ;;
+  update)
+    compose stop web worker backup
+    vault backup
+    NEXUS_RELEASE=$current
+    compose build web
+    manage migrate --noinput
+    echo "$NEXUS_RELEASE" > "$root/release"
+    start ;;
+  *) exit 1 ;;
+esac

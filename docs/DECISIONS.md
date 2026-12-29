@@ -5,3 +5,19 @@
   The original checkout treated the 64-character pull revision as an unknown ref.
 - Use stacked branches and manual owner merges. Never change access settings
   to work around publishing errors.
+
+## Phase 1
+
+Use a repeatable-read logical snapshot with immutable original files and encrypted manifest. Restore only to a new isolated root. Credentials stay out of portable exports.
+
+## Phase 2
+
+A dated plan is materialized on first access. Unmapped reports log effort without altering goal progress.
+
+## Phase 3
+
+Keep original file bytes and extract supported text. One PostgreSQL queue and Compose worker for generation.
+
+## Phase 4
+
+Exclude practice and disputed items from mastery. Recall requires a delay. Grade revisions are append-only.

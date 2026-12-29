@@ -11,7 +11,7 @@ permissions:
 jobs:
   repository:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Fetch and verify event revision
         run: |
@@ -26,3 +26,25 @@ jobs:
           git checkout --detach FETCH_HEAD
       - name: Verify documentation, example settings and ignore rules
         run: python3 tests/check_repository.py
+      - name: Build the client and test migrations and domain workflows
+        env:
+          NEXUS_ROOT: ${{ runner.temp }}/nexus-test
+          NEXUS_ENV: test
+        run: |
+          ./nexus install
+          ./nexus test
+      - name: Verify browser journeys on synthetic data
+        env:
+          NEXUS_ROOT: ${{ runner.temp }}/nexus-test
+          NEXUS_ENV: test
+          NEXUS_PORT: 18947
+        run: |
+          export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
+          export NEXUS_RELEASE=$(cat "$NEXUS_ROOT/release")
+          export COMPOSE_PROJECT_NAME="nexus-$(printf %s "$NEXUS_ROOT" | sha256sum | cut -c1-12)"
+          docker compose run --rm -T web python manage.py shell < tests/browser_fixture.py
+          ./nexus start
+          cd frontend
+          npm ci --ignore-scripts --no-fund --no-audit
+          npx playwright install --with-deps chromium
+          NEXUS_TEST_COMPOSE=true npm run e2e

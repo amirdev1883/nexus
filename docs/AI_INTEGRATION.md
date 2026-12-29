@@ -66,3 +66,26 @@ timeouts, duplicate jobs, missing evidence and provider replacement. Review
 source grounding, question ambiguity and grading consistency on controlled
 examples. Defer vector storage until simpler retrieval has measurable gaps.
 See the [product specification](PROJECT_SPEC.md) and [data policy](DATA_POLICY.md).
+
+## Configure the worker
+
+No provider is bundled. To opt in, edit the private app.env outside Git,
+then recreate the services with `./nexus start`. Configure NEXUS_AI_URL as
+a trusted HTTPS chat completions endpoint supporting JSON object mode and
+usage, NEXUS_AI_KEY as the provider key and NEXUS_MODEL as a model identifier.
+NEXUS_MODEL_SUMMARY and equivalent uppercase operation names can override it.
+
+Allow specific operations in NEXUS_AI_SCOPES as a comma-separated list.
+Summary sends all readable material in the selected part. Never enable a
+scope without permission to share its inputs. Both NEXUS_AI_EXTERNAL_SHARING_ENABLED
+and NEXUS_AI_SPENDING_ENABLED must be explicitly true. Set positive integer
+NEXUS_AI_DAY_CENTS and NEXUS_AI_MONTH_CENTS (UTC periods) and the highest
+applicable NEXUS_AI_INPUT_PER_M and NEXUS_AI_OUTPUT_PER_M in cents per
+million tokens. Set a hard cap at the provider too. The UI displays estimated
+USD amounts. Interrupted calls retain their reservation. Check actual charges
+before resubmitting. Workers do not automatically retry uncertain calls.
+
+The quiz scope transmits selected source texts, review and recent prompts.
+The explanation scope includes question, solution and review. The grade
+scope includes the response and rubric. Analysis uses completed answers.
+The exact scope names are quiz, explanation, grade and analysis.

@@ -13,3 +13,19 @@
 
 No runtime, infrastructure deployment, migration or automated recovery job
 is included in this phase.
+
+## Phase 1
+
+### Owner sessions, preferences, private uploads, React shell, Compose, versioned import and encrypted recovery.
+
+## Phase 2
+
+### Daily dashboard, weighted planner, schedules, nested roadmaps and correction history.
+
+## Phase 3
+
+### Source library, immutable summary versions, diagrams and budgeted worker.
+
+## Phase 4
+
+### Scoped quizzes, versioned answers, practice, grading review, recall evidence and scheduling.

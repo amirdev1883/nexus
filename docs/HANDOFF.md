@@ -5,3 +5,19 @@ stack the operational foundation above the fix. Verify isolated creation,
 migrations, login, file storage and encrypted recovery before personal use.
 Read the [status](DEVELOPMENT_STATUS.md), [issues](KNOWN_ISSUES.md),
 [decisions](DECISIONS.md), [test results](TEST_RESULTS.md) and [tasks](TASKS.md).
+
+## Phase 1
+
+feature/phase-1-foundation on e55a4db. Review after PR #2. Next migrate dated plans, activities and goals.
+
+## Phase 2
+
+feature/phase-2-productivity on 570023b. Next add versioned sources and provider controls after this branch.
+
+## Phase 3
+
+feature/phase-3-knowledge on 5305a1b. Next add attempts and evidence linked to reviewed versions.
+
+## Phase 4
+
+feature/phase-4-revision on 058e46a. Next implement periodic reports and scoped coaching.

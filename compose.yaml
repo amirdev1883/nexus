@@ -1,0 +1,46 @@
+x-app: &app
+  image: nexus-local:${NEXUS_RELEASE:?}
+  user: "${LOCAL_UID:?}:${LOCAL_GID:?}"
+  env_file: ["${NEXUS_ROOT:?}/app.env"]
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+  volumes:
+    - type: bind
+      source: ${NEXUS_ROOT}/media
+      target: /media
+      bind: {create_host_path: false}
+    - type: bind
+      source: ${NEXUS_ROOT}/backups
+      target: /backups
+      bind: {create_host_path: false}
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    env_file: ["${NEXUS_ROOT}/db.env"]
+    volumes:
+      - type: bind
+        source: ${NEXUS_ROOT}/database
+        target: /var/lib/postgresql/data
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nexus", "-d", "nexus"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  web:
+    <<: *app
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    ports: ["127.0.0.1:${NEXUS_PORT:-8787}:8000"]
+  worker:
+    <<: *app
+    command: ["python", "manage.py", "worker"]
+  backup:
+    <<: *app
+    env_file: ["${NEXUS_ROOT}/app.env", "${NEXUS_ROOT}/recovery.env"]
+    command: ["sh", "-c", "while true; do python manage.py archive due; sleep 300; done"]

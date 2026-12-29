@@ -1,0 +1,265 @@
+import { useState, useRef, useEffect, type ReactNode } from "react";
+import { X, Plus } from "lucide-react";
+import { api } from "./api";
+export interface Row {
+  id: string;
+  title: string;
+  version: number;
+  archived?: boolean;
+  [field: string]: any;
+}
+export type Change = (d: object) => Promise<boolean>;
+export function useData<T>(path: string) {
+  const [data, set] = useState<T>(),
+    [error, fail] = useState(""),
+    [pending, wait] = useState(false);
+  const lock = useRef(false);
+  async function refresh() {
+    try {
+      set(await api<T>(path));
+      return true;
+    } catch (e) {
+      fail((e as Error).message);
+      return false;
+    }
+  }
+  useEffect(() => {
+    void refresh();
+    const sync = () => {
+      if (!document.hidden && !document.querySelector("dialog[open]"))
+        void refresh();
+    };
+    window.addEventListener("focus", sync);
+    const t = setInterval(sync, 60000);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("focus", sync);
+    };
+  }, [path]);
+  async function submit(d: object, url = path.split("/")[0] + "/change") {
+    if (lock.current) return false;
+    lock.current = true;
+    wait(true);
+    fail("");
+    try {
+      await api(url, d);
+      return await refresh();
+    } catch (e) {
+      fail((e as Error).message);
+      await refresh();
+      return false;
+    } finally {
+      lock.current = false;
+      wait(false);
+    }
+  }
+  return {
+    data,
+    submit,
+    refresh,
+    message: (
+      <>
+        {error && (
+          <button
+            role="alert"
+            onClick={() => {
+              fail("");
+              void refresh();
+            }}
+          >
+            {error} · Refresh
+          </button>
+        )}
+        {pending && (
+          <div className="working" role="status">
+            Saving…
+          </div>
+        )}
+      </>
+    ),
+  };
+}
+export const refOf = (r: Row) => ({ id: r.id, version: r.version });
+export type Field = [string, string, string?, (string | Row)[]?];
+export function Form({
+  button,
+  fields,
+  initial,
+  submit,
+  primary = false,
+  children,
+}: {
+  button: string;
+  fields: Field[];
+  initial?: Partial<Row>;
+  submit: Change;
+  primary?: boolean;
+  children?: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  return (
+    <>
+      <button
+        className={primary ? "primary" : ""}
+        onClick={() => {
+          setError("");
+          ref.current?.showModal();
+        }}
+      >
+        {primary && <Plus />}
+        {button}
+      </button>
+      <dialog ref={ref} aria-label={button}>
+        <form
+          className="stack"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const values: Record<string, unknown> = Object.fromEntries(
+              new FormData(form),
+            );
+            fields.forEach(([key, , type]) => {
+              if (type === "checkbox") values[key] = Boolean(values[key]);
+            });
+            setBusy(true);
+            try {
+              if (await submit(values)) {
+                form.reset();
+                ref.current?.close();
+              } else
+                setError(
+                  "Unable to save. Close to inspect the workspace message.",
+                );
+            } catch (e) {
+              setError((e as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <div className="row">
+            <h2>{button}</h2>
+            <button
+              className="push"
+              type="button"
+              aria-label="Close"
+              onClick={() => ref.current?.close()}
+            >
+              <X />
+            </button>
+          </div>
+          {children}
+          {fields.map(([key, label, type = "text", choices]) => {
+            const required = type.endsWith("!"),
+              kind = type.replace("!", ""),
+              settings = {
+                name: key,
+                required,
+                defaultValue: initial?.[key] ?? "",
+              };
+            return (
+              <label key={key}>
+                {label}
+                {required ? " *" : ""}
+                {choices ? (
+                  <select {...settings}>
+                    <option value="">Choose…</option>
+                    {choices.map((x) =>
+                      typeof x === "string" ? (
+                        <option key={x}>{x}</option>
+                      ) : (
+                        <option key={x.id} value={x.id}>
+                          {x.title}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                ) : kind === "textarea" ? (
+                  <textarea {...settings} />
+                ) : kind === "checkbox" ? (
+                  <input
+                    name={key}
+                    type="checkbox"
+                    defaultChecked={!!initial?.[key]}
+                  />
+                ) : (
+                  <input
+                    {...settings}
+                    type={kind}
+                    min={kind === "number" ? 0 : undefined}
+                  />
+                )}
+              </label>
+            );
+          })}
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          <button disabled={busy} className="primary">
+            {busy ? "Saving…" : "Save"}
+          </button>
+        </form>
+      </dialog>
+    </>
+  );
+}
+export const title: Field = ["title", "Title", "text!"],
+  note: Field = ["note", "Notes", "textarea"],
+  minutes: Field = ["minutes", "Minutes", "number"];
+export function Ring({
+  value,
+  label,
+  color,
+  detail,
+}: {
+  value: number | null;
+  label: string;
+  color: string;
+  detail: string;
+}) {
+  return (
+    <div className="panel ring">
+      <svg width="110" height="110" viewBox="0 0 110 110" aria-hidden>
+        <circle
+          cx="55"
+          cy="55"
+          r="46"
+          fill="none"
+          stroke="var(--line)"
+          strokeWidth="8"
+        />
+        <circle
+          className="arc"
+          cx="55"
+          cy="55"
+          r="46"
+          pathLength="100"
+          fill="none"
+          stroke={color}
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={value ? value + " 100" : "0 100"}
+          transform="rotate(-90 55 55)"
+        />
+        <text
+          x="55"
+          y="61"
+          textAnchor="middle"
+          fontWeight="700"
+          fontSize="21"
+          fill="currentColor"
+        >
+          {value == null ? "—" : value + "%"}
+        </text>
+      </svg>
+      <div>
+        <h3>{label}</h3>
+        <p>{detail}</p>
+      </div>
+    </div>
+  );
+}
