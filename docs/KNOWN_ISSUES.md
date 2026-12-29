@@ -8,3 +8,7 @@
 ## Phase 1
 
 Prior checkout issue resolved in e55a4db. Validate a historical upgrade and final recovery with all domain modules before personal use. Full model exports need memory proportional to application data.
+
+## Phase 2
+
+One prerequisite per step. Calendar integration, layout customization and advanced visualizations remain pending.

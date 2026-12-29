@@ -15,6 +15,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "core",
+    "planning",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

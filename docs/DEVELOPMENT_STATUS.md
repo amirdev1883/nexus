@@ -8,3 +8,7 @@ for branch order.
 ## Phase 1
 
 feature/phase-1-foundation · Owner sessions, preferences, private uploads, React shell, Compose, versioned import and encrypted recovery.
+
+## Phase 2
+
+feature/phase-2-productivity · Daily dashboard, weighted planner, schedules, nested roadmaps and correction history.

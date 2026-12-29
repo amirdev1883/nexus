@@ -1,3 +1,11 @@
+import { Planning } from "./Planning";
+import {
+  LayoutDashboard,
+  ListChecks,
+  Flag,
+  Layers,
+  History,
+} from "lucide-react";
 import { useState, useEffect, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -155,7 +163,9 @@ function App() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [compact, collapse] = useState(false);
-  const [page, navigate] = useState(location.hash.slice(1) || "Settings");
+  const [page, navigate] = useState(
+    decodeURIComponent(location.hash.slice(1)) || "Dashboard",
+  );
   async function act(task: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -222,7 +232,14 @@ function App() {
       </div>
     );
   const p = owner.preferences;
-  const routes = [["Settings", Settings]] as const;
+  const routes = [
+    ["Dashboard", LayoutDashboard],
+    ["Daily Planner", ListChecks],
+    ["Main Goal", Flag],
+    ["Side Goals", Layers],
+    ["History", History],
+    ["Settings", Settings],
+  ] as const;
   return (
     <div
       className={
@@ -281,16 +298,20 @@ function App() {
         <div className="content">
           {message}
           <fieldset disabled={busy} aria-busy={busy}>
-            <SettingsPage
-              owner={owner}
-              save={(o) =>
-                act(async () => {
-                  await api("preferences", o);
-                  await refresh();
-                  setNotice("Preferences saved.");
-                })
-              }
-            />
+            {page === "Settings" ? (
+              <SettingsPage
+                owner={owner}
+                save={(o) =>
+                  act(async () => {
+                    await api("preferences", o);
+                    await refresh();
+                    setNotice("Preferences saved.");
+                  })
+                }
+              />
+            ) : (
+              <Planning page={page} name={owner.name} />
+            )}
           </fieldset>
         </div>
       </main>

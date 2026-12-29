@@ -3,7 +3,7 @@ import json
 import uuid
 from functools import wraps
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.utils.cache import add_never_cache_headers
@@ -23,6 +23,8 @@ class Conflict(APIException):
 
 
 def errors(exc, context):
+    if isinstance(exc, ObjectDoesNotExist):
+        return Response({"detail": "Record unavailable."}, 404)
     if isinstance(exc, (ValidationError, ValueError, KeyError, TypeError)):
         return Response(
             {

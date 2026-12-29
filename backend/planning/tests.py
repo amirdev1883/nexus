@@ -1,0 +1,36 @@
+from datetime import datetime, time
+
+from django.test import TestCase
+
+from core.models import Owner
+
+from .models import Goal, Task
+from .service import personal_date, snapshot, write
+
+
+class Planner(TestCase):
+    def test_boundaries(self):
+        o = Owner(boundary=time(2, 30))
+        for stamp, d in [
+            ("2026-03-08T06:59Z", 7),
+            ("2026-03-08T07:00Z", 8),
+            ("2026-11-01T06:01Z", 1),
+        ]:
+            if d == 1:
+                o.boundary = time(1, 30)
+            self.assertEqual(personal_date(o, datetime.fromisoformat(stamp)).day, d)
+
+    def test_history(self):
+        o = Owner.objects.create(username="sample", boundary=time(4))
+        r = write(o, dict(kind="routine", title="Daily", lines="Read|10\n?Extra"))
+        write(o, dict(kind="apply", routine=r["id"]))
+        write(o, dict(kind="routine", id=r["id"], version=1, lines="Changed"))
+        t = Task.objects.get(optional=False)
+        self.assertEqual(t.title, "Read")
+        a = write(o, dict(kind="report", task=t.id))
+        self.assertEqual(snapshot(o)["days"][0]["progress"], 100)
+        write(o, dict(kind="correct", id=a["id"], version=1))
+        self.assertEqual(snapshot(o)["days"][0]["progress"], 0)
+        write(o, dict(kind="goal", title="One"))
+        write(o, dict(kind="goal", title="Two", main=True))
+        self.assertEqual(Goal.objects.get(main=True).title, "Two")

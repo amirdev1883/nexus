@@ -9,3 +9,7 @@
 ## Phase 1
 
 Use a repeatable-read logical snapshot with immutable original files and encrypted manifest. Restore only to a new isolated root. Credentials stay out of portable exports.
+
+## Phase 2
+
+A dated plan is materialized on first access. Unmapped reports log effort without altering goal progress.
