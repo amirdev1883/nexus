@@ -1,10 +1,10 @@
 # Engineering handoff
 
-Current branch `feature/phase-9-readiness`. The verified first readiness checkpoint is 74c6fe4. Review the [status](DEVELOPMENT_STATUS.md), [decisions](DECISIONS.md), [tests](TEST_RESULTS.md), [issues](KNOWN_ISSUES.md) and [ledger](TASKS.md) together.
+Current branch `feature/learning-and-coaching-evidence`. The verified first readiness checkpoint is 74c6fe4. Review the [status](DEVELOPMENT_STATUS.md), [decisions](DECISIONS.md), [tests](TEST_RESULTS.md), [issues](KNOWN_ISSUES.md) and [ledger](TASKS.md) together.
 
 ## Current review order
 
-**Review [PR #12](https://github.com/amirdev1883/nexus/pull/12) against main.** The remote main tree at fefb233 after [PR #11](https://github.com/amirdev1883/nexus/pull/11) matches Phase 4 at ad1911c. Earlier stacked reviews landed on parent branches. The Phase 9 branch descends from all eight implementation commits and includes all of Phases 5–9 in one diff against main. No previous PR needs to be reopened or merged again. Check the current remote base and CI before manual review. Deployment is separate.
+Remote main at 7389e02 includes [PR #12](https://github.com/amirdev1883/nexus/pull/12) and matches the Phase 9 checkpoint. Review only the follow-up branch against main. The first follow-up commits cover on-demand documents (a4f1069), combined and offline revision (e9a5be0) and dated evidence and coaching (53bceac). No previous PR needs to be reopened or merged again. Check the current remote base and CI before manual review. Deployment is separate.
 
 ## Historical branch dependencies
 

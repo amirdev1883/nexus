@@ -76,13 +76,13 @@ See [release gates and recovery](DATA_POLICY.md).
   Additional rounds retain their own date, timing and prior feedback. A grade correction
   appends a new grade. Derived mastery, due dates and XP are recomputed.
 - Coaching stores Thread, Message, Memory, Report and Recommendation.
-  Extras stores Event, Challenge, Feed and Article. Bookmarks are fields on
+  Extras stores Event, Challenge, Feed, Article and NewsBrief. Bookmarks are fields on
   the retained records. Reminders are computed when opening the workspace.
 
 Revision migrations 0002 and 0003 add nullable personal dates, zones and
 boundaries plus a zero time target and an empty list for historical rounds.
 Older attempts without dates use the current settings as a fallback. No
 historical timestamps were guessed during migration. Planning 0002 adds an
-optional reminder. Knowledge 0002 gives earlier subjects an empty icon.
+optional reminder. Extras 0002 adds an empty NewsBrief table. Existing articles are unchanged. Each brief keeps ordered story groups with original article IDs and the model name. Knowledge 0002 gives earlier subjects an empty icon.
 Pre-upgrade archives require the matching migration set. Restore there first,
 then upgrade the recovered copy with reviewed forward migrations.

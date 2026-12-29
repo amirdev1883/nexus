@@ -116,3 +116,12 @@ requests are restricted to the catalog and production installations.
 ## Reading large materials
 
 Use `GET knowledge/library?view=outline` for source and summary metadata and `GET revision/history?view=outline` to omit the summary bodies. Retrieve one original extract or one version with `GET knowledge/sources/{uuid}` or `GET knowledge/summaries/{uuid}`. These endpoints are private. The original unparameterized endpoints remain available. Opening an older version never requests new generation.
+
+Each summary detail also has a references list of source numbers, IDs and
+titles for on-demand reading. Older versions retain their original text.
+
+POST extras/change with kind brief and articles containing 1–20 distinct
+article IDs requests optional prioritization under the news permission.
+GET extras/workspace returns the latest ten briefs and news job statuses.
+The story limit is half the daily reading target in minutes rounded down,
+capped at ten. This is a reading estimate.

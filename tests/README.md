@@ -42,7 +42,7 @@ for owner-controlled recovery drills.
 
 Run `python backend/manage.py shell < tests/browser_fixture.py` once in
 the disposable test environment before each browser run. The fixture adds
-an unanswered synthetic assessment. The tests run a loopback server and
+an unanswered synthetic assessment and an attributed synthetic reading brief. The tests run a loopback server and
 use the built assets. CI starts the isolated Compose stack instead. Tests
 depend on an unauthenticated browser context and a fresh test database.
 

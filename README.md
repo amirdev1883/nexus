@@ -18,10 +18,10 @@ before installation. Do an isolated restore drill before relying on backups.
 
 - Plan a day around changing availability and a configurable reset time.
 - Track progress through an external learning path with a quick report.
-- Preserve source materials and review versioned summaries.
-- Practice with fresh questions, save useful explanations and measure
+- Preserve source materials and review versioned summaries with linked originals.
+- Write practice questions offline, combine selected parts, save explanations and measure
   delayed recall separately from immediate quiz performance.
-- Offer optional AI guidance grounded in the owner's records and permissions.
+- Request optional AI guidance and group selected public headlines into reading briefs.
 
 The initial target is **one Ubuntu laptop**. Published application ports
 default to loopback only. The initial timezone is America/Toronto. Paid AI

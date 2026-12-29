@@ -1,4 +1,5 @@
-import { useState, useContext } from "react";
+import { useState, useContext, useEffect } from "react";
+import { Jobs } from "./Library";
 import { Discuss } from "./Discuss";
 import { Experience } from "./Experience";
 import {
@@ -22,6 +23,8 @@ interface Extra {
   feeds: Row[];
   catalog: string[];
   articles: Row[];
+  jobs: Row[];
+  briefs: Row[];
 }
 const parse = (s: string) => new Date(s + "T12:00Z");
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -42,6 +45,15 @@ export function Extras({ page }: { page: string }) {
     [q, find] = useState(page === "News" ? String(prefs.interests ?? "") : ""),
     [filter, choose] = useState("All"),
     [range, view] = useState("Month");
+  useEffect(() => {
+    if (
+      page === "News" &&
+      data?.jobs.some((j) => ["running", "queued"].includes(j.state))
+    ) {
+      const id = setTimeout(refresh, 2500);
+      return () => clearTimeout(id);
+    }
+  }, [page, data]);
   if (!data) return <>{message}Loading…</>;
   const date = day || data.today,
     d = parse(date),
@@ -72,9 +84,19 @@ export function Extras({ page }: { page: string }) {
   );
   const articles = data.articles.filter(
     (a) =>
-      (a.title + a.excerpt + a.feed_id)
+      q
         .toLowerCase()
-        .includes(q.toLowerCase()) &&
+        .split(",")
+        .some((term) =>
+          [
+            a.title,
+            a.excerpt,
+            data.feeds.find((f) => f.id === a.feed_id)?.title,
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(term.trim()),
+        ) &&
       (filter === "All" ||
         filter === a.category ||
         (filter === "Saved" && a.saved) ||
@@ -370,6 +392,71 @@ export function Extras({ page }: { page: string }) {
               )}
             </select>
           </div>
+          <section className="panel stack">
+            <h2>Reading brief</h2>
+            <p>
+              Filter by topic or source with commas. A brief sends the first{" "}
+              {Math.min(20, articles.length)} matching public headlines, dates
+              and excerpts to your configured AI provider. Allow roughly two
+              minutes per story.
+            </p>
+            <button
+              disabled={
+                !articles.length ||
+                data.jobs.some((j) => ["running", "queued"].includes(j.state))
+              }
+              onClick={() =>
+                submit({
+                  kind: "brief",
+                  articles: articles.slice(0, 20).map((a) => a.id),
+                })
+              }
+            >
+              Prioritize and group coverage
+            </button>
+            <Jobs jobs={data.jobs} />
+            {data.briefs.map((brief, index) => (
+              <details key={brief.id} open={index === 0}>
+                <summary>
+                  AI brief · {new Date(brief.created).toLocaleString()} ·{" "}
+                  {brief.model}
+                </summary>
+                {brief.stories.length === 0 && (
+                  <p>No significant stories identified in this selection.</p>
+                )}
+                {brief.stories.map((story: Row, i: number) => (
+                  <article className="stack" key={i}>
+                    <h3>
+                      {story.priority} importance{" "}
+                      {story.event_date && " · Event " + story.event_date}
+                    </h3>
+                    <p>{story.summary}</p>
+                    <p>{story.relevance}</p>
+                    {story.sources.map((id: string) => {
+                      const source = data.articles.find((a) => a.id === id);
+                      return (
+                        source && (
+                          <a
+                            key={id}
+                            href={source.link}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {source.title} ·{" "}
+                            {source.published?.slice(0, 10) ?? "Undated"}{" "}
+                            <ExternalLink />
+                          </a>
+                        )
+                      );
+                    })}
+                  </article>
+                ))}
+              </details>
+            ))}
+          </section>
+          {articles.length === 0 && (
+            <p>No matching articles. Check your filters and subscriptions.</p>
+          )}
           {articles.map((a) => (
             <section className="panel stack" key={a.id}>
               <small>

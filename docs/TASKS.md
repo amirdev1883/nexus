@@ -395,26 +395,26 @@ Checked lines identify implemented behavior or a documented design decision revi
 ## 15. AI-Generated Comprehensive Summaries
 - [x] After submitting learning materials, allow me to generate a comprehensive educational summary.
 - [ ] The AI should produce well-structured learning material designed for conceptual understanding and future revision.
-- [ ] Learning objectives
-- [ ] Important definitions
-- [ ] Detailed explanations
-- [ ] Technical terminology
-- [ ] Practical examples
+- [x] Learning objectives
+- [x] Important definitions
+- [x] Detailed explanations
+- [x] Technical terminology
+- [x] Practical examples
 - [ ] Real-world applications
 - [ ] Comparison tables
 - [ ] Relevant illustrations
 - [ ] Technical diagrams
 - [ ] Flowcharts
 - [ ] Annotated examples
-- [ ] Common mistakes
-- [ ] Misconceptions
+- [x] Common mistakes
+- [x] Misconceptions
 - [ ] Important details
-- [ ] Key takeaways
-- [ ] Quick revision cheat sheets
+- [x] Key takeaways
+- [x] Quick revision cheat sheets
 - [ ] Generate or retrieve relevant educational visuals only when they improve understanding.
 - [ ] Prefer accurate, editable technical diagrams for subjects where precision matters.
-- [ ] Clearly distinguish information derived from my materials from supplementary AI-generated explanations.
-- [ ] Reference the relevant original materials wherever practical.
+- [x] Clearly distinguish information derived from my materials from supplementary AI-generated explanations.
+- [x] Reference the relevant original materials wherever practical.
 - [x] Edit summaries
 - [x] Regenerate summaries
 - [x] Expand specific sections
@@ -790,7 +790,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [ ] Emerging technologies
 - [ ] Important scientific developments
 - [x] Automatically collect news using supported news APIs, RSS feeds and reliable public sources.
-- [ ] Use AI to prioritize, deduplicate and summarize articles.
+- [x] Use AI to prioritize, deduplicate and summarize articles.
 - [ ] Include only genuinely important developments.
 - [x] Headline
 - [x] Concise summary
@@ -798,7 +798,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [ ] Relevant event date when available
 - [x] Source
 - [x] Original article link
-- [ ] Importance level
+- [x] Importance level
 - [x] Why it matters
 - [x] Bookmark articles
 - [x] Mark articles as read

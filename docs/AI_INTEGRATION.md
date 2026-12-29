@@ -99,6 +99,15 @@ daily, weekly and monthly periods. Catch-up AI is limited to the most recent
 eligible date. Reports remain available locally without interpretation.
 
 The news scope sends a public headline and excerpt for on-demand explanation.
+Requesting a brief sends up to twenty matching headlines, excerpts and publication dates. Filtering stays local. Selected articles may imply interests.
+Each story must cite a selected article, with no repeats across groups. Source links come from stored records. An optional event date must appear in the cited text. Importance and grouping are provider judgments.
+
+New study guides require objectives, definitions, concepts, worked examples,
+pitfalls, takeaways and a review sheet. Each section must cite a numbered
+source. Additional AI context has its own section. Longer inputs require a
+billable note extraction per chunk before synthesis. The server checks
+reference membership and response structure. Check truth and completeness
+against the linked originals before relying on the result.
 
 ## Local setup and verification
 

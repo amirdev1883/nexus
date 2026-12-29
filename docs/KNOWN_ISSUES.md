@@ -1,6 +1,6 @@
 # Known issues and verification boundaries
 
-Current at Phase 9. The original SHA-256 checkout failure is resolved. PR #12 was retargeted to main after verifying the previous stacked merges. Publication via SSH and PR creation are working. No repository settings changed.
+Current at Phase 9. The original SHA-256 checkout failure is resolved. PR #12 merged into main at 7389e02. Publication via SSH and PR creation are working. No repository settings changed.
 
 ## Before personal adoption
 
@@ -17,7 +17,7 @@ Current at Phase 9. The original SHA-256 checkout failure is resolved. PR #12 wa
 - Fresh generation defaults to one reviewed part with explicit selection for combined reviews of up to five parts. Question comparison normalizes exact prompts. Meaning-level duplication, answer quality and scenario relevance need review. Time targets are advisory. While a new round is open, the previous completed score remains in reports. Completing the extension updates cumulative mastery. Daily credit stays with each round's recorded day. Early attempts without stored personal dates use current settings.
 - Historical scores are recalculated from retained grades. XP is a capped, recalculated view. Neither has a separate immutable balance table. Mastery and spacing are simple estimates. Per-hint weighting, long-term causal impact and complete time attribution across subjects remain open.
 - One prerequisite per step. Sidebar hiding leaves jobs enabled. Reminders appear in the app. External calendars, OS notifications and third-party learning-platform imports are outside the current implementation. Challenge entries record external practice only.
-- News uses three selectable RSS sources with title and link deduplication. The reading target is a preference. Automated ranking by importance, semantic story clustering and comprehensive topic coverage remain open. Public feed access requires explicit subscription in production.
+- News uses three selectable RSS sources with title and link deduplication. The reading target is a preference. Optional briefs prioritize and group up to twenty matching articles per request. Relevance, real-world deduplication and comprehensive coverage need live review. Event dates require literal ISO dates in the cited excerpts or titles. Public feed access requires explicit subscription in production.
 - Full history and library snapshots need pagination for large datasets. Bounded PDF and DOCX extraction still runs synchronously during registration. Historical recovery tests cover 366 dated plans, not a prediction of multi-year performance.
 
 Consult [TASKS](TASKS.md) for individual open items including optional candidates, aspirational quality judgments, deferred mobile work and unverified live outcomes.

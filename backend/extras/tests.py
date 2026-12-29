@@ -25,3 +25,73 @@ class Extras(TestCase):
         ingest(feed, payload)
         ingest(feed, payload)
         self.assertEqual(Article.objects.count(), 1)
+        from .service import write
+
+        article = Article.objects.get()
+        self.assertFalse(article.excerpt)
+        write(Owner(), dict(kind="article", id=article.pk, version=1, saved=True))
+        article.refresh_from_db()
+        self.assertTrue(article.saved)
+        self.assertEqual(article.version, 2)
+
+    def test_brief_requires_scoped_sources(self):
+        import os
+        from unittest.mock import patch
+
+        from rest_framework.exceptions import ValidationError
+
+        from knowledge.ai import run_one
+        from knowledge.models import Job
+        from knowledge.tests import fixture, usage
+
+        from .models import NewsBrief
+        from .service import write
+
+        owner = Owner.objects.create(
+            username="sample", preferences={"interests": "private keyword"}
+        )
+        feed = Feed.objects.create(title="The Verge")
+        items = [
+            Article.objects.create(
+                feed=feed,
+                title="Story " + str(i),
+                link=f"https://example.org/{i}",
+                category="Technology",
+                excerpt="Event on 2026-01-12",
+            )
+            for i in range(3)
+        ]
+        command = dict(kind="brief", articles=[str(a.id) for a in items[:2]])
+        with patch.dict(os.environ, {}, clear=True), self.assertRaises(ValidationError):
+            write(owner, command)
+        story = dict(
+            summary="Example",
+            relevance="Evidence",
+            priority="High",
+            sources=["1", "2"],
+            event_date="2026-01-12",
+        )
+        with (
+            patch.dict(os.environ, {**fixture, "NEXUS_AI_SCOPES": "news"}),
+            patch("knowledge.ai.adapter") as provider,
+        ):
+            for stories in [
+                [{**story, "sources": ["3"]}],
+                [story, story],
+                [{**story, "event_date": "2025-05-01"}],
+            ]:
+                provider.return_value = ({"stories": stories}, usage)
+                write(owner, command)
+                run_one()
+                self.assertEqual(Job.objects.last().state, "failed")
+                self.assertFalse(NewsBrief.objects.exists())
+            provider.return_value = ({"stories": [story]}, usage)
+            write(owner, command)
+            run_one()
+            self.assertNotIn("private keyword", str(provider.call_args))
+            self.assertNotIn("Story 2", str(provider.call_args))
+            self.assertEqual(
+                set(NewsBrief.objects.get().stories[0]["sources"]),
+                set(command["articles"]),
+            )
+            self.assertEqual(Article.objects.count(), 3)

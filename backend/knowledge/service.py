@@ -107,24 +107,67 @@ def summarize(job):
         raise ai.Unavailable(
             "Split this part into smaller topics (12 sections maximum)."
         )
-    schema = ai.obj(
-        text=ai.text, diagram={"type": "array", "items": ai.text, "maxItems": 10}
-    )
-
-    def build(data):
-        return ai.generate(
-            job,
-            "Write an educational Markdown summary with learning objectives, definitions, terminology, annotated examples, applications, comparisons, common errors, misconceptions, takeaways and a revision sheet. Cite source IDs and separate supplementary explanations. Give short editable flowchart labels only when helpful. Address the optional learning request in the user data.",
-            dict(material=data, learning_request=args.get("focus", "")),
-            schema,
-        )
-
+    if not chunks:
+        raise ai.Unavailable("No readable material in this selection.")
+    # Keep a stable ordinal per original across chunking and future edits.
+    ref = {key: index for index, key in enumerate(args["sources"], 1)}
+    for chunk in chunks:
+        chunk["source"] = ref[chunk.pop("id")]
     if len(chunks) > 1:
-        chunks = [{"id": c["id"], "text": build(c)["text"]} for c in chunks]
-    result = build(chunks)
+        for chunk in chunks:
+            chunk["text"] = ai.generate(
+                job,
+                "Extract concise technical notes from only this section. Preserve definitions, examples and limitations. Add no outside knowledge.",
+                chunk,
+                ai.obj(text=ai.text),
+            )["text"]
+    reference = {"enum": sorted({c["source"] for c in chunks})}
+    lesson = ai.obj(
+        text={**ai.text, "pattern": r"\S"},
+        sources={
+            "type": "array",
+            "items": reference,
+            "uniqueItems": True,
+            "minItems": 1,
+        },
+    )
+    sections = {
+        "objectives": "Learning objectives",
+        "definitions": "Key definitions and terminology",
+        "concepts": "Concepts and explanations",
+        "examples": "Worked examples and applications",
+        "pitfalls": "Common mistakes and misconceptions",
+        "takeaways": "Key takeaways",
+        "review": "Quick revision sheet",
+    }
+    result = ai.generate(
+        job,
+        "Create an educational Markdown study guide. Ground each section in the supplied sources and cite their numbers in sources. "
+        "Explain technical terms precisely. Annotate worked examples and add comparison tables when relevant. "
+        "Explicitly acknowledge gaps where material is insufficient. Put all additional explanations or real-world examples beyond the sources only in supplement, otherwise leave it empty. "
+        "Give short editable flowchart labels in sequence only when they improve understanding. Address the optional learning request.",
+        dict(material=chunks, learning_request=args.get("focus", "")),
+        ai.obj(
+            **dict.fromkeys(sections, lesson),
+            supplement={"type": "string", "maxLength": 8000},
+            diagram={
+                "type": "array",
+                "items": {**ai.text, "maxLength": 180},
+                "maxItems": 10,
+            },
+        ),
+    )
+    blocks = []
+    for field, heading in sections.items():
+        section = result[field]
+        citations = ", ".join(str(i) for i in section["sources"])
+        blocks.append(f"## {heading}\n\n{section['text']}\n\n*Material · {citations}*")
+    if result["supplement"].strip():
+        blocks.append("## Supplementary AI explanation\n\n" + result["supplement"])
     Summary.objects.create(
         part_id=args["part"],
         sources=args["sources"],
         origin="AI · " + job.model[:130],
-        **result,
+        text="\n\n".join(blocks),
+        diagram=result["diagram"],
     )

@@ -40,7 +40,19 @@ def source(request, pk):
 @extend_schema(responses=OpenApiTypes.OBJECT)
 @api_view(["GET"])
 def summary(request, pk):
-    return private(Response(get_object_or_404(Summary.objects.values(), pk=pk)))
+    version = get_object_or_404(Summary.objects.values(), pk=pk)
+    titles = {
+        str(pk): title
+        for pk, title in Source.objects.filter(
+            part_id=version["part_id"], id__in=version["sources"]
+        ).values_list("id", "title")
+    }
+    version["references"] = [
+        dict(id=key, number=n, title=titles[key])
+        for n, key in enumerate(version["sources"], 1)
+        if key in titles
+    ]
+    return private(Response(version))
 
 
 urlpatterns = [

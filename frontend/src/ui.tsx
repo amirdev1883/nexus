@@ -46,7 +46,10 @@ export function useData<T>(path: string) {
     };
   }, [path]);
   async function submit(d: object, url = path.split("/")[0] + "/change") {
-    if (lock.current) return false;
+    if (lock.current) {
+      fail("A change is still saving. Try again when it finishes.");
+      return false;
+    }
     lock.current = true;
     wait(true);
     fail("");
@@ -54,8 +57,8 @@ export function useData<T>(path: string) {
       await api(url, d);
       return await refresh();
     } catch (e) {
-      fail((e as Error).message);
       await refresh();
+      fail((e as Error).message);
       if (document.querySelector("dialog[open]")) throw e;
       return false;
     } finally {

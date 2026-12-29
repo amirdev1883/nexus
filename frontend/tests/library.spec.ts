@@ -28,6 +28,11 @@ test("versioned material", async ({ page }) => {
   await expect(
     page.getByRole("article").filter({ hasText: "Two equal parts" }),
   ).toBeVisible();
+  await page.getByText("Material 1 · Example").click();
+  await expect(
+    page.getByText("Half equals one of two equal portions."),
+  ).toBeVisible();
+  await page.getByText("Material 1 · Example").click();
   await page.getByText("Example · ready").click();
   await expect(
     page.getByText("Half equals one of two equal portions."),

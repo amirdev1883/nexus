@@ -18,6 +18,16 @@ export function Summary({ row }: { row: Row }) {
         {row.origin} · {new Date(row.created).toLocaleString()}
       </small>
       <Rich text={row.text} />
+      {row.references?.length > 0 && (
+        <div className="stack">
+          <h3>Original materials</h3>
+          {row.references.map((s: Row) => (
+            <Expand key={s.id} label={"Material " + s.number + " · " + s.title}>
+              <Original id={s.id} />
+            </Expand>
+          ))}
+        </div>
+      )}
       <Discuss key={row.id} excerpt={row.text} />
       {row.diagram.length > 0 && (
         <div className="row">

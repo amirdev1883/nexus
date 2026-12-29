@@ -53,3 +53,5 @@ Added a repeatable historical recovery exercise, owner and storage safeguards, b
 - Added private practice authoring and opt-in combined revision with version-specific grading.
 
 - Preserved daily quiz evidence across extensions, showed capped rewards and missed topics on results, and added report context and follow-up comparisons.
+
+- Added source-linked study sections and explicit ranked news briefs. Extras migration 0002 adds a table without changing earlier data.
