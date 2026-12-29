@@ -14,6 +14,7 @@ from .http import private
 
 
 def aggregate(owner):
+    from extras.models import Article
     from extras.service import reminders
 
     plan = planning(owner)
@@ -48,6 +49,7 @@ def aggregate(owner):
             d["awards"].append(dict(source=d["id"], points=10, reason="Daily plan"))
         d["xp"] = min(75, sum(e["points"] for e in d["awards"]))
         d["minutes"] = sum(a["minutes"] for a in d["work"])
+        d["quiz"] = round(mean(d["scores"])) if d["scores"] else None
     streak = 0
     date = personal_date(owner)
     while date in daily:
@@ -62,7 +64,20 @@ def aggregate(owner):
     parts = study["parts"]
     values = [p["mastery"] for p in parts if p["count"]]
     due = sorted([p for p in parts if p["due"]], key=lambda p: p["due"])
+    today = personal_date(owner)
+    recent = [d for d in daily.values() if 0 <= (today - d["date"]).days < 7]
     awards = [
+        dict(
+            title="Daily mission · log a session",
+            value=len(daily[today]["work"]),
+            goal=1,
+        ),
+        dict(
+            title="Weekly challenge · study on three days",
+            value=sum(bool(d["work"] or d["scores"]) for d in recent),
+            goal=3,
+        ),
+    ] + [
         dict(title=label, value=value, goal=goal)
         for label, value, goal in [
             ("First step", sum(len(d["work"]) for d in daily.values()), 1),
@@ -74,7 +89,18 @@ def aggregate(owner):
     ]
     return dict(
         algorithm="insights-v1",
+        headlines=[
+            row
+            for category in ("Cybersecurity", "Technology")
+            for row in Article.objects.filter(read=False, category=category)
+            .order_by("-created")
+            .values("title", "category")[:2]
+        ],
         reminders=reminders(owner),
+        goals=[
+            dict(id=g["id"], title=g["title"], progress=g["progress"])
+            for g in plan["goals"]
+        ],
         days=sorted(daily.values(), key=lambda d: d["date"]),
         parts=parts,
         mastery=round(mean(values)) if values else None,

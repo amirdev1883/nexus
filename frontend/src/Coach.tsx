@@ -1,3 +1,4 @@
+import { Discuss } from "./Discuss";
 import { Visual } from "./Experience";
 import { Rich } from "./Markdown";
 import { useState, useEffect } from "react";
@@ -76,15 +77,42 @@ export function Coach() {
                   <Rich text={m.text} />
                 </section>
               ))}
+            <label>
+              Attach local text to draft · review before sending
+              <input
+                type="file"
+                accept=".txt,.md,.vtt,.csv"
+                onChange={async (e) => {
+                  const input = e.currentTarget;
+                  const file = input.files?.[0];
+                  if (!file) return;
+                  if (file.size > 6000) {
+                    input.setCustomValidity("Select up to 6 KB of plain text.");
+                    input.reportValidity();
+                    input.value = "";
+                    return;
+                  }
+                  input.setCustomValidity("");
+                  const content = await file.text();
+                  set((old) => old + "\n" + content);
+                  input.value = "";
+                }}
+              />
+            </label>
             <textarea
               aria-label="Message"
               value={text}
               onChange={(e) => set(e.target.value)}
               placeholder="What would you like to understand?"
             />
+            {text.length > 6000 && (
+              <p role="alert">
+                Trim your draft to 6,000 characters before sending.
+              </p>
+            )}
             <button
               className="primary"
-              disabled={!text.trim()}
+              disabled={!text.trim() || text.length > 6000}
               onClick={async () => {
                 if (
                   await submit({
@@ -162,6 +190,7 @@ export function Coach() {
                 .filter((p) => p.report_id === r.id)
                 .map((p) => (
                   <div key={p.id} className="line">
+                    <Discuss excerpt={p.title} />
                     {p.title} · {p.done ? "Completed" : p.decision}
                     {!p.task_id && (
                       <>

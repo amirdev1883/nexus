@@ -13,14 +13,14 @@ class Command(BaseCommand):
             return
         from coaching.service import tick
 
-        last = 0
+        last = -61
         while True:
             close_old_connections()
-            if time.monotonic() - last > 60:
+            if time.time() - last > 60:
                 tick()
                 from extras.service import refresh
 
                 refresh()
-                last = time.monotonic()
+                last = time.time()
             if not run_one():
                 time.sleep(3)

@@ -1,10 +1,18 @@
-import { useState, useEffect } from "react";
+import { Experience } from "./Experience";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useState,
+  useEffect,
+} from "react";
 import { Trophy, Flame, Star } from "lucide-react";
 import { type Row, useData, Ring } from "./ui";
 interface Trends {
   days: Row[];
   mastery: number | null;
   parts: Row[];
+  goals: Row[];
   assessed: number;
   streak: number;
   xp: number;
@@ -13,9 +21,20 @@ interface Trends {
   next: Row | null;
   proposals: string[];
   reminders: string[];
+  headlines: { title: string; category: string }[];
+}
+const Snapshot = createContext<Trends | undefined>(undefined);
+export function DashboardData({ children }: { children: ReactNode }) {
+  const { data, message } = useData<Trends>("insights");
+  return (
+    <Snapshot.Provider value={data}>
+      {message}
+      {children}
+    </Snapshot.Provider>
+  );
 }
 export function Mastery() {
-  const { data } = useData<Trends>("insights");
+  const data = useContext(Snapshot);
   return (
     <a href="#Analytics" className="ringLink">
       <Ring
@@ -43,7 +62,19 @@ export function Focus() {
   const s = Math.max(0, Math.ceil((end - now) / 1000));
   return (
     <section className="panel stack">
-      <h2>Focus timer</h2>
+      <div className="row">
+        <h2>Focus timer</h2>
+        <button
+          className="push"
+          onClick={async (e) => {
+            const panel = e.currentTarget.closest("section");
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else await panel?.requestFullscreen();
+          }}
+        >
+          Toggle full screen
+        </button>
+      </div>
       {end ? (
         <>
           <h1>
@@ -84,11 +115,33 @@ export function Insights({ page }: { page: string }) {
   const [from, start] = useState(""),
     [to, end] = useState(""),
     [field, metric] = useState("minutes"),
-    [date, select] = useState("");
+    [date, select] = useState(""),
+    [span, period] = useState(0),
+    [goal, pickGoal] = useState(""),
+    [subject, pickSubject] = useState("");
   if (!data) return <>{message}Loading…</>;
-  const days = data.days.filter(
-    (d) => (!from || d.date >= from) && (!to || d.date <= to),
-  );
+  const days = data.days
+    .filter(
+      (d) =>
+        (!from || d.date >= from) &&
+        (!to || d.date <= to) &&
+        (!span ||
+          Date.parse(data.days.at(-1)?.date) - Date.parse(d.date) <
+            span * 86400000),
+    )
+    .map((d) => {
+      if (!goal) return d;
+      const work = d.work.filter((w: Row) => w.goal_id === goal);
+      return {
+        ...d,
+        work,
+        minutes: work.reduce((m: number, w: Row) => m + w.minutes, 0),
+      };
+    });
+  const topics = data.parts.filter((p) => !subject || p.subject === subject);
+  const sorted = topics
+    .filter((p) => p.count)
+    .sort((a, b) => a.mastery - b.mastery);
   const picked = days.find((d) => d.date === date) ?? days.at(-1);
   const max = Math.max(1, ...days.map((d) => d[field] ?? 0));
   return (
@@ -156,6 +209,21 @@ export function Insights({ page }: { page: string }) {
           <div className="panel stack">
             <div className="row">
               <h2>Daily trends</h2>
+              <label>
+                Range
+                <select
+                  value={span}
+                  onChange={(e) => period(Number(e.target.value))}
+                >
+                  {["All time", "Today", "7 days", "30 days", "365 days"].map(
+                    (s, i) => (
+                      <option key={s} value={[0, 1, 7, 30, 365][i]}>
+                        {s}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </label>
               <label className="push">
                 From
                 <input type="date" onChange={(e) => start(e.target.value)} />
@@ -166,13 +234,37 @@ export function Insights({ page }: { page: string }) {
               </label>
               <label>
                 Measure
-                <select onChange={(e) => metric(e.target.value)}>
+                <select
+                  onChange={(e) => {
+                    pickGoal("");
+                    metric(e.target.value);
+                  }}
+                >
                   <option value="minutes">Recorded minutes</option>
                   <option value="progress">Required progress</option>
                   <option value="xp">XP</option>
+                  <option value="quiz">Quiz average</option>
                 </select>
               </label>
             </div>
+            {field === "minutes" && (
+              <label>
+                Filter logged time by goal
+                <select value={goal} onChange={(e) => pickGoal(e.target.value)}>
+                  <option value="">All activities</option>
+                  {data.goals.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <p>
+              {days.length} recorded days ·{" "}
+              {days.reduce((n, d) => n + d.minutes, 0)} min ·{" "}
+              {days.reduce((n, d) => n + d.scores.length, 0)} quizzes
+            </p>
             <div className="bars">
               {days.map((d) => (
                 <button
@@ -213,7 +305,24 @@ export function Insights({ page }: { page: string }) {
           </div>
           <section className="panel stack">
             <h2>Knowledge by part</h2>
-            {data.parts.map((p) => (
+            <label>
+              Subject
+              <select
+                value={subject}
+                onChange={(e) => pickSubject(e.target.value)}
+              >
+                <option value="">All subjects</option>
+                {[...new Set(data.parts.map((p) => p.subject))].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+            {sorted.length >= 2 && (
+              <p>
+                Strongest · {sorted.at(-1)?.title}　Lowest · {sorted[0].title}
+              </p>
+            )}
+            {topics.map((p) => (
               <div key={p.id}>
                 <b>{p.title}</b>
                 <progress max={100} value={p.mastery ?? 0} />
@@ -231,9 +340,71 @@ export function Insights({ page }: { page: string }) {
   );
 }
 
-export function Suggestions() {
-  const { data } = useData<Trends>("insights");
+export function Suggestions({
+  week,
+  news,
+}: {
+  week?: boolean;
+  news?: boolean;
+}) {
+  const prefs = useContext(Experience);
+  const data = useContext(Snapshot);
   if (!data) return null;
+  if (news)
+    return (
+      <section className="panel stack">
+        <h2>News</h2>
+        {data.headlines.map((h) => (
+          <a key={h.title} href="#News">
+            {h.category} · {h.title}
+          </a>
+        ))}
+        <a href="#News">Choose sources and read →</a>
+      </section>
+    );
+  if (week) {
+    const latest = data.days.at(-1)?.date;
+    const range = data.days.filter(
+      (d) => Date.parse(latest) - Date.parse(d.date) < 7 * 86400000,
+    );
+    const last = data.days.filter((d) => d.scores.length).at(-1);
+    return (
+      <section className="panel stack">
+        <div className="row">
+          <h2>Last seven days</h2>
+          <a className="push" href="#Analytics">
+            {range.reduce((m, d) => m + d.minutes, 0)} min →
+          </a>
+        </div>
+        <div className="tiles">
+          {range.map((d) => (
+            <a
+              href="#Analytics"
+              key={d.date}
+              title={d.date}
+              aria-label={d.date + " · " + d.minutes + " min"}
+              style={{
+                height: 24,
+                borderRadius: 4,
+                background: "var(--aqua)",
+                opacity: Math.min(1, 0.2 + 0.15 * d.work.length),
+              }}
+            />
+          ))}
+        </div>
+        {prefs.rewards !== false && (
+          <a href="#Achievements">
+            Level {data.level} · {data.xp} XP · {data.streak} day streak
+          </a>
+        )}
+        <a href="#Quizzes">
+          {last
+            ? "Latest quiz · " + last.scores.at(-1) + "%"
+            : "Quiz history →"}
+        </a>
+      </section>
+    );
+  }
   return (
     <section className="panel stack">
       <h2>Up next</h2>

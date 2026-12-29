@@ -563,3 +563,12 @@ kbd {
   border-radius: 5px;
   border: 1px solid var(--line);
 }
+.dashboard {
+  align-items: stretch;
+}
+.dashboard > div > .panel {
+  min-height: 100%;
+}
+.dashboard > div {
+  min-width: 0;
+}

@@ -1,5 +1,6 @@
+import subprocess
+import sys
 from pathlib import Path
-from zipfile import ZipFile
 
 from django.conf import settings
 
@@ -13,20 +14,23 @@ from .models import Part, Source, Subject, Summary
 def extract(f):
     path = settings.MEDIA_ROOT / str(f.pk)
     ext = Path(f.name).suffix.lower()
-    if ext == ".pdf":
-        from pypdf import PdfReader
-
-        return "\n".join(
-            f"Page {i + 1}\n{p.extract_text()}"
-            for i, p in enumerate(PdfReader(path).pages)
+    if ext in (".pdf", ".docx"):
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                str(Path(__file__).with_name("extract.py")),
+                str(path),
+                ext,
+            ],
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
+            env={"LANG": "C.UTF-8"},
+            timeout=12,
         )
-    if ext == ".docx":
-        from docx import Document
-
-        with ZipFile(path) as archive:
-            if sum(x.file_size for x in archive.infolist()) > 30000000:
-                raise ValueError
-        return "\n".join(p.text for p in Document(str(path)).paragraphs)
+        return result.stdout.decode()
     if ext in (".png", ".jpg", ".jpeg"):
         return ""
     return path.read_text()
@@ -48,6 +52,11 @@ def write(o, d):
             not d.get("id") and (d.get("upload") or d.get("text", "").strip()),
             "Add text or an original file.",
         )
+        if d.get("reference"):
+            from django.core.validators import URLValidator
+
+            URLValidator(schemes=["https"])(d["reference"])
+            d["text"] = d.get("text", "") + "\n\nSource · " + d["reference"]
         status = "ready"
         if d.get("upload"):
             file = Upload.objects.get(pk=d["upload"])
@@ -66,7 +75,12 @@ def write(o, d):
     ids = [str(x.pk) for x in part.source_set.exclude(text="")]
     if k == "summary":
         require(bool(ids), "Add readable material first.")
-        return ai.queue("summary", part=str(part.pk), sources=ids)
+        return ai.queue(
+            "summary",
+            part=str(part.pk),
+            sources=ids,
+            focus=str(d.get("focus", ""))[:500],
+        )
     require(k == "edit" and d["text"].strip(), "A summary cannot be empty.")
     base = part.summary_set.get(pk=d["base"]) if d.get("base") else None
     diagram = [s.strip() for s in d.get("diagram", "").splitlines() if s.strip()]
@@ -100,8 +114,8 @@ def summarize(job):
     def build(data):
         return ai.generate(
             job,
-            "Explain learning objectives, definitions, examples, common errors and a revision sheet. Cite source IDs. Separate supplemental explanation. Optionally give a meaningful sequence of short diagram labels.",
-            data,
+            "Write an educational Markdown summary with learning objectives, definitions, terminology, annotated examples, applications, comparisons, common errors, misconceptions, takeaways and a revision sheet. Cite source IDs and separate supplementary explanations. Give short editable flowchart labels only when helpful. Address the optional learning request in the user data.",
+            dict(material=data, learning_request=args.get("focus", "")),
             schema,
         )
 

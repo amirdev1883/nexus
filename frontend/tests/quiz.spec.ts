@@ -13,6 +13,8 @@ test("persist answer, re-open and save", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Results · 100%")).toBeVisible();
   await page.screenshot({ path: "/tmp/nexus-qa/quiz.png" });
-  await page.getByRole("link", { name: "Saved Questions" }).click();
+  await page
+    .getByRole("link", { name: "Saved Questions", exact: true })
+    .click();
   await expect(page.getByText("Half of ten.").first()).toBeVisible();
 });

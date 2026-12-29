@@ -1,3 +1,4 @@
+import { Discuss } from "./Discuss";
 import { Rich } from "./Markdown";
 import { useState, useEffect } from "react";
 import { type Row, useData, Form, title, note, refOf, type Field } from "./ui";
@@ -17,6 +18,7 @@ export function Summary({ row }: { row: Row }) {
         {row.origin} · {new Date(row.created).toLocaleString()}
       </small>
       <Rich text={row.text} />
+      <Discuss key={row.id} excerpt={row.text} />
       {row.diagram.length > 0 && (
         <div className="row">
           {row.diagram.map((text: string, i: number) => (
@@ -158,6 +160,7 @@ export function Library() {
                     fields={[
                       title,
                       ["text", "Text or transcript", "textarea"],
+                      ["reference", "Optional HTTPS source", "url"],
                       ["file", "Optional original", "file"],
                     ]}
                     submit={async (d) => {
@@ -185,6 +188,24 @@ export function Library() {
                   >
                     Generate AI summary
                   </button>
+                  <Form
+                    button="Refine with AI"
+                    fields={[
+                      [
+                        "focus",
+                        "Section to expand, simplify or illustrate with examples",
+                        "textarea!",
+                      ],
+                    ]}
+                    submit={(values) =>
+                      submit({ kind: "summary", part: part.id, ...values })
+                    }
+                  >
+                    <p>
+                      Creates a new summary from this part’s readable materials.
+                      All previous versions are kept.
+                    </p>
+                  </Form>
                   <Form
                     button={versions.length ? "Edit summary" : "Write summary"}
                     fields={[

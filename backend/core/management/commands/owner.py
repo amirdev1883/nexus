@@ -19,6 +19,8 @@ class Command(BaseCommand):
             boundary=os.getenv("NEXUS_DAILY_RESET_TIME", "04:00"),
         )
         ZoneInfo(user.zone)
+        if user.boundary.count(":") != 1:
+            raise CommandError("Set an initial reset time using HH:MM.")
         password = getpass("Password: ")
         validate_password(password, user)
         if password != getpass("Repeat password: "):

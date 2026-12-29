@@ -51,6 +51,12 @@ def queue(kind, **args):
         policy(kind)
     except Unavailable as e:
         require(False, str(e))
+    if kind != "mentor":
+        active = Job.objects.filter(
+            kind=kind, args=args, state__in=["queued", "running"]
+        ).first()
+        if active:
+            return {"id": active.id}
     require(
         Job.objects.filter(created__gte=now() - timedelta(minutes=1)).count() < 12,
         "AI queue is busy.",

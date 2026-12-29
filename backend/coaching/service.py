@@ -36,7 +36,19 @@ def metrics(owner, start, end):
         and start <= (a["study_date"] or personal_date(owner, a["finished"])) <= end
         and a["score"] is not None
     ]
+    from extras.models import Challenge
+
+    tasks = [t for t in p["tasks"] if t["day_id"] in ids and not t["archived"]]
     return {
+        "Required completed": sum(
+            bool(t["completion"]) for t in tasks if not t["optional"]
+        ),
+        "Required open": sum(not t["completion"] for t in tasks if not t["optional"]),
+        "Goal activities": sum(bool(a["goal_id"]) for a in activities),
+        "External practice": Challenge.objects.filter(
+            date__range=(start, end), archived=False
+        ).count(),
+        "Below 80%": sum(score < 80 for score in attempts),
         "Recorded days": len(days),
         "Required %": round(sum(scores) / len(scores)) if scores else None,
         "Activities": len(activities),
@@ -64,14 +76,16 @@ def tick(instant=None):
     last = Report.objects.filter(period="Daily").order_by("-end").first()
     date = max(first, last.end + timedelta(days=1) if last else first)
     # Only the latest period can request AI automatically after a long sleep.
-    while date < current:
+    # Bound wake-up work. The next sweep resumes at the last committed day.
+    limit = min(current, date + timedelta(days=31))
+    while date < limit:
         periods = [("Daily", date)]
         if date.weekday() == 6:
             periods.append(("Weekly", date - timedelta(days=6)))
         if (date + timedelta(days=1)).day == 1:
             periods.append(("Monthly", date.replace(day=1)))
-        for period, start in periods:
-            with transaction.atomic():
+        with transaction.atomic():
+            for period, start in periods:
                 report, new = Report.objects.get_or_create(
                     period=period,
                     start=start,
@@ -95,7 +109,7 @@ def coach(job):
         return
     result = ai.generate(
         job,
-        "Analyze only these measurements. Distinguish absent data from missed work. Give a balanced appraisal and concrete next steps.",
+        "Analyze only these measurements. Distinguish absent data from missed work. Discuss demonstrated progress, strengths, gaps, strategy and uncertainty. Suggest realistic revision priorities, duration and next actions without inventing topics or assuming readiness.",
         r.metrics,
         ai.obj(
             text=ai.text,
@@ -140,6 +154,33 @@ def mentor(job):
             d.task_set.filter(archived=False).values_list("title", flat=True)
         )
         context["metrics"] = metrics(owner, d.date, d.date)
+    if owner.preferences.get("shareLearning") is True:
+        state = study()
+        context["knowledge"] = [
+            {k: part[k] for k in ("title", "mastery", "retention", "count")}
+            for part in state["parts"][:40]
+        ]
+        context["recent_errors"] = [
+            i["question"]["prompt"][:300]
+            for a in state["attempts"][:8]
+            for i in a["items"]
+            if i["points"] is not None and i["points"] < 100
+        ][:8]
+    if owner.preferences.get("shareGoals") is True:
+        from extras.models import Challenge
+        from planning.models import Goal
+
+        context["goals"] = list(
+            Goal.objects.filter(archived=False).values("title", "main")[:20]
+        )
+        context["recent_practice"] = list(
+            Challenge.objects.filter(archived=False)
+            .order_by("-date")
+            .values("category", "minutes", "assistance")[:10]
+        )
+        context["recommendations"] = list(
+            Recommendation.objects.order_by("-created").values("title", "decision")[:8]
+        )
     reply = Message.objects.create(
         thread=msg.thread, role="mentor", partial=True, text=""
     )
@@ -149,7 +190,9 @@ def mentor(job):
 
     data = ai.generate(
         job,
-        "You are a rigorous, supportive CS mentor. Give actionable guidance and state uncertainties. Never claim changes were made or invent progress.",
+        "Teaching style: "
+        + str(owner.preferences.get("tone", "Balanced"))
+        + ". You are a rigorous, supportive CS and defensive security mentor. Explain tradeoffs, challenge assumptions, correct misunderstandings and give achievable next steps. Distinguish effort from demonstrated skill. Celebrate specific evidence without flattery or career promises. Suggest independent exercises and state uncertainties. Never claim changes were made or invent progress.",
         context,
         ai.obj(text=ai.text),
         partial=partial,
@@ -177,7 +220,7 @@ def write(o, d):
             else Thread.objects.create(title=question[:80])
         )
         message = Message.objects.create(thread=thread, text=question, role="owner")
-        return ai.queue("mentor", message=str(message.pk))
+        return {**ai.queue("mentor", message=str(message.pk)), "thread": thread.pk}
     if k == "coach":
         r = Report.objects.get(pk=d["report"])
         return ai.queue("coach", report=str(r.pk))

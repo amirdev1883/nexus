@@ -107,6 +107,29 @@ def preferences(o, d):
             raise ValueError
     if not isinstance(p, dict) or len(str(p)) > 12000:
         raise ValueError
+    if not isinstance(p.get("hide", []), list) or {
+        "Dashboard",
+        "Settings",
+    }.intersection(p.get("hide", [])):
+        raise ValueError
+    if not 5 <= int(p.get("readingMinutes", 10)) <= 30:
+        raise ValidationError("Choose 5 to 30 reading minutes.")
+    intervals = [int(x) for x in p.get("intervals", "1,3,7,14,30").split(",")]
+    if not (
+        1 <= len(intervals) <= 12
+        and 1 <= min(intervals) <= max(intervals) <= 365
+        and intervals == sorted(set(intervals))
+    ):
+        raise ValidationError(
+            "Use increasing, comma-separated day intervals from 1 through 365."
+        )
+    if p.get("tone", "Balanced") not in (
+        "Balanced",
+        "Socratic",
+        "Direct",
+        "Encouraging",
+    ):
+        raise ValueError
     o.preferences = p
     o.version += 1
     o.save()

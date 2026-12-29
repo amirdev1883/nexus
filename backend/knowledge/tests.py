@@ -58,3 +58,32 @@ class Library(TestCase):
                 write(o, args)
                 run_one()
             self.assertEqual(adapter.call_count, 2)
+
+    def test_original_survives_extraction_failure(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from docx import Document
+
+        from core.models import Upload
+
+        o = Owner.objects.create(username="sample")
+        p = Part.objects.create(
+            subject=Subject.objects.create(title="Science"), title="Weather"
+        )
+        file = Upload.objects.create(name="example.docx", size=1)
+        with TemporaryDirectory() as tmp, self.settings(MEDIA_ROOT=Path(tmp)):
+            path = Path(tmp) / str(file.pk)
+            doc = Document()
+            doc.add_paragraph("Precipitation")
+            doc.save(path)
+            write(o, dict(kind="source", part=p.id, upload=file.id, title="DOCX"))
+            self.assertEqual(Source.objects.get().text, "Precipitation")
+            damaged = Upload.objects.create(name="broken.pdf", size=7)
+            bad = Path(tmp) / str(damaged.pk)
+            bad.write_bytes(b"%PDF-xx")
+            write(
+                o, dict(kind="source", part=p.id, upload=damaged.id, title="Original")
+            )
+            self.assertIn("Extraction failed", Source.objects.last().status)
+            self.assertEqual(bad.read_bytes(), b"%PDF-xx")

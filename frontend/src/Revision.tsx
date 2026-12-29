@@ -1,21 +1,54 @@
-import { useState, useEffect } from "react";
+import { Experience } from "./Experience";
+import { useContext, useState, useEffect } from "react";
 import { type Row, useData, Form, refOf, type Field, note } from "./ui";
+import { Discuss } from "./Discuss";
+import { Rich } from "./Markdown";
 import { Jobs, Summary } from "./Library";
 type Data = { parts: Row[]; summaries: Row[]; jobs: Row[]; attempts: Row[] };
 const fields: Field[] = [
   ["count", "Questions (1–20)", "number!"],
-  ["difficulty", "Difficulty", "text!", ["Easy", "Medium", "Hard"]],
+  ["difficulty", "Difficulty", "text!", ["Easy", "Medium", "Hard", "Adaptive"]],
   [
     "type",
     "Format",
     "text!",
-    ["mixed", "single", "multi", "boolean", "blank", "open", "scenario"],
+    [
+      "mixed",
+      "single",
+      "multi",
+      "boolean",
+      "blank",
+      "open",
+      "scenario",
+      "matching",
+    ],
   ],
+  ["focus", "Topic focus within this part"],
+  ["minutes", "Time target in minutes · zero for untimed", "number"],
 ];
 function score(v: number | null) {
   return v == null ? "Insufficient evidence" : v + "%";
 }
+function Timer({ start, minutes }: { start: string; minutes: number }) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const t = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const remaining = minutes * 60 - Math.floor((now - Date.parse(start)) / 1000);
+  return (
+    <span className="chip">
+      {remaining > 0
+        ? Math.floor(remaining / 60) +
+          ":" +
+          String(remaining % 60).padStart(2, "0") +
+          " remaining"
+        : "Time target reached · finish at your pace"}
+    </span>
+  );
+}
 export function Revision({ page }: { page: string }) {
+  const prefs = useContext(Experience);
   const { data, message, submit, refresh } = useData<Data>("revision/history");
   const [review, read] = useState(""),
     [focus, open] = useState(""),
@@ -30,12 +63,22 @@ export function Revision({ page }: { page: string }) {
   }, [data]);
   if (!data) return <>{message}Loading revision history…</>;
   const { parts, summaries, jobs, attempts } = data;
+  const topic = (id: string) => {
+    const p = parts.find(
+      (p) => p.id === summaries.find((s) => s.id === id)?.part_id,
+    );
+    return p ? p.subject + " · " + p.title : "Archived material";
+  };
   const generation = (s: Row, k: string, label: string, a?: Row) => (
     <Form
       button={label}
       primary
       fields={fields}
-      initial={{ difficulty: "Medium", type: "mixed", count: 5 }}
+      initial={{
+        difficulty: String(prefs.quizDifficulty ?? "Adaptive"),
+        type: "mixed",
+        count: Number(prefs.quizCount ?? 5),
+      }}
       submit={async (v) => {
         const ok = await submit({
           kind: k,
@@ -91,7 +134,29 @@ export function Revision({ page }: { page: string }) {
         </h3>
         <p>Your answer · {i.response.join(", ")}</p>
         <b>Answer · {q.solution.join(", ")}</b>
-        <article>{q.explanation}</article>
+        {q.options?.map((s: string, n: number) => (
+          <p key={s} className="line">
+            {s}
+            {q.kind === "matching"
+              ? " → " + q.solution[n]
+              : q.solution.includes(s)
+                ? " · Correct"
+                : ""}
+            {i.response.includes(s) ? " · Selected" : ""}
+          </p>
+        ))}
+        <Rich text={q.explanation} />
+        <Discuss
+          key={q.id}
+          excerpt={[
+            q.prompt,
+            "My response · " + i.response.join(", "),
+            q.explanation,
+            q.detail,
+          ]
+            .filter(Boolean)
+            .join("\n")}
+        />
         {i.grades.map((g: Row) => (
           <p key={g.id}>
             {g.origin} · {g.points}/100 {g.origin !== "Exact v1" && g.reason}
@@ -106,7 +171,7 @@ export function Revision({ page }: { page: string }) {
           {q.detail ? (
             <details open>
               <summary>More Explanation</summary>
-              <article>{q.detail}</article>
+              <Rich text={q.detail} />
             </details>
           ) : (
             <button onClick={() => submit({ kind: "explain", ...refOf(i) })}>
@@ -144,13 +209,22 @@ export function Revision({ page }: { page: string }) {
     return (
       <section className="panel stack" key={i.id}>
         <small>
-          Question {index + 1} of {questions.length} · Round {i.batch} ·{" "}
-          {q.difficulty}
+          {topic(q.summary_id)} · Question {index + 1} of {questions.length} ·
+          Round {i.batch} · {q.difficulty}
         </small>
         <progress
           value={questions.filter((x) => x.answered).length}
           max={questions.length}
         />
+        {!!attempt.minutes && !attempt.finished && (
+          <Timer
+            minutes={attempt.minutes}
+            start={
+              questions.find((x) => x.batch === questions.at(-1)?.batch)
+                ?.created
+            }
+          />
+        )}
         <h2>{q.prompt}</h2>
         {bookmark(q)}
         {i.answered ? (
@@ -172,7 +246,19 @@ export function Revision({ page }: { page: string }) {
                 show(i.id);
             }}
           >
-            {q.options.length ? (
+            {q.kind === "matching" ? (
+              q.options.map((name: string) => (
+                <label key={name}>
+                  {name}
+                  <select required name="response">
+                    <option value="">Match with…</option>
+                    {q.choices.map((x: string) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+              ))
+            ) : q.options.length ? (
               q.options.map((s: string) => (
                 <label className="line" key={s}>
                   <input
@@ -223,7 +309,9 @@ export function Revision({ page }: { page: string }) {
             return (
               <section key={p.id} className="panel stack">
                 <div className="row">
-                  <h2>{p.title}</h2>
+                  <h2>
+                    {p.subject} · {p.title}
+                  </h2>
                   <span className="chip">{p.count} sessions</span>
                   {p.due && (
                     <span>Next · {new Date(p.due).toLocaleDateString()}</span>
@@ -267,7 +355,13 @@ export function Revision({ page }: { page: string }) {
           {saved.map((i) => {
             const q = i.question;
             if (
-              ![q.prompt, q.note, q.collection, q.difficulty]
+              ![
+                topic(q.summary_id),
+                q.prompt,
+                q.note,
+                q.collection,
+                q.difficulty,
+              ]
                 .join(" ")
                 .toLowerCase()
                 .includes(filter.toLowerCase())
@@ -290,7 +384,8 @@ export function Revision({ page }: { page: string }) {
                   {q.prompt}
                 </label>
                 <p>
-                  {q.collection} {q.note}
+                  {topic(q.summary_id)} · {q.difficulty} · Saved{" "}
+                  {q.bookmarked?.slice(0, 10)} · {q.collection} {q.note}
                 </p>
                 <div className="row">
                   {bookmark(q)}
@@ -325,6 +420,46 @@ export function Revision({ page }: { page: string }) {
             {attempt.finished && (
               <section className="panel stack">
                 <h2>Results · {score(attempt.score)}</h2>
+                {attempt.rounds.map((r: Row) => {
+                  const scores = questions.filter(
+                    (i) => i.batch === r.number && i.points !== null,
+                  );
+                  return (
+                    <p key={r.number}>
+                      Round {r.number} · {r.seconds}s{" "}
+                      {r.minutes > 0 ? "of " + r.minutes + " min" : ""} ·{" "}
+                      {score(
+                        scores.length
+                          ? Math.round(
+                              scores.reduce((n, i) => n + i.points, 0) /
+                                scores.length,
+                            )
+                          : null,
+                      )}
+                    </p>
+                  );
+                })}
+                {attempts
+                  .filter(
+                    (a) =>
+                      a.part_id === attempt.part_id &&
+                      a.created < attempt.created &&
+                      a.mode === attempt.mode &&
+                      a.finished &&
+                      a.score != null,
+                  )
+                  .slice(0, 1)
+                  .map((a) => (
+                    <p key={a.id}>
+                      Previous · {score(a.score)}{" "}
+                      {attempt.score != null &&
+                        " · Change " + (attempt.score - a.score) + " points"}
+                    </p>
+                  ))}
+                <div className="row">
+                  <a href="#Revision">Finish session</a>
+                  <a href="#Saved%20Questions">Practice saved questions</a>
+                </div>
                 <p>
                   {questions.filter((i) => i.points === 100).length} correct ·{" "}
                   {questions.filter((i) => i.points === null).length} ungraded

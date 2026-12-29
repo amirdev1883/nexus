@@ -1,6 +1,7 @@
 import { Experience, Visual, beep } from "./Experience";
-import { useContext } from "react";
-import { Mastery, Focus, Suggestions } from "./Insights";
+import { Discuss } from "./Discuss";
+import { useContext, useEffect } from "react";
+import { DashboardData, Mastery, Focus, Suggestions } from "./Insights";
 import { useState } from "react";
 import {
   Check,
@@ -30,6 +31,33 @@ export interface Plan {
   steps: Row[];
   goals: Row[];
 }
+export const widgets = [
+  "Plan",
+  "Goal",
+  "History",
+  "Timer",
+  "Week",
+  "Up next",
+  "Side goals",
+  "Mentor",
+  "News",
+];
+function Clock({ zone }: { zone: string }) {
+  const [now, tick] = useState(new Date());
+  useEffect(() => {
+    const t = setInterval(() => tick(new Date()), 10000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <time>
+      {now.toLocaleTimeString([], {
+        timeZone: zone,
+        hour: "2-digit",
+        minute: "2-digit",
+      })}
+    </time>
+  );
+}
 const target: Field = ["target", "Target date", "date"];
 export function Planning({ page, name }: { page: string; name: string }) {
   const { data, submit, message } = useData<Plan>("planning/dashboard");
@@ -44,7 +72,8 @@ export function Planning({ page, name }: { page: string; name: string }) {
       .sort(
         (a, b) =>
           Number(!!a.completion) - Number(!!b.completion) ||
-          a.priority.localeCompare(b.priority),
+          ["High", "Normal", "Low"].indexOf(a.priority) -
+            ["High", "Normal", "Low"].indexOf(b.priority),
       );
   const done = active.filter((t) => t.completion).length;
   const roadmap = steps.filter((s) => !s.archived);
@@ -153,6 +182,14 @@ export function Planning({ page, name }: { page: string; name: string }) {
                     goals.find((g) => g.id === t.goal_id)!,
                     t,
                   )}
+              {!a &&
+                edit(
+                  "report",
+                  [minutes, note],
+                  undefined,
+                  { [kind]: t.id, minutes: t.minutes },
+                  "Log time and complete",
+                )}
               {!a && archive(kind, t)}
             </div>
           </details>
@@ -187,7 +224,19 @@ export function Planning({ page, name }: { page: string; name: string }) {
   );
   const report = edit(
     "report",
-    [["title", "Activity or lesson", "text!"], minutes, note],
+    [
+      ["title", "Activity or lesson", "text!"],
+      minutes,
+      note,
+      [
+        "step",
+        "Complete roadmap step",
+        "text",
+        roadmap.filter(
+          (s) => !s.completion && !s.blocked && s.goal_id === current?.id,
+        ),
+      ],
+    ],
     undefined,
     { minutes: 0 },
     "Quick report",
@@ -240,7 +289,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
                 (i: Row) => (i.optional ? "?" : "") + i.title + "|" + i.minutes,
               )
               .join("\n")
-          : "Review|30\nPlanning|10\n?Read news|10",
+          : "Review and quiz|30\nMain goal|45\nSecurity news|5\nTechnology news|5\nPersonal planning|10\n?Side goals|20",
       },
     );
   }
@@ -301,60 +350,112 @@ export function Planning({ page, name }: { page: string; name: string }) {
           )}
         </div>
       ));
+  const cards: Record<string, React.ReactNode> = {
+    Plan: list,
+    Goal: main,
+    History: (
+      <section className="panel">
+        <h2>Recent activity</h2>
+        {history(4)}
+        {!activities.length && (
+          <p className="empty">Completed activities appear here.</p>
+        )}
+        <a href="#History">All activity →</a>
+      </section>
+    ),
+    Timer: <Focus />,
+    "Up next": <Suggestions />,
+    Week: <Suggestions week />,
+    "Side goals": (
+      <section className="panel stack">
+        <h2>Side goals</h2>
+        {goals
+          .filter((g) => !g.main && !g.archived)
+          .slice(0, 4)
+          .map((g) => (
+            <a href="#Side%20Goals" key={g.id}>
+              {g.title} · {g.progress ?? "—"}%
+            </a>
+          ))}
+        <a href="#Side%20Goals">Manage goals →</a>
+      </section>
+    ),
+    Mentor: (
+      <section className="panel stack">
+        <h2>AI mentor</h2>
+        <Discuss excerpt={current?.title ?? ""} />
+      </section>
+    ),
+    News: <Suggestions news />,
+  };
+  const layout = widgets
+    .map((name, i) => ({
+      name,
+      rank: prefs.layout?.[name]?.rank ?? i + 1,
+      size:
+        prefs.layout?.[name]?.size ??
+        ((name === "Timer" && prefs.hideTimer) ||
+        (name === "Up next" && prefs.hideSuggestions)
+          ? "Hidden"
+          : "Standard"),
+    }))
+    .filter((w) => w.size !== "Hidden")
+    .sort((a, b) => a.rank - b.rank);
   return (
     <div className="stack">
       {message}
       <header>
         <div>
-          <small>{clock.toUpperCase()}</small>
+          <small>
+            {clock.toUpperCase()} · <Clock zone={day.zone} />
+          </small>
           <h1>{page === "Dashboard" ? "Welcome back, " + name : page}</h1>
         </div>
         {report}
       </header>
       {page === "Dashboard" ? (
-        <>
+        <DashboardData>
           <div className="grid">
-            <Ring
-              label="Daily progress"
-              color="var(--aqua)"
-              value={day.progress}
-              detail={
-                day.rest
-                  ? "Rest day"
-                  : day.progress == null
-                    ? "No required activities"
-                    : done +
-                      (done === 1
-                        ? " activity complete"
-                        : " activities complete")
-              }
-            />
-            <Ring
-              label="Main goal"
-              color="#9984ff"
-              value={current?.progress ?? null}
-              detail={current?.title ?? "No active goal"}
-            />
+            <a className="ringLink" href="#Daily%20Planner">
+              <Ring
+                label="Daily progress"
+                color="var(--aqua)"
+                value={day.progress}
+                detail={
+                  day.rest
+                    ? "Rest day"
+                    : day.progress == null
+                      ? "No required activities"
+                      : done +
+                        (done === 1
+                          ? " activity complete"
+                          : " activities complete")
+                }
+              />
+            </a>
+            <a className="ringLink" href="#Main%20Goal">
+              <Ring
+                label="Main goal"
+                color="#9984ff"
+                value={current?.progress ?? null}
+                detail={current?.title ?? "No active goal"}
+              />
+            </a>
             <Mastery />
           </div>
-          <div className="split">
-            <div className="stack">
-              {list}
-              <section className="panel">
-                <h2>Recent activity</h2>
-                {history(4)}
-                {!activities.length && (
-                  <p className="empty">Completed activities appear here.</p>
-                )}
-              </section>
-            </div>
-            <div className="stack">
-              {main}
-              {!prefs.hideTimer && <Focus />}
-              {!prefs.hideSuggestions && <Suggestions />}
-            </div>
+          <div className="split dashboard">
+            {layout.map((w) => (
+              <div
+                key={w.name}
+                style={{
+                  gridColumn: w.size === "Full row" ? "1 / -1" : undefined,
+                }}
+              >
+                {cards[w.name]}
+              </div>
+            ))}
           </div>
-        </>
+        </DashboardData>
       ) : page === "Daily Planner" ? (
         <>
           {list}
@@ -455,6 +556,32 @@ export function Planning({ page, name }: { page: string; name: string }) {
                       />
                     )}
                     <div>{tree(g)}</div>
+                    <details>
+                      <summary>Timeline and logged time</summary>
+                      <p>
+                        {activities
+                          .filter((a) => a.goal_id === g.id && !a.corrected)
+                          .reduce((n, a) => n + a.minutes, 0)}{" "}
+                        minutes recorded
+                      </p>
+                      {roadmap
+                        .filter((s) => s.goal_id === g.id)
+                        .sort((a, b) =>
+                          (a.target ?? "9999").localeCompare(
+                            b.target ?? "9999",
+                          ),
+                        )
+                        .map((s) => (
+                          <p key={s.id}>
+                            {s.target ?? "Unscheduled"} · {s.title} ·{" "}
+                            {s.completion
+                              ? "Done"
+                              : s.blocked
+                                ? "Blocked"
+                                : "Open"}
+                          </p>
+                        ))}
+                    </details>
                     {stepForm(g)}
                   </>
                 )}

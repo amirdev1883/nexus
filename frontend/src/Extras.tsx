@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useContext } from "react";
+import { Discuss } from "./Discuss";
+import { Experience } from "./Experience";
 import {
   Form,
   type Field,
@@ -35,8 +37,9 @@ function appears(e: Row, date: string) {
 }
 export function Extras({ page }: { page: string }) {
   const { data, message, submit, refresh } = useData<Extra>("extras/workspace");
+  const prefs = useContext(Experience);
   const [day, select] = useState(""),
-    [q, find] = useState(""),
+    [q, find] = useState(page === "News" ? String(prefs.interests ?? "") : ""),
     [filter, choose] = useState("All"),
     [range, view] = useState("Month");
   if (!data) return <>{message}Loading…</>;
@@ -278,6 +281,29 @@ export function Extras({ page }: { page: string }) {
               </section>
             ))}
           </div>
+          <section className="panel stack">
+            <h2>Practice by category</h2>
+            <p>
+              {new Set(challenges.map((c) => c.date)).size} distinct practice
+              days
+            </p>
+            {[...new Set<string>(challenges.map((c) => c.category))].map(
+              (category) => {
+                const list = challenges.filter((c) => c.category === category);
+                return (
+                  <div className="line" key={category}>
+                    <b>{category}</b>
+                    <progress
+                      aria-label={category}
+                      max={challenges.length}
+                      value={list.length}
+                    />
+                    <span>{list.length} completed</span>
+                  </div>
+                );
+              },
+            )}
+          </section>
           <section className="panel">
             <h2>Practice log</h2>
             {challenges.map((c) => (
@@ -299,6 +325,10 @@ export function Extras({ page }: { page: string }) {
         <>
           <section className="panel stack">
             <h2>Public feeds</h2>
+            <p>
+              Daily reading target · {Number(prefs.readingMinutes ?? 10)}{" "}
+              minutes. Adjust it in Settings.
+            </p>
             <p>
               Enable a source to fetch the public feed from your laptop every
               six hours. The worker checks for new subscriptions each minute.
@@ -354,6 +384,7 @@ export function Extras({ page }: { page: string }) {
                 </a>
               </h2>
               <p>{a.excerpt}</p>
+              <Discuss excerpt={a.title + "\n" + a.excerpt} />
               <div className="row">
                 {["read", "saved"].map((field) => (
                   <button

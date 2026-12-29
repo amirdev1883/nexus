@@ -9,7 +9,7 @@ import { Revision } from "./Revision";
 import { BookOpen, Bookmark, Brain } from "lucide-react";
 import { Library } from "./Library";
 import { LibraryBig } from "lucide-react";
-import { Planning } from "./Planning";
+import { Planning, widgets } from "./Planning";
 import {
   LayoutDashboard,
   ListChecks,
@@ -78,6 +78,8 @@ function SettingsPage({
             boundary: String(f.get("boundary")),
             preferences: {
               ...p,
+              displayName: String(f.get("displayName")),
+              hide: f.getAll("hide").map(String),
               theme: String(f.get("theme")),
               accent: String(f.get("accent")),
               motion: f.has("motion"),
@@ -85,9 +87,24 @@ function SettingsPage({
               effects: f.has("effects"),
               sound: f.has("sound"),
               rewards: f.has("rewards"),
-              hideTimer: f.has("hideTimer"),
-              hideSuggestions: f.has("hideSuggestions"),
+              layout: Object.fromEntries(
+                widgets.map((w) => [
+                  w,
+                  {
+                    rank: Number(f.get(w + "Rank")),
+                    size: String(f.get(w + "Size")),
+                  },
+                ]),
+              ),
               shareMemory: f.has("shareMemory"),
+              quizDifficulty: String(f.get("quizDifficulty")),
+              quizCount: Number(f.get("quizCount")),
+              intervals: String(f.get("intervals")),
+              tone: String(f.get("tone")),
+              interests: String(f.get("interests")),
+              readingMinutes: Number(f.get("readingMinutes")),
+              shareLearning: f.has("shareLearning"),
+              shareGoals: f.has("shareGoals"),
               sharePlan: f.has("sharePlan"),
               automaticCoach: f.has("automaticCoach"),
               reportTime: String(f.get("reportTime")),
@@ -96,6 +113,15 @@ function SettingsPage({
         }}
       >
         <h2>Personal day</h2>
+        <label>
+          Display name
+          <input
+            name="displayName"
+            maxLength={80}
+            defaultValue={String(p.displayName ?? "")}
+            placeholder={owner.name}
+          />
+        </label>
         <p>
           Adjust when a new day begins. Recorded days keep their original dates.
         </p>
@@ -169,26 +195,160 @@ function SettingsPage({
           />{" "}
           Show rewards
         </label>
+        <details>
+          <summary>Hide sidebar shortcuts</summary>
+          <p>
+            Hidden pages are still available through search. Subscriptions and
+            history are unchanged.
+          </p>
+          {[
+            "Daily Planner",
+            "Main Goal",
+            "Side Goals",
+            "Subjects",
+            "Revision",
+            "Quizzes",
+            "Saved Questions",
+            "History",
+            "AI Mentor",
+            "Calendar",
+            "News",
+            "CTF Progress",
+            "Analytics",
+          ].map((name) => (
+            <label key={name}>
+              <input
+                name="hide"
+                value={name}
+                type="checkbox"
+                defaultChecked={p.hide?.includes(name)}
+              />
+              {name}
+            </label>
+          ))}
+        </details>
         <h2>Dashboard</h2>
-        <div className="row">
+        <details>
+          <summary>Arrange dashboard widgets</summary>
+          {widgets.map((w, i) => (
+            <div className="line" key={w}>
+              <b style={{ flex: 1 }}>{w}</b>
+              <label>
+                Order
+                <input
+                  aria-label={w + " order"}
+                  name={w + "Rank"}
+                  type="number"
+                  min={1}
+                  max={99}
+                  required
+                  defaultValue={p.layout?.[w]?.rank ?? i + 1}
+                />
+              </label>
+              <label>
+                Width
+                <select
+                  aria-label={w + " width"}
+                  name={w + "Size"}
+                  defaultValue={
+                    p.layout?.[w]?.size ??
+                    ((w === "Timer" && p.hideTimer) ||
+                    (w === "Up next" && p.hideSuggestions)
+                      ? "Hidden"
+                      : "Standard")
+                  }
+                >
+                  <option>Standard</option>
+                  <option>Full row</option>
+                  <option>Hidden</option>
+                </select>
+              </label>
+            </div>
+          ))}
+        </details>
+        <h2>Revision</h2>
+        <div className="grid">
           <label>
+            Default question count
             <input
-              type="checkbox"
-              name="hideTimer"
-              defaultChecked={!!p.hideTimer}
-            />{" "}
-            Hide timer
+              type="number"
+              min="1"
+              max="20"
+              name="quizCount"
+              required
+              defaultValue={Number(p.quizCount ?? 5)}
+            />
           </label>
           <label>
+            Default difficulty
+            <select
+              name="quizDifficulty"
+              defaultValue={String(p.quizDifficulty ?? "Adaptive")}
+            >
+              {["Adaptive", "Easy", "Medium", "Hard"].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Review intervals in days
             <input
-              type="checkbox"
-              name="hideSuggestions"
-              defaultChecked={!!p.hideSuggestions}
-            />{" "}
-            Hide upcoming activities
+              name="intervals"
+              required
+              defaultValue={String(p.intervals ?? "1,3,7,14,30")}
+            />
           </label>
         </div>
+        <h2>News</h2>
+        <label>
+          Default interest filter
+          <input
+            name="interests"
+            maxLength={80}
+            defaultValue={String(p.interests ?? "")}
+          />
+        </label>
+        <label>
+          Daily reading target (minutes)
+          <input
+            required
+            type="number"
+            min={5}
+            max={30}
+            name="readingMinutes"
+            defaultValue={Number(p.readingMinutes ?? 10)}
+          />
+        </label>
         <h2>Coach permissions</h2>
+        <label>
+          Mentoring style
+          <select name="tone" defaultValue={String(p.tone ?? "Balanced")}>
+            {["Balanced", "Socratic", "Direct", "Encouraging"].map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <p>
+          These options apply to mentor conversations, including inline
+          discussions. Provider permission and spending limits are set
+          separately in private configuration.
+        </p>
+        <label>
+          <input
+            type="checkbox"
+            name="shareLearning"
+            defaultChecked={!!p.shareLearning}
+          />{" "}
+          Share part names, mastery, retention and recent missed questions
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="shareGoals"
+            defaultChecked={!!p.shareGoals}
+          />{" "}
+          Share goals, challenge statistics and recent recommendations
+        </label>
         <label>
           Report time (local)
           <input
@@ -260,8 +420,11 @@ function App() {
       setError("");
     };
   }, []);
-  const message = (
-    <div role="alert" className={error ? "error" : "notice"}>
+  const message = (error || notice) && (
+    <div
+      role={error ? "alert" : "status"}
+      className={error ? "error" : "notice"}
+    >
       {error || notice}
     </div>
   );
@@ -338,7 +501,9 @@ function App() {
           <nav>
             {routes
               .filter(
-                ([name]) => name !== "Achievements" || p.rewards !== false,
+                ([name]) =>
+                  !p.hide?.includes(name) &&
+                  (name !== "Achievements" || p.rewards !== false),
               )
               .map(([name, Icon]) => (
                 <a
@@ -407,7 +572,10 @@ function App() {
                   }
                 />
               ) : (
-                <Planning page={page} name={owner.name} />
+                <Planning
+                  page={page}
+                  name={String(p.displayName || owner.name)}
+                />
               )}
             </fieldset>
           </div>
