@@ -33,8 +33,10 @@ def metrics(owner, start, end):
     attempts = [
         a["score"]
         for a in state["attempts"]
-        if a["finished"]
-        and start <= (a["study_date"] or personal_date(owner, a["finished"])) <= end
+        if a["last_finished"]
+        and start
+        <= (a["study_date"] or personal_date(owner, a["last_finished"]))
+        <= end
         and a["score"] is not None
     ]
     from extras.models import Challenge

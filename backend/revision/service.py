@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from statistics import mean
 
 from django.db import transaction
@@ -92,6 +92,16 @@ def generate(job):
                 summary=summary, difficulty=args["difficulty"], **q
             )
             Item.objects.create(attempt=attempt, question=question, batch=batch)
+        if attempt.finished and not attempt.rounds:
+            # An attempt from before round tracking still has a completion timestamp.
+            attempt.rounds.append(
+                dict(
+                    number=batch - 1,
+                    finished=attempt.finished.isoformat(),
+                    seconds=0,
+                    minutes=0,
+                )
+            )
         attempt.minutes = args.get("minutes", 0)
         attempt.finished = None
         if attempt.feedback and attempt.rounds:
@@ -379,9 +389,21 @@ def snapshot():
     for a in attempts:
         a["part_id"] = parts[a["summary_id"]]
         batch = a["items"] = by_attempt.get(a["id"], [])
-        scores = [i["points"] for i in batch if i["points"] is not None]
+        # While an extension is in progress, keep the previously completed
+        # evidence in reports. Unfinished items do not change the recorded score.
+        a["last_finished"] = a["finished"]
+        last_batch = None
+        if not a["finished"] and a["rounds"]:
+            last_batch = a["rounds"][-1]["number"]
+            a["last_finished"] = datetime.fromisoformat(a["rounds"][-1]["finished"])
+        scores = [
+            i["points"]
+            for i in batch
+            if i["points"] is not None
+            and (last_batch is None or i["batch"] <= last_batch)
+        ]
         a["score"] = round(mean(scores)) if scores else None
-        if a["finished"] and a["mode"] != "practice" and scores:
+        if a["last_finished"] and a["mode"] != "practice" and scores:
             evidence.setdefault(parts[a["summary_id"]], []).append(a)
     topics = rows(Part.objects.filter(archived=False, subject__archived=False))
     from knowledge.models import Subject
@@ -391,7 +413,7 @@ def snapshot():
         topic["subject"] = subjects[topic["subject_id"]]
     for p in topics:
         samples = sorted(
-            evidence.get(p["id"], []), key=lambda a: a["finished"], reverse=True
+            evidence.get(p["id"], []), key=lambda a: a["last_finished"], reverse=True
         )
         history = []
         for index, sample in enumerate(samples):
@@ -405,7 +427,7 @@ def snapshot():
             history.append(
                 dict(
                     id=sample["id"],
-                    date=sample["study_date"] or sample["finished"].date(),
+                    date=sample["study_date"] or sample["last_finished"].date(),
                     score=sample["score"],
                     mastery=sample["mastery"],
                     mode=sample["mode"],
@@ -414,6 +436,8 @@ def snapshot():
                     misses=sum(
                         i["points"] is not None and i["points"] < 100
                         for i in sample["items"]
+                        if sample["finished"]
+                        or i["batch"] <= sample["rounds"][-1]["number"]
                     ),
                 )
             )
@@ -421,7 +445,7 @@ def snapshot():
         recall = [a["score"] for a in samples if a["mode"] == "recall"]
         mastery = round(mean(a["score"] for a in samples[:5])) if samples else None
         due = (
-            samples[0]["finished"]
+            samples[0]["last_finished"]
             + timedelta(
                 days=(
                     intervals[min(len(intervals) - 1, len(samples) - 1)]

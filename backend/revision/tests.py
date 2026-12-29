@@ -106,6 +106,11 @@ class Learning(TestCase):
             write(o, dict(kind="more", id=attempt.pk, version=attempt.version, **base))
             run_one()
             second = Item.objects.get(batch=2)
+            self.assertIsNone(snapshot()["attempts"][0]["finished"])
+            self.assertEqual(snapshot()["parts"][0]["mastery"], 33)
+            from core.insights import aggregate
+
+            self.assertEqual(aggregate(o)["xp"], 10)
             self.assertEqual(second.question.difficulty, "Easy")
             write(
                 o,

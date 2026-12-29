@@ -31,9 +31,9 @@ def aggregate(owner):
             day["work"].append(a)
     earned = set()
     for a in reversed(study["attempts"]):
-        if not a["finished"] or a["score"] is None:
+        if not a["last_finished"] or a["score"] is None:
             continue
-        date = a["study_date"] or personal_date(owner, a["finished"])
+        date = a["study_date"] or personal_date(owner, a["last_finished"])
         d = daily.setdefault(
             date,
             dict(date=date, rest=False, progress=None, work=[], scores=[], awards=[]),
