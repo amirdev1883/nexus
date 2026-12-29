@@ -41,14 +41,14 @@ PostgreSQL transaction and includes immutable file bytes verified by SHA-256.
 Fernet protects the manifest, each model file and each original separately.
 Sessions and framework permissions are intentionally excluded. This is
 application-level logical recovery. Restore the matching schema first.
-The implementation currently loads one model table into memory at a time.
+Export serializes one model table at a time. Restore and verification currently hold deserialized records in memory.
 
 ## Topology
 
-One owner uses a browser on one Ubuntu laptop. Docker Compose will manage
+One owner uses a browser on one Ubuntu laptop. Docker Compose manages
 the local application. Serve the built React frontend and Django API under
 one origin through a web entry point. Keep PostgreSQL on the private Compose
-network. Introduce a worker, scheduler and broker only when required.
+network. The worker handles the job queue and reporting. A separate service schedules backups.
 
 - Bind every published application port explicitly to **127.0.0.1** by
   default, including development servers. Do not publish database, broker
@@ -68,14 +68,14 @@ network. Introduce a worker, scheduler and broker only when required.
 configuration must live outside the checkout, with restricted permissions.
 Never put private values in client build variables.
 
-| Setting | Planned behavior |
+| Setting | Behavior |
 | --- | --- |
 | NEXUS_ENV | Select an isolated development, test or production environment |
-| NEXUS_BIND_HOST | Explicit loopback address for published application ports |
+| NEXUS_BIND_HOST | Reference only. Compose hardcodes 127.0.0.1 |
 | NEXUS_TIMEZONE, NEXUS_DAILY_RESET_TIME | Initial IANA timezone and editable local HH:MM boundary. Apply at owner setup only |
 | NEXUS_AI_SPENDING_ENABLED | Master spending gate. Explicit budgets and permissions are additional requirements |
 | NEXUS_AI_EXTERNAL_SHARING_ENABLED | Separate disclosure gate. Still require scoped consent |
-| NEXUS_DB_STORAGE, NEXUS_MEDIA_STORAGE | Dedicated persistent locations outside Git, distinct per environment |
+| NEXUS_DB_STORAGE, NEXUS_MEDIA_STORAGE | Database and media are derived from NEXUS_ROOT. The application sees /media |
 | NEXUS_BACKUP_STORAGE | Separate private destination, plus an independent encrypted copy |
 | DJANGO_SECRET_KEY, POSTGRES_PASSWORD | Empty placeholders. Provision secrets privately to the services that need them |
 
@@ -85,7 +85,7 @@ or CI. Verify identity and mounts before startup. Fail safely if established
 production data is missing. Do not silently fall back to a new volume. Keep
 database major upgrades separate from ordinary image updates.
 
-## Release procedure to implement
+## Release procedure
 
 1. Select the reviewed commit and reproducible images. A merge must never
    deploy the working tree automatically.
@@ -103,9 +103,26 @@ database major upgrades separate from ordinary image updates.
 
 ## Laptop availability
 
-An independent local timer should schedule encrypted backups and report missed
-runs after wake. Later application jobs can use one scheduler and retry-safe
-workers. Browser closure must not affect jobs. A suspended or powered-off
-laptop cannot execute jobs on time. Detect missed periods, avoid duplicate
-results and cap catch-up work. Keep backup failure visible independently of
-AI or worker availability.
+The backup service checks every five minutes. The worker reconciles at most 31 missed personal days per pass and limits automatic AI to the latest eligible day. Suspended laptops do no work until they wake. Compose uses unless-stopped. Start Docker after reboot if needed and use `./nexus start` after an explicit stop.
+
+## Health and storage checks
+
+`./nexus health` checks HTTP and PostgreSQL, lists the project's containers and reports backup age and low disk space. Check that the web, database, backup and worker services are running. A recovery root intentionally runs only web and database. It has no automatic backups. Inspect the latest complete archive with `./nexus verify NAME`. A missing or stale backup, interrupted update or unhealthy service requires investigation before new writes. Do not delete partial archives as a troubleshooting step.
+
+Only first installation permits PostgreSQL initialization. New installations use an application database owner without server administration privileges. Only isolated test installations grant database creation for Django's test runner. Existing clusters retain their previous roles. The wrapper checks PostgreSQL 17 and the media marker. Keep `app.env`, `db.env`, `recovery.env` and the installed release identity private. The backup protects records and uploaded files. Keep an independent protected copy of private configuration and the corresponding checkout revision.
+
+For recovery always choose an unused root. In a fresh shell, with the original installation still available, replace NAME below with a completed encrypted set from that installation.
+
+```bash
+source_root="$HOME/.local/share/nexus"
+export NEXUS_ROOT="$HOME/.local/share/nexus-recovery"
+export NEXUS_PORT=8788
+./nexus restore "$source_root/backups/NAME" "$source_root/recovery.env"
+./nexus start
+./nexus health
+# Verify owner access and records at http://127.0.0.1:8788
+./nexus stop
+unset NEXUS_ROOT NEXUS_PORT
+```
+
+Use a different browser profile for drills. Browser cookies are shared across ports on the same host. A failed drill never authorizes switching roots. On a successful drill record elapsed time, date and the release privately. Switching a recovered copy to personal use requires reconciling later records and a separate owner decision. See [rollback](DATA_POLICY.md).

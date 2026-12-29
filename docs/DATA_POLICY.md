@@ -6,8 +6,7 @@ a module, image, provider or checkout must leave the owner's records and
 their historical meaning intact. This policy applies to people, coding agents,
 CI, deployment tools, maintenance scripts and recovery procedures.
 
-Phase 0 establishes obligations. The automated backup and recovery mechanisms
-must be implemented and demonstrated before real personal use.
+See the [runbook](DEPLOYMENT.md) and [test evidence](TEST_RESULTS.md). Repeat the isolated recovery exercise before relying on a personal installation.
 
 ## Non-negotiable rules
 

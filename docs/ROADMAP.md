@@ -5,6 +5,8 @@ inventory. This roadmap sets the delivery order. A phase closes when its
 working outcomes and tests are demonstrated. Verify security, accessibility,
 data preservation, recovery and documentation throughout development.
 
+Review the [implementation ledger](TASKS.md), [acceptance checklist](ACCEPTANCE.md) and [handoff](HANDOFF.md) before treating a release gate as met.
+
 ## Phase 0 — Governance and architecture
 
 Merged in PR #1. Define product decisions, code ownership, privacy and recovery

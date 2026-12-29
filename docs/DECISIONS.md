@@ -37,3 +37,11 @@ Use a fixed trusted feed catalog. Keep CTF as a manual activity log with optiona
 ## Phase 8
 
 Lazy loading, an error boundary and visibility tracking preserve the ordinary 2D workflows.
+
+## Phase 9
+
+- Use a dedicated database owner on new installations. Recheck the existing data directory before normal starts. Expose backup storage and the recovery key only to the backup process.
+- Keep the PostgreSQL scheduler for this single-owner workload. Reconcile up to 31 personal days per pass. Commit the daily and any matching weekly or monthly reports together. Suppress automatic paid retries.
+- Bound PDF and DOCX parsing in a subprocess. Keep text and file bytes independent of generation. Use a pasted HTTPS citation without downloading an arbitrary address.
+- A quiz time target is advisory. Matching earns credit for each correctly paired label. Adaptive difficulty chooses Easy below 60, Hard at 85 and above, and Medium otherwise. An unanswered extension leaves completed evidence visible.
+- UI preferences and reminder thresholds remain editable through the application. Provider credentials, price ceilings and permissions remain in private files. Personal configuration never belongs in a Git commit.

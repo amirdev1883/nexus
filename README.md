@@ -2,7 +2,7 @@
 
 A private, self-hosted workspace for daily planning, learning and knowledge
 retention. Each installation belongs to one owner. The public repository
-contains the product design and development rules. Personal records stay
+contains the application, design and development rules. Personal records stay
 on the owner's machine.
 
 **Under development** · See [development status](docs/DEVELOPMENT_STATUS.md)
@@ -14,7 +14,7 @@ Open [NEXUS on localhost](http://127.0.0.1:8787). Use `./nexus stop` to stop
 services without deleting data. Read the [runbook](docs/DEPLOYMENT.md)
 before installation. Do an isolated restore drill before relying on backups.
 
-## What the product will do
+## What you can do
 
 - Plan a day around changing availability and a configurable reset time.
 - Track progress through an external learning path with a quick report.
@@ -28,6 +28,8 @@ default to loopback only. The initial timezone is America/Toronto. Paid AI
 is disabled until explicitly configured. Mobile and remote access are out
 of scope.
 
+See the [release checklist and screenshots](docs/ACCEPTANCE.md) and [stacked branch order](docs/HANDOFF.md).
+
 ## Start here
 
 | Document | Read it to understand |
@@ -36,8 +38,8 @@ of scope.
 | [Roadmap](docs/ROADMAP.md) | Phase boundaries, dependencies and acceptance criteria |
 | [Architecture](docs/ARCHITECTURE.md) | Module ownership and design decisions |
 | [Data policy](docs/DATA_POLICY.md) | Mandatory protections, migrations and recovery |
-| [Database](docs/DATABASE.md) | Planned records, constraints and historical evidence |
-| [API](docs/API.md) | Planned HTTP interactions and conflict handling |
+| [Database](docs/DATABASE.md) | Records, constraints and historical evidence |
+| [API](docs/API.md) | HTTP interactions and conflict handling |
 | [AI integration](docs/AI_INTEGRATION.md) | Provider boundary, permissions, budgets and failure behavior |
 | [Deployment](docs/DEPLOYMENT.md) | Local topology, persistent storage and operational checks |
 | [Agent instructions](AGENTS.md) | Mandatory working rules for coding agents |
@@ -52,7 +54,7 @@ of scope.
 | [frontend/](frontend/README.md) | React, TypeScript and Vite UI and visual design system |
 | [infra/](infra/README.md) | Docker Compose and operations configuration |
 | [docs/](docs/PROJECT_SPEC.md) | Product, engineering and operating decisions |
-| [tests/](tests/README.md) | Repository checks and future cross-module tests |
+| [tests/](tests/README.md) | Repository checks and cross-module recovery tests |
 
 ## Validate the current repository
 

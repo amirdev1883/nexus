@@ -1,27 +1,24 @@
 # API design
 
-The initial design uses a same-origin REST API under `/api/v1/` served by
+The application uses a same-origin REST API under `/api/v1/` served by
 Django REST Framework. See the authenticated `/api/v1/schema` for live paths. Use POST for domain writes with a unique UUID Idempotency-Key, the current record version for updates and an X-CSRFToken from the nexus_csrf cookie. File upload and session routes use CSRF without a receipt. Preferences are returned by auth/session and saved with POST preferences.
 
-## Intended operations
+## Current operations
 
-Paths are relative to the version prefix. Introduce each group alongside
-its workflow.
+Paths are relative to the version prefix. The application uses resource snapshots and explicit domain commands. The generated schema lists endpoints and methods. The command payloads are documented here and in the owning module tests.
 
-| Phase | Example operation | Contract |
+| Read | Write | Purpose |
 | --- | --- | --- |
-| 1 | POST auth/login, POST auth/logout, GET auth/session | Establish, revoke and inspect the current owner session |
-| 1 | GET/PATCH preferences | Read and update timezone, reset time and presentation settings |
-| 2 | GET dashboard | Read owner-scoped totals, current goal, priorities and empty states |
-| 2 | GET daily-plans/today, PATCH daily-plans/{id} | Resolve the personal date and edit a dated snapshot |
-| 2 | POST activities | Record a completion or quick report and return authoritative progress |
-| 2 | POST activities/{id}/corrections | Preserve the original entry and apply an auditable correction |
-| 2 | GET goals, POST goals/{id}/promote | Read shared goal records or change the main role atomically |
-| 3 | POST materials, POST summaries, GET jobs/{id} | Preserve originals and observe processing or generation status |
-| 4 | POST quiz-attempts, GET quiz-attempts/{id} | Start or resume a persisted assessment |
-| 4 | POST quiz-attempts/{id}/answers | Accept a response and return allowed feedback |
-| 4 | POST saved-questions | Bookmark the precise historical question |
-| 5 | GET reports, POST recommendations/{id}/accept | Read measured outcomes and approve proposals |
+| GET auth/session | POST auth/login, auth/logout, preferences | Identity, session and settings |
+| GET uploads/{uuid} | POST uploads | Private, attachment-only file transfer |
+| GET planning/dashboard | POST planning/change | Personal day, routine, roadmap, completion and correction |
+| GET knowledge/library | POST knowledge/change | Parts, sources, versions and generation |
+| GET revision/history | POST revision/change | Assessments, bookmarks, disputes and grades |
+| GET coaching/workspace | POST coaching/change | Chat, memory, period reports and proposals |
+| GET extras/workspace | POST extras/change | Events, challenges, articles and subscriptions |
+| GET insights | POST search | Evidence, awards and private title lookup |
+
+Search accepts a term as JSON and has no mutation or receipt. GET /health is outside the version prefix and publicly returns only service readiness. There is no public signup. GET auth/session issues the CSRF cookie even for anonymous visitors. Invalid logins record a payload-free audit event. Six failures within one minute block further attempts across workers.
 
 ## Security and representation
 
@@ -31,7 +28,7 @@ its workflow.
   the session. Never accept an arbitrary owner ID as authorization.
 - Use JSON with consistent field names, stable identifiers, UTC timestamps
   with offsets and distinct calendar dates. Validate inputs on the server.
-  Paginate history and apply explicit filters and deterministic ordering.
+  Current historical snapshots are unpaginated. Add server pagination before large-scale use.
 - Return a stable error code, safe message and optional field errors.
   Avoid raw exceptions, credentials, prompts and source text in diagnostics.
   Distinguish validation failures, denied access, missing records, conflicts,
@@ -43,17 +40,14 @@ its workflow.
 
 Use a record version for updates. Reject stale edits with a conflict response
 and enough information for the client to reload and reconcile. This includes
-two tabs on the same laptop. Return the resulting resource and recalculated
-values after a successful operation.
+two tabs on the same laptop. After a successful operation the client refreshes its snapshot.
 
 For retryable creates, bind an idempotency key to the owner, operation and
 request content. An identical retry returns the original outcome. Reject a
 changed payload reusing the key. Enforce domain uniqueness independently.
 A lost response must not produce duplicate completions, answers or charges.
 
-Long-running work should return an accepted status and a durable job ID.
-Expose queued, running, succeeded and failed states, with safe retry guidance.
-Keep polling available before introducing mentor streaming. Preserve completed
+Queued operations return a durable job ID. Poll the relevant snapshot for queued, running, complete, uncertain or failed status. Preserve completed
 results independently of client connectivity.
 
 Prefer additive contract changes. Test current callers, document deprecations
@@ -64,7 +58,7 @@ and [AI failure handling](AI_INTEGRATION.md).
 
 GET `planning/dashboard` returns dated progress, roadmap steps, routines and
 completion history. POST `planning/change` with kind task, routine, apply,
-rest, goal, step, report or correct. Include today, and id and version when
+rest, goal, step, roadmap, report or correct. Include today, and id and version when
 editing a record. Repeating weekday digits start at 1 for Monday. In a
 routine line, prefix optional titles with ? and append |minutes.
 
@@ -91,7 +85,7 @@ coach and decision. Accepting creates one optional task for today.
 
 GET insights returns daily evidence, study trends, awards and totals.
 XP v1 counts daily completion (10), up to five completed roadmap tasks
-(5 each), and one non-practice assessment per summary per day (10 plus
+(5 each), and one non-practice assessment per part per day (10 plus
 5 for 80% and 5 for recall). Cap at 75. Rest days preserve streaks.
 Corrections recalculate awards from source records.
 

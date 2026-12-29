@@ -1,38 +1,23 @@
-# Known issues
+# Known issues and verification boundaries
 
-- GitHub Actions run 52518143089 failed in checkout with exit 128.
-  Remote confirmation of the replacement workflow is pending.
-- GitHub API writes were unavailable in the original Phase 0 session.
-  Git push over SSH worked. No permissions were changed.
+Current at Phase 9. The original SHA-256 checkout failure is resolved. Publication via SSH and PR creation are working. No repository settings changed.
 
-## Phase 1
+## Before personal adoption
 
-Prior checkout issue resolved in e55a4db. Validate a historical upgrade and final recovery with all domain modules before personal use. Full model exports need memory proportional to application data.
+- Review [acceptance](ACCEPTANCE.md). No personal installation, real owner account or private test data was created. The reboot, suspend, off-device recovery and accessibility review on the actual owner's laptop remain acceptance checks.
+- Automated browser tests cover principal workflows and all sidebar destinations. They do not exhaust every button, input, color combination, time transition or graphics driver. The WebGL chunk is about 945 kB minified and loads separately when enabled. Keyboard workflows remain available without it.
+- Logical restore requires the matching migrations. Large installations need enough RAM to hold the deserialized archive. Encrypted backups have no automatic pruning or off-device transfer. Health reports age and low space. An independent restore history and external alert service are not implemented.
+- Existing installations from earlier branches retain their database roles. Use the final installer for new installations. Service accounts, media and backups are isolated by installation. This is local HTTP. There is no MFA, remote hosting, PWA or device synchronization.
 
-## Phase 2
+## Scope and quality
 
-One prerequisite per step. Calendar integration, layout customization and advanced visualizations remain pending.
+- AI has one bundled compatible chat transport. Mock providers exercise permissions, budgets, streaming and structured responses. Actual provider support, live grading accuracy, pedagogy, citation quality, latency and billing remain unverified. A missing usage report retains the reservation. Check billing before retrying. No automatic paid retries.
+- Inline mentor discussions show the excerpt before sending. Attachments are short plain text. Forgetting memory clears the active record. Earlier conversations, reports, exports and backups can retain copies. The coach receives aggregate measurements. It cannot infer unrecorded commitments or prove that following a proposal caused an outcome.
+- Images and scanned pages require supplied transcripts. HTTPS references accompany pasted text. There is no arbitrary URL fetcher, OCR, voice, semantic search or generated image service. Diagrams are editable sequences. Long summaries use bounded sections. Large quiz contexts can require a smaller part.
+- Fresh generation is scoped to one reviewed part. Explicit cross-part practice uses selected saved questions. Question comparison normalizes exact prompts. Meaning-level duplication, answer quality and scenario relevance need review. Time targets are advisory. While a new round is open, the previous completed score remains in reports. Completing the extension updates the cumulative score and completion date. Early attempts without stored personal dates use current settings.
+- Historical scores are recalculated from retained grades. XP is a capped, recalculated view. Neither has a separate immutable balance table. Mastery and spacing are simple estimates. Per-hint weighting, long-term intervention impact and complete time attribution across subjects remain open.
+- One prerequisite per step. Sidebar hiding leaves jobs enabled. Reminders appear in the app. External calendars, OS notifications and third-party learning-platform imports are outside the current implementation. Challenge entries record external practice only.
+- News uses three selectable RSS sources with title and link deduplication. The reading target is a preference. Automated ranking by importance, semantic story clustering and comprehensive topic coverage remain open. Public feed access requires explicit subscription in production.
+- Full history and library snapshots need pagination for large datasets. Bounded PDF and DOCX extraction still runs synchronously during registration. Historical recovery tests cover 366 dated plans, not a prediction of multi-year performance.
 
-## Phase 3
-
-No paid usage. Live compatibility unverified. Text transcripts required for images and scanned PDFs. Large file processing and web ingestion need further work.
-
-## Phase 4
-
-Live generation and grading unverified. Matching, time limits, adaptive difficulty, semantic duplicate checks and deeper assessment analytics remain open.
-
-## Phase 5
-
-Provider streaming and usage have no live verification. Mentor memory removal clears active memory only. Historical reports preserve measurements at issue time.
-
-## Phase 6
-
-Full history aggregation needs profiling at larger sizes. Weekly missions and custom reward rules remain pending.
-
-## Phase 7
-
-Calendar reminders are in-app. No external calendar integration. Article filtering and deduplication use metadata, AI context requires configuration.
-
-## Phase 8
-
-Optional lazy 3D bundle approximately 945 kB minified. Full visual and accessibility review pending.
+Consult [TASKS](TASKS.md) for individual open items including optional candidates, aspirational quality judgments, deferred mobile work and unverified live outcomes.

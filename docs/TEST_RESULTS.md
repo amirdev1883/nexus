@@ -36,3 +36,15 @@ Eleven PostgreSQL tests and browser navigation passed. Three public feeds respon
 ## Phase 8
 
 PR #9 CI passed. Built client and verified keyboard palette, visible WebGL mentor canvas and reduced-motion fallback in Chromium. Inspected screenshot.
+
+## Phase 9
+
+- The SHA-256 checkout replacement and the Phase 1–8 branch stack passed Actions through PR #10. See GitHub for the latest run on each candidate revision.
+- Passed six repository checks, whitespace validation, Bash syntax, Ruff, TypeScript and the Vite build. Npm reported zero advisories in the tested lock. Python package dependency checks found no broken requirements. Vite reports a large optional scene chunk, approximately 945 kB minified or 253 kB gzip.
+- Passed 19 Django tests with isolated PostgreSQL including owner initialization, CSRF, failed-login throttling, stale writes, retries, corrections, DST, bounded wake recovery, refusal of nonempty recovery targets, invalid archives, document extraction, scoring and adapter isolation. Schema validation and migration drift checks passed.
+- Passed nine Chromium journeys on loopback. Navigated all 16 sidebar pages, checked automated WCAG A and AA rules on each default route, tested owner preferences, a compact laptop layout, archive-independent learning workflows, grade persistence, privacy errors, calendar, goals, corrections, challenge entry, mentor memory, WebGL and reduced motion. This covers representative actions. It is not exhaustive assistive-technology or every-control testing.
+- Installed Compose from scratch and upgraded an earlier Phase 1 installation. Also upgraded a populated candidate through additive assessment, subject and reminder migrations. Local-only web port publication was observed. No database port was published.
+- Rehearsed three encrypted restores to unused roots. The final measured restore command at 02898d4 took 29.7 seconds excluding startup and manual inspection. Checked the recovered owner, 366 dated plans, 1,464 tasks, a corrected activity, original upload bytes, two summary versions, a bookmark, a grade, calendar data and memory. Anonymous file access failed as intended. Aggregation took 90 ms before and 56 ms after that drill. These are individual measurements on synthetic data.
+- A separate portable export/import passed the rollback preview and fresh owner initialization. Confirmed the new identity, original bytes, counts and saved grade relationships inside the isolated target.
+- No provider charges or private inputs were used. Isolated adapters exercised JSON and streamed responses, validation, cost reservations and an unknown provider. No quality claim is made for live AI. Reboot, physical laptop suspension, external copy recovery, multiple browsers and a professional accessibility audit remain outside this evidence.
+- Fresh Compose candidate bf9dc51 passed 19 Django and nine Chromium tests. A service restart retained the graded question, bookmark, mentor memory and challenge record. The backup age was under one hour and only the web port was published on loopback.
