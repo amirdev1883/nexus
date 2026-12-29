@@ -24,6 +24,7 @@ interface Trends {
   deadlines: string[];
   headlines: { title: string; category: string }[];
 }
+const quizzes = (n: number) => n + " " + (n === 1 ? "quiz" : "quizzes");
 const Snapshot = createContext<Trends | undefined>(undefined);
 export function DashboardData({ children }: { children: ReactNode }) {
   const { data, message } = useData<Trends>("insights");
@@ -262,9 +263,9 @@ export function Insights({ page }: { page: string }) {
               </label>
             )}
             <p>
-              {days.length} recorded days ·{" "}
+              {days.length} recorded {days.length === 1 ? "day" : "days"} ·{" "}
               {days.reduce((n, d) => n + d.minutes, 0)} min ·{" "}
-              {days.reduce((n, d) => n + d.scores.length, 0)} quizzes
+              {quizzes(days.reduce((n, d) => n + d.scores.length, 0))}
             </p>
             <div className="bars">
               {days.map((d) => (
@@ -292,7 +293,7 @@ export function Insights({ page }: { page: string }) {
               <>
                 <b>
                   {picked.date} · {picked[field] ?? "No data"} {field} ·{" "}
-                  {picked.scores.length} quizzes
+                  {quizzes(picked.scores.length)}
                 </b>
                 {picked.work.map((w: Row) => (
                   <div key={w.id}>

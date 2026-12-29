@@ -534,7 +534,11 @@ export function Planning({ page, name }: { page: string; name: string }) {
         <>
           <div className="row">
             {edit("goal", goalFields)}
-            <p>The first goal becomes your main goal.</p>
+            <p>
+              {current
+                ? "New goals appear under Side Goals. Promote one to change your main goal."
+                : "The first goal becomes your main goal."}
+            </p>
           </div>
           {goals
             .filter((g) => (page === "Main Goal" ? g.main : !g.main))

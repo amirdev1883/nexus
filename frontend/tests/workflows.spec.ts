@@ -58,3 +58,26 @@ test("goals, commitments, challenge log and private memory", async ({
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("dashboard layout and compact laptop view persist", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 780 });
+  await page.goto("http://127.0.0.1:18947/#Settings");
+  await page.getByLabel("Username").fill("demo");
+  await page.getByLabel("Password").fill("fixture");
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByText("Arrange dashboard widgets").click();
+  await page.getByLabel("Timer width").selectOption("Hidden");
+  await page.getByLabel("Plan width").selectOption("Full row");
+  await page.getByRole("button", { name: "Save preferences" }).click();
+  await expect(page.getByText("Preferences saved.")).toBeVisible();
+  await page.reload();
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Dashboard" })
+    .click();
+  await expect(page.getByText("Today's plan")).toBeVisible();
+  await expect(page.getByText("Focus timer")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+});

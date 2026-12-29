@@ -22,8 +22,12 @@ from .models import Audit, Upload
 def health(request):
     with connection.cursor() as c:
         c.execute("SELECT 1 FROM core_owner LIMIT 1")
+    available = settings.MEDIA_ROOT.is_dir()
+    if settings.ENV in ("production", "recovery"):
+        available = available and (settings.MEDIA_ROOT / ".storage").is_file()
     return JsonResponse(
-        {"status": "ok"}, status=200 if settings.MEDIA_ROOT.is_dir() else 503
+        {"status": "ok" if available else "storage unavailable"},
+        status=200 if available else 503,
     )
 
 

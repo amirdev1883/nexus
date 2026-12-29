@@ -66,7 +66,7 @@ def aggregate(owner):
     parts = study["parts"]
     values = [p["mastery"] for p in parts if p["count"]]
     due = sorted([p for p in parts if p["due"]], key=lambda p: p["due"])
-    today = personal_date(owner)
+    today = next(day["date"] for day in plan["days"] if day["id"] == plan["today"])
     local = now().astimezone(ZoneInfo(owner.zone))
     alerts = reminders(owner)
     for task in plan["tasks"]:

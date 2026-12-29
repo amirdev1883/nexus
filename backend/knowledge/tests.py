@@ -87,3 +87,63 @@ class Library(TestCase):
             )
             self.assertIn("Extraction failed", Source.objects.last().status)
             self.assertEqual(bad.read_bytes(), b"%PDF-xx")
+
+    @patch.dict(os.environ, fixture)
+    def test_provider_registry_and_transport(self):
+        from unittest.mock import Mock
+
+        import httpx
+
+        from .ai import PROVIDERS, adapter, queue, stream
+
+        Owner.objects.create(username="fresh")
+        request = httpx.Request("POST", fixture["NEXUS_AI_URL"])
+        response = httpx.Response(
+            200,
+            request=request,
+            json={
+                "choices": [{"message": {"content": '{"text":"sample"}'}}],
+                "usage": usage,
+            },
+        )
+        with patch("knowledge.ai.httpx.post", return_value=response) as post:
+            data, counts = adapter("example", [])
+            self.assertEqual(data["text"], "sample")
+            self.assertEqual(counts, usage)
+            self.assertFalse(post.call_args.kwargs["trust_env"])
+        from contextlib import nullcontext
+
+        lines = 'data: {"choices":[{"delta":{"content":"sample"}}]}\n\ndata: {"choices":[],"usage":{"prompt_tokens":100,"completion_tokens":200}}\n\ndata: [DONE]\n\n'
+        partial = Mock()
+        with patch(
+            "knowledge.ai.httpx.stream",
+            return_value=nullcontext(httpx.Response(200, request=request, text=lines)),
+        ):
+            self.assertEqual(
+                stream("example", [], partial), ({"text": "sample"}, usage)
+            )
+            partial.assert_called_once_with("sample")
+        p = Part.objects.create(
+            subject=Subject.objects.create(title="Math"), title="Sets"
+        )
+        src = Source.objects.create(part=p, title="Text", text="Notes")
+        provider = Mock()
+        provider.complete.return_value = (
+            {"text": "Isolated adapter", "diagram": ["Definition", "Example"]},
+            usage,
+        )
+        with (
+            patch.dict(PROVIDERS, isolated=provider),
+            patch.dict(os.environ, NEXUS_AI_PROVIDER="isolated"),
+        ):
+            queue("summary", part=str(p.pk), sources=[str(src.pk)])
+            run_one()
+            self.assertEqual(Summary.objects.get().text, "Isolated adapter")
+        with (
+            patch.dict(os.environ, NEXUS_AI_PROVIDER="unknown"),
+            patch("knowledge.ai.adapter") as fallback,
+        ):
+            queue("summary", part=str(p.pk), sources=[str(src.pk)])
+            run_one()
+            fallback.assert_not_called()
+            self.assertEqual(Job.objects.last().state, "failed")
