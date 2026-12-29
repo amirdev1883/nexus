@@ -25,6 +25,6 @@ Current branch `feature/phase-9-readiness`. The verified first readiness checkpo
 
 1. Check Git status, branch tips, open PRs and Actions. Never assume the stack has landed. Branch from the latest reviewed work.
 2. Reproduce with the temporary test instructions in [the test guide](../tests/README.md). Keep the ordinary owner installation untouched. The test fixture is intentionally incapable of populating a production installation.
-3. Start with the outstanding items in [known issues](KNOWN_ISSUES.md). Add a migration regression for any meaning-changing revision to mastery or rewards. Prioritize limiting large responses and verifying scores across multi-day round extensions. Expand tests on multi-part and prolonged sessions.
+3. Start with the outstanding items in [known issues](KNOWN_ISSUES.md). Add a migration regression for any meaning-changing revision to mastery or rewards. Multi-day extensions now preserve daily evidence. Extend the existing regression when changing credit or spacing. Prioritize pagination for very large histories.
 4. Keep external requests disabled until separately configured. A new adapter must pass the cost, usage, permission and response validation suite. Do not assume live provider compatibility.
 5. Repeat the [acceptance review](ACCEPTANCE.md) for the intended release. Record real results, remaining limitations and changed data contracts.

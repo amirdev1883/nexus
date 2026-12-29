@@ -126,6 +126,7 @@ def generate(job):
                 dict(
                     number=batch - 1,
                     finished=attempt.finished.isoformat(),
+                    date=attempt.study_date.isoformat() if attempt.study_date else None,
                     seconds=0,
                     minutes=0,
                 )

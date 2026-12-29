@@ -116,6 +116,11 @@ def preferences(o, d):
         "Settings",
     }.intersection(p.get("hide", [])):
         raise ValueError
+    if (
+        type(p.get("studyMinutes", 0)) is not int
+        or not 0 <= p.get("studyMinutes", 0) <= 1440
+    ):
+        raise ValidationError("Set available minutes from zero through 1,440.")
     if not 5 <= int(p.get("readingMinutes", 10)) <= 30:
         raise ValidationError("Choose 5 to 30 reading minutes.")
     intervals = [int(x) for x in p.get("intervals", "1,3,7,14,30").split(",")]

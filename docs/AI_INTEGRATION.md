@@ -93,7 +93,7 @@ The exact scope names are quiz, explanation, grade and analysis.
 The mentor scope sends the latest 12 messages in the selected conversation.
 Memory and daily plan context require separate owner settings. The adapter
 requests streamed chat with usage reporting and the browser polls partial
-text during execution. The coach scope transmits only the report totals.
+text during execution. The coach scope transmits only report metrics, including aggregate goal progress, available minutes and counts of upcoming targets, reviews due and accepted or completed suggestions.
 Scheduled interpretation is off by default. One worker reconciles missed
 daily, weekly and monthly periods. Catch-up AI is limited to the most recent
 eligible date. Reports remain available locally without interpretation.

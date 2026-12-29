@@ -73,7 +73,7 @@ See [release gates and recovery](DATA_POLICY.md).
 - Knowledge stores Subject, Part, Source, Summary and Job. Summary versions
   reference source IDs. A saved question retains its summary link.
 - Revision stores Attempt, Question, Item, Grade and Dispute. Choices are JSON.
-  Additional rounds retain timing and prior feedback. A grade correction
+  Additional rounds retain their own date, timing and prior feedback. A grade correction
   appends a new grade. Derived mastery, due dates and XP are recomputed.
 - Coaching stores Thread, Message, Memory, Report and Recommendation.
   Extras stores Event, Challenge, Feed and Article. Bookmarks are fields on

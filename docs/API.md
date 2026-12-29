@@ -91,10 +91,22 @@ proposals and usage. POST coaching/change accepts ask, memory, forget,
 coach and decision. Accepting creates one optional task for today.
 
 GET insights returns daily evidence, study trends, awards and totals.
-XP v1 counts daily completion (10), up to five completed roadmap tasks
+XP v2 counts daily completion (10), up to five completed roadmap tasks
 (5 each), and one non-practice assessment per part per day (10 plus
 5 for 80% and 5 for recall). Cap at 75. Rest days preserve streaks.
-Corrections recalculate awards from source records.
+Corrections recalculate awards from source records. Use the first graded
+attempt per part by completion time on each recorded personal day. Same-day
+extensions contribute to its score. Later-day rounds keep their own day.
+In combined assessments the score threshold applies per part. Award points
+reflect the daily cap in allocation order. Practice contributes no score or XP
+to insights. Mastery remains cumulative across rounds of one attempt.
+
+Preferences accept studyMinutes from 0 to 1,440. Zero means unspecified.
+New reports separate interval totals from goal, study-time and review
+context at report creation. A completed proposal can include change with
+before and after totals from seven daily reports on each side of completion.
+Exclude the day of completion. Only assessed days enter the quiz mean.
+Missing windows yield null. No causal effect is implied.
 
 GET extras/workspace returns local commitments, alerts, CTF log, source
 catalog and articles. POST extras/change with event, challenge, feed,

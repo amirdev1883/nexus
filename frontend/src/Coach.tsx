@@ -172,6 +172,10 @@ export function Coach() {
               <summary>
                 {r.period} · {r.start} — {r.end}
               </summary>
+              <p>
+                Measured {new Date(r.created).toLocaleString()} · Current
+                context is recorded when the report runs.
+              </p>
               <div className="grid">
                 {Object.entries(r.metrics).map(([label, v]) => (
                   <p key={label}>
@@ -180,7 +184,10 @@ export function Coach() {
                 ))}
               </div>
               {r.interpretation ? (
-                <article>AI interpretation · {r.interpretation}</article>
+                <article>
+                  AI interpretation
+                  <Rich text={r.interpretation} />
+                </article>
               ) : (
                 <button onClick={() => submit({ kind: "coach", report: r.id })}>
                   Request AI interpretation
@@ -192,6 +199,40 @@ export function Coach() {
                   <div key={p.id} className="line">
                     <Discuss excerpt={p.title} />
                     {p.title} · {p.done ? "Completed" : p.decision}
+                    {p.done && (
+                      <details>
+                        <summary>Outcome around {p.completed_on}</summary>
+                        {p.change ? (
+                          <>
+                            <p>
+                              Seven days before and after completion ·{" "}
+                              {p.change.before.minutes} →{" "}
+                              {p.change.after.minutes} logged minutes.
+                            </p>
+                            {[p.change.before, p.change.after].map((w, i) => (
+                              <p key={i}>
+                                {i ? "After" : "Before"} ·{" "}
+                                {w.quiz == null
+                                  ? "No graded quizzes"
+                                  : w.quiz +
+                                    "% mean daily score across " +
+                                    w.assessed_days +
+                                    " assessed days"}
+                              </p>
+                            ))}
+                            <p>
+                              Other changes and differences in assessment
+                              difficulty can affect these figures.
+                            </p>
+                          </>
+                        ) : (
+                          <p>
+                            Requires seven daily reports on each side of
+                            completion.
+                          </p>
+                        )}
+                      </details>
+                    )}
                     {!p.task_id && (
                       <>
                         <Form

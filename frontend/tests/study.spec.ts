@@ -15,5 +15,8 @@ test("offline practice after reviewing a version", async ({ page }) => {
   await page.getByRole("textbox", { name: "Answer" }).fill(" TWO ");
   await page.getByText("Submit answer", { exact: true }).click();
   await expect(page.getByText("Results · 100%")).toBeVisible();
+  await expect(
+    page.getByText("Practice · No XP or mastery change"),
+  ).toBeVisible();
   await expect(page.getByText("Count twice.")).toBeVisible();
 });

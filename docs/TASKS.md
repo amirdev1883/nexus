@@ -444,7 +444,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Knowledge retention
 - [x] Historical quiz performance
 - [x] Spaced repetition
-- [ ] Available learning time
+- [x] Available learning time
 - [x] Allow me to manually override recommendations.
 - [x] By default, quiz questions must come specifically from the part I have just reviewed.
 - [x] For delayed recall evidence, offer a separate optional recall check before displaying the summary. Record this separately from post-review performance.
@@ -553,10 +553,10 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Difficulty
 - [x] Previous comparable score
 - [x] Improvement or decline
-- [ ] XP earned
+- [x] XP earned
 - [x] Mastery changes
-- [ ] Identified weaknesses
-- [ ] Recommended revision topics
+- [x] Identified weaknesses
+- [x] Recommended revision topics
 - [ ] AI-generated performance feedback
 - [x] Generate More Questions
 - [x] Retry Incorrect Questions
@@ -672,7 +672,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [ ] Recurring mistakes
 - [ ] Work schedules
 - [ ] University responsibilities
-- [ ] Available learning time
+- [x] Available learning time
 - [x] Previous conversations
 - [x] Previous recommendations
 - [x] Maintain persistent, editable AI memory.
@@ -700,15 +700,15 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Completed and missed activities
 - [x] Study time
 - [x] Quiz performance
-- [ ] Knowledge mastery
+- [x] Knowledge mastery
 - [x] Previous mistakes
 - [x] Revision history
-- [ ] Main goal progress
-- [ ] Side goal progress
+- [x] Main goal progress
+- [x] Side goal progress
 - [x] CTF progress
-- [ ] Upcoming deadlines
-- [ ] Available time
-- [ ] Previous recommendations
+- [x] Upcoming deadlines
+- [x] Available time
+- [x] Previous recommendations
 - [ ] What I accomplished.
 - [ ] Whether my progress was meaningful.
 - [ ] Current strengths.
@@ -727,7 +727,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Modified
 - [x] Postponed
 - [x] Discussed with the mentor
-- [ ] Track whether accepted recommendations were followed and whether measurable improvement occurred.
+- [x] Track whether accepted recommendations were followed and whether measurable improvement occurred.
 - [x] Preserve historical AI reports.
 - [x] Configurable scheduling
 - [x] Task execution logs

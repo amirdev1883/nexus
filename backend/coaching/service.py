@@ -1,4 +1,5 @@
 from datetime import datetime, time, timedelta
+from statistics import mean
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
@@ -14,6 +15,7 @@ from knowledge.models import Job
 from planning.models import Activity, Task
 from planning.service import personal_date, today
 from planning.service import snapshot as plan
+from revision.evidence import daily_evidence
 from revision.service import snapshot as study
 
 from .models import Memory, Message, Recommendation, Report, Thread
@@ -30,19 +32,51 @@ def metrics(owner, start, end):
         a for a in p["activities"] if not a["corrected"] and a["day_id"] in ids
     ]
     state = study(outline=True)
-    attempts = [
-        a["score"]
-        for a in state["attempts"]
-        if a["last_finished"]
-        and start
-        <= (a["study_date"] or personal_date(owner, a["last_finished"]))
-        <= end
-        and a["score"] is not None
-    ]
+    evidence = [e for e in daily_evidence(owner, state) if start <= e["date"] <= end]
+    attempts = [e["score"] for e in evidence]
     from extras.models import Challenge
 
     tasks = [t for t in p["tasks"] if t["day_id"] in ids and not t["archived"]]
+    current = personal_date(owner)
+    goals = [g for g in p["goals"] if not g["archived"]]
+
+    def progress(main):
+        measured = [
+            g["progress"]
+            for g in goals
+            if g["main"] == main and g["progress"] is not None
+        ]
+        return round(mean(measured)) if measured else None
+
+    mastery = [p["mastery"] for p in state["parts"] if p["mastery"] is not None]
+    accepted = set(
+        Recommendation.objects.filter(task__day_id__in=ids).values_list(
+            "task_id", flat=True
+        )
+    )
     return {
+        "At report creation · main goal %": progress(True),
+        "At report creation · side goals mean %": progress(False),
+        "At report creation · mastery %": round(mean(mastery)) if mastery else None,
+        "At report creation · due for review": sum(
+            bool(p["due"] and p["due"] <= now()) for p in state["parts"]
+        ),
+        "At report creation · unassessed parts": sum(
+            not p["count"] for p in state["parts"]
+        ),
+        "At report creation · daily minutes available": owner.preferences.get(
+            "studyMinutes"
+        )
+        or None,
+        "At report creation · targets within 7 days": sum(
+            bool(s["target"] and current <= s["target"] < current + timedelta(days=7))
+            for s in goals + p["steps"]
+            if not s["archived"]
+            and not s.get("completion")
+            and s.get("progress") != 100
+        ),
+        "Recommendations accepted": len(accepted),
+        "Recommendations followed": sum(a["task_id"] in accepted for a in activities),
         "Required completed": sum(
             bool(t["completion"]) for t in tasks if not t["optional"]
         ),
@@ -52,22 +86,10 @@ def metrics(owner, start, end):
             date__range=(start, end), archived=False
         ).count(),
         "Below 80%": sum(score < 80 for score in attempts),
-        "Incorrect or partial answers": sum(
-            h["misses"]
-            for p in state["parts"]
-            for h in p["history"]
-            if start <= h["date"] <= end
-        ),
-        "Reviewed parts": sum(
-            any(start <= h["date"] <= end for h in part["history"])
-            for part in state["parts"]
-        ),
-        "Recalled parts": sum(
-            any(
-                start <= h["date"] <= end and h["mode"] == "recall"
-                for h in part["history"]
-            )
-            for part in state["parts"]
+        "Incorrect or partial answers": sum(e["misses"] for e in evidence),
+        "Reviewed parts": len({part for e in evidence for part in e["marks"]}),
+        "Recalled parts": len(
+            {part for e in evidence if e["mode"] == "recall" for part in e["marks"]}
         ),
         "Recorded days": len(days),
         "Required %": round(sum(scores) / len(scores)) if scores else None,
@@ -129,7 +151,10 @@ def coach(job):
         return
     result = ai.generate(
         job,
-        "Analyze only these measurements. Distinguish absent data from missed work. Discuss demonstrated progress, strengths, gaps, strategy and uncertainty. Suggest realistic revision priorities, duration and next actions without inventing topics or assuming readiness.",
+        "Analyze only these measurements. Separate current context from the measured period. "
+        "Distinguish absent data from missed work. Explain accomplishments, strengths, gaps and any evidence of neglected work. "
+        "Suggest revision priorities, realistic next-day actions within available minutes and strategy changes with reasons. "
+        "Do not invent topics, claim causation or assume readiness. Acknowledge missing evidence.",
         r.metrics,
         ai.obj(
             text=ai.text,
@@ -266,17 +291,40 @@ def write(o, d):
     r.save()
 
 
+def follow_up(day, history):
+    """Compare complete reporting windows around completion without inferring causality."""
+    windows = []
+    for sign in (-1, 1):
+        window = [history.get(day + timedelta(days=i * sign)) for i in range(1, 8)]
+        if any(r is None or "Logged minutes" not in r for r in window):
+            return None
+        quizzes = [r["Quiz %"] for r in window if r.get("Quiz %") is not None]
+        windows.append(
+            {
+                "minutes": sum(r["Logged minutes"] for r in window),
+                "quiz": round(mean(quizzes)) if quizzes else None,
+                "assessed_days": len(quizzes),
+            }
+        )
+    return dict(before=windows[0], after=windows[1])
+
+
 def snapshot():
+    reports = rows(Report.objects.order_by("-end"))
+    history = {r["end"]: r["metrics"] for r in reports if r["period"] == "Daily"}
     proposals = rows(Recommendation.objects.order_by("-created"))
-    completed = set(
+    completed = dict(
         Activity.objects.filter(corrected=None, task__isnull=False).values_list(
-            "task_id", flat=True
+            "task_id", "day__date"
         )
     )
     for r in proposals:
         r["done"] = r["task_id"] in completed
+        if r["done"]:
+            r["completed_on"] = completed[r["task_id"]]
+            r["change"] = follow_up(r["completed_on"], history)
     return dict(
-        reports=rows(Report.objects.order_by("-end")),
+        reports=reports,
         proposals=proposals,
         threads=rows(Thread.objects.order_by("-created")),
         messages=rows(Message),

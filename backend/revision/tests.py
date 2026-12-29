@@ -102,6 +102,10 @@ class Learning(TestCase):
             attempt = Attempt.objects.get()
             self.assertEqual(attempt.rounds[0]["minutes"], 2)
             self.assertEqual(attempt.zone, o.zone)
+            original_day = attempt.study_date - timedelta(days=1)
+            attempt.rounds[0]["date"] = original_day.isoformat()
+            attempt.study_date = original_day
+            attempt.save()
             question["prompt"] = "Which number is each root of?"
             write(o, dict(kind="more", id=attempt.pk, version=attempt.version, **base))
             run_one()
@@ -123,6 +127,15 @@ class Learning(TestCase):
             )
             self.assertEqual(len(Attempt.objects.get().rounds), 2)
             self.assertEqual(snapshot()["attempts"][0]["score"], 66)
+            from coaching.service import metrics
+
+            report = metrics(o, original_day, original_day)
+            self.assertEqual(report["Quiz %"], 33)
+            self.assertEqual(report["Incorrect or partial answers"], 1)
+            days = {d["date"]: d for d in aggregate(o)["days"]}
+            self.assertEqual(days[original_day]["xp"], 10)
+            self.assertEqual(days[original_day + timedelta(days=1)]["xp"], 15)
+            self.assertEqual(aggregate(o)["xp"], 25)
             Attempt.objects.update(finished=now() - timedelta(days=2))
             question["prompt"] = "Match roots to squares"
             write(o, dict(kind="recall", **base))
@@ -238,6 +251,9 @@ class Learning(TestCase):
                     ),
                 )
             study = snapshot()
+            from core.insights import aggregate
+
+            self.assertEqual(aggregate(o)["xp"], 25)
             self.assertEqual(study["attempts"][0]["score"], 50)
             mastery = {p["subject"]: p["mastery"] for p in study["parts"]}
             self.assertEqual(

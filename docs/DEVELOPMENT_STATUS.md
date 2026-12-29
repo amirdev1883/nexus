@@ -22,7 +22,7 @@ feature/phase-4-revision · Single-part and explicit combined quizzes, offline q
 
 ## Phase 5
 
-feature/phase-5-coaching · Mentor threads, editable memory, scheduled measured reports and approved proposals.
+feature/phase-5-coaching · Mentor threads, editable memory, scheduled reports, study budgets and weekly comparisons for completed proposals.
 
 ## Phase 6
 

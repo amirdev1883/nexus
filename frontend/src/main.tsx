@@ -99,6 +99,7 @@ function SettingsPage({
               shareMemory: f.has("shareMemory"),
               quizDifficulty: String(f.get("quizDifficulty")),
               quizCount: Number(f.get("quizCount")),
+              studyMinutes: Number(f.get("studyMinutes")),
               intervals: String(f.get("intervals")),
               tone: String(f.get("tone")),
               interests: String(f.get("interests")),
@@ -289,6 +290,17 @@ function SettingsPage({
                 <option key={s}>{s}</option>
               ))}
             </select>
+          </label>
+          <label>
+            Available study minutes per day · zero for unspecified
+            <input
+              type="number"
+              min={0}
+              max={1440}
+              name="studyMinutes"
+              required
+              defaultValue={Number(p.studyMinutes ?? 0)}
+            />
           </label>
           <label>
             Review intervals in days

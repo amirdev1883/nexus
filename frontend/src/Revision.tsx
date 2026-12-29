@@ -29,6 +29,19 @@ const fields: Field[] = [
 function score(v: number | null) {
   return v == null ? "Insufficient evidence" : v + "%";
 }
+function Earned({ id }: { id: string }) {
+  const { data, message } = useData<{ days: Row[] }>("insights");
+  if (!data) return <>{message || "Checking rewards…"}</>;
+  const points = data.days
+    .flatMap((d) => d.awards as Row[])
+    .filter((a) => a.source === id)
+    .reduce((n, a) => n + a.points, 0);
+  return (
+    <a href="#Achievements">
+      {points} XP earned · View daily limits and rewards →
+    </a>
+  );
+}
 function Timer({ start, minutes }: { start: string; minutes: number }) {
   const [now, tick] = useState(Date.now);
   useEffect(() => {
@@ -81,6 +94,7 @@ export function Revision({ page }: { page: string }) {
         difficulty: String(prefs.quizDifficulty ?? "Adaptive"),
         type: "mixed",
         count: Number(prefs.quizCount ?? 5),
+        minutes: Math.min(180, Number(prefs.studyMinutes ?? 0)),
       }}
       submit={async (v) => {
         const ok = await submit({
@@ -505,9 +519,31 @@ export function Revision({ page }: { page: string }) {
                       : " · first evidence"}
                   </p>
                 )}
-                <a href="#Achievements">
-                  See XP and daily cap in reward history →
-                </a>
+                {attempt.mode === "practice" ? (
+                  <p>Practice · No XP or mastery change</p>
+                ) : (
+                  <Earned
+                    id={attempt.id}
+                    key={attempt.id + questions.map((i) => i.points).join(",")}
+                  />
+                )}
+                {questions.some((i) => i.points != null && i.points < 100) && (
+                  <div className="stack">
+                    <h3>Recommended revision</h3>
+                    <p>
+                      Review these missed or partially correct answers before
+                      your next session.
+                    </p>
+                    {questions
+                      .filter((i) => i.points != null && i.points < 100)
+                      .map((i) => (
+                        <button key={i.id} onClick={() => show(i.id)}>
+                          {topic(i.question.summary_id)} · {i.question.prompt} ·{" "}
+                          {i.points}%
+                        </button>
+                      ))}
+                  </div>
+                )}
                 {attempt.rounds.map((r: Row) => {
                   const scores = questions.filter(
                     (i) => i.batch === r.number && i.points !== null,
@@ -581,7 +617,9 @@ export function Revision({ page }: { page: string }) {
                   </button>
                 )}
                 {attempt.feedback ? (
-                  <article>{attempt.feedback}</article>
+                  <article>
+                    <Rich text={attempt.feedback} />
+                  </article>
                 ) : (
                   <button
                     onClick={() =>
