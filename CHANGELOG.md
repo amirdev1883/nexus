@@ -1,0 +1,15 @@
+# Changelog
+
+## Unreleased
+
+### Phase 0 — Project governance and architecture
+
+- Preserved the 41-section product specification as a public, generalized
+  document with current laptop-only scope and delivery decisions.
+- Defined module boundaries, planned data and API contracts, AI permissions,
+  visual direction, deployment expectations and recovery gates.
+- Added contributor and coding agent instructions, repository structure,
+  a safe configuration example, ignore rules and repository checks in CI.
+
+No runtime, infrastructure deployment, migration or automated recovery job
+is included in this phase.

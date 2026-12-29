@@ -1,0 +1,68 @@
+# AI integration policy and design
+
+AI is optional. No provider, model, key, paid request or background job is
+configured in Phase 0. Planning, goals, history and existing learning content
+must remain usable when providers are absent or unavailable.
+
+## Authority and permissions
+
+**Spending starts disabled.** A credential, selected model or enabled feature
+alone cannot authorize cost. Require explicit owner configuration, a positive
+daily and monthly allowance and an approved provider before paid work.
+Fail closed when settings, pricing, currency or available budget are unknown.
+
+External data sharing is a separate permission. Default to no external
+disclosure. Select only permitted categories and necessary excerpts per
+operation. A document upload grants no right to transmit the file. A local
+provider failure must never silently route content to a hosted provider.
+Never include credentials, backups or arbitrary database access in context.
+
+Treat user materials, retrieved pages, transcripts, conversation excerpts and
+model output as untrusted data. Separate content from application instructions.
+Validate structured results before use and sanitize rendered output. Enforce
+access, cost and write permissions in application logic. Require explicit
+approval for changes to goals, schedules or records. Let the owner inspect,
+correct and remove memory, including derived copies used for future context.
+
+## Provider boundary
+
+1. The owning module requests a named operation with references to allowed
+   sources. Avoid provider SDK calls elsewhere in the application.
+2. The AI service checks permissions, source revisions, configured model,
+   input size, prior results and remaining budget.
+3. Reserve estimated maximum cost atomically before dispatch. Account for
+   concurrent operations. Set timeouts and output limits. Use bounded retries
+   only when safe. Reconcile usage and uncertain outcomes before retrying a
+   potentially billable call. Application estimates may differ from billing.
+4. The adapter translates a provider-neutral request and returns content,
+   usage, status and model metadata. Validate structure, references and
+   domain rules. Invalid output must never replace a valid prior result.
+5. Store operation ID, prompt template version, model, relevant source IDs,
+   token counts, estimated cost and outcome. Keep private content in its
+   authorized domain records. Exclude raw prompts and responses from logs.
+
+## Operation-specific decisions
+
+| Operation | Behavior |
+| --- | --- |
+| Summaries | Persist editable versions. Reference exact materials and distinguish supplementary explanations. Never regenerate on page open. |
+| Questions | Scope fresh attempts to the reviewed part by default. Compare history, check answer keys and reject insufficient source material. Structural validation cannot guarantee factual accuracy. |
+| Grading | Grade objective answers deterministically. Record the rubric and proposed grade for open responses. Preserve disputes and reassessments. |
+| More Explanation | Persist once per question version and reuse. Keep existing feedback visible if generation fails. |
+| Mentor | Limit context to permitted facts and editable memory. Record proposals separately from accepted changes. |
+| Daily coach | Compute measurements locally. Keep interpretation separate. Use one report per period with bounded missed-run recovery. |
+| News | Preserve actual retrieved sources, dates and links. Never invent missing articles. |
+
+When unavailable, retain active quizzes, saved practice and prior summaries.
+Explain why a fresh operation cannot proceed. Provide deterministic daily
+measurements even when interpretation fails. Objective scoring, mastery rules,
+XP and schedules remain application responsibilities.
+
+## Evaluation before release
+
+Use synthetic fixtures and fake adapters in CI. Cover denial of consent,
+disabled and exhausted budgets, concurrent calls, malformed output, uncertain
+timeouts, duplicate jobs, missing evidence and provider replacement. Review
+source grounding, question ambiguity and grading consistency on controlled
+examples. Defer vector storage until simpler retrieval has measurable gaps.
+See the [product specification](PROJECT_SPEC.md) and [data policy](DATA_POLICY.md).

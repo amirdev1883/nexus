@@ -1,0 +1,66 @@
+# Database design
+
+PostgreSQL is the authoritative database. This is a logical design. There
+are no tables or migrations in Phase 0. Add the minimum schema for each
+working feature. Follow the [data policy](DATA_POLICY.md) before any change.
+
+## Entities and relationships
+
+| Introduce with | Primary relationships and constraints |
+| --- | --- |
+| Foundation | A Django owner identity has one profile and preferences. Choose the user model before the first auth migration. Enforce at most one owner and explicit initialization. |
+| Planning | A routine has ordered template items. A dated plan owns independently editable activity snapshots with requirement, weight, order and duration. Preserve completions and corrections. |
+| Goals | A goal has a role, status and calculation method. A roadmap contains typed, ordered parent-child items and prerequisites. Reject cycles and invalid cross-roadmap links. |
+| Activity | Store external reports and study time once, optionally linked to a planned activity and roadmap item. Retrying a report has one effect. |
+| Knowledge | Subject → part → materials → immutable material versions. Store internal file references, size, checksum and processing state. Link derived chunks to source locations. |
+| Summaries | One logical summary has generated and edited versions. Each version references the source revisions used. |
+| Assessment | A review references the material studied. An attempt owns rounds with ordered question versions, options, answers and grade revisions. A bookmark references the stable question version. |
+| Revision | Preserve review dates, delayed recall evidence, schedule changes, disputes and versioned mastery estimates. |
+| AI and coaching | Separate requests, usage, reports, recommendations, editable memory and conversation history. One report per owner, type and intended period. |
+| Optional modules | Use separate calendar events, news sources and articles, CTF records, rewards and achievement records. Link to shared goals and activities where appropriate. |
+
+## Reference and history rules
+
+- Use stable public IDs for portable records, explicit foreign keys and
+  relational constraints. Index common lookups by personal date, parent,
+  status and creation time. Reserve JSON for bounded metadata or snapshots.
+- Keep current settings editable. Snapshot facts that give historical
+  records meaning. Changing a template must leave existing days intact.
+  Archiving material must leave saved questions readable.
+- Use constraints for uniqueness, nonnegative durations, positive weights
+  and bounded scores. Use transactions and version checks for competing
+  writes. Protect historical relationships against unintended cascade deletion.
+- One active main goal at most. Promote a side goal and demote any previous
+  main goal atomically, preserving both histories. Count only the defined
+  unit of progress. Never count both a parent and its children.
+- Preserve one accepted answer per attempt item unless explicitly reopened.
+  Record reassessments separately. Exclude unresolved disputes from mastery.
+  Keep appended rounds distinguishable from original quiz results.
+
+## Personal days
+
+Record the actual instant in UTC and resolve the personal date with the
+owner's IANA timezone (initially America/Toronto) and configurable local
+reset time. Preserve the resolved date, timezone and boundary. A settings
+change applies prospectively. Do not reassign historical events silently.
+
+Resolve a repeated reset time at its first occurrence and a nonexistent
+time at the first valid instant after the gap. Use successive local
+boundaries, since a personal day need not be 24 hours long. Test both
+daylight saving transitions and the exact boundary. For example, with
+a synthetic 04:00 reset, 03:59 belongs to the previous date and 04:00
+starts the new one.
+
+Enforce one plan per owner and personal date. Daily progress equals the
+completed required weight divided by total required weight, multiplied by
+100. Use unit weights when weighting is off. Exclude optional activities
+from both terms. With no required activity show an explicit empty or rest
+state and exclude it from numeric averages.
+
+## Data evolution
+
+Version calculation rules and distinguish results as originally observed
+from later recomputations. Use additive changes and tested backfills.
+Document the previous schema, target schema, treatment of older records,
+verification queries and rollback compatibility in every migration PR.
+See [release gates and recovery](DATA_POLICY.md).

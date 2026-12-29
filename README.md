@@ -1,2 +1,64 @@
-# nexus
-A self-hosted, AI-powered personal operating system for learning, productivity, knowledge management, goal tracking, and personal development.
+# NEXUS
+
+A private, self-hosted workspace for daily planning, learning and knowledge
+retention. Each installation belongs to one owner. The public repository
+contains the product design and development rules. Personal records stay
+on the owner's machine.
+
+**Phase 0 · Governance and architecture.** There is no runnable application
+yet. No database, web service, backup job or AI integration is installed.
+The first runnable foundation is planned for Phase 1. The first daily-use
+release is planned for Phase 2.
+
+## What the product will do
+
+- Plan a day around changing availability and a configurable reset time.
+- Track progress through an external learning path with a quick report.
+- Preserve source materials and review versioned summaries.
+- Practice with fresh questions, save useful explanations and measure
+  delayed recall separately from immediate quiz performance.
+- Offer optional AI guidance grounded in the owner's records and permissions.
+
+The initial target is **one Ubuntu laptop**. Published application ports
+default to loopback only. The initial timezone is America/Toronto. Paid AI
+is disabled until explicitly configured. Mobile and remote access are out
+of scope.
+
+## Start here
+
+| Document | Read it to understand |
+| --- | --- |
+| [Project specification](docs/PROJECT_SPEC.md) | Full product vision, owner workflows and current scope |
+| [Roadmap](docs/ROADMAP.md) | Phase boundaries, dependencies and acceptance criteria |
+| [Architecture](docs/ARCHITECTURE.md) | Module ownership and design decisions |
+| [Data policy](docs/DATA_POLICY.md) | Mandatory protections, migrations and recovery |
+| [Database](docs/DATABASE.md) | Planned records, constraints and historical evidence |
+| [API](docs/API.md) | Planned HTTP interactions and conflict handling |
+| [AI integration](docs/AI_INTEGRATION.md) | Provider boundary, permissions, budgets and failure behavior |
+| [Deployment](docs/DEPLOYMENT.md) | Local topology, persistent storage and operational checks |
+| [Agent instructions](AGENTS.md) | Mandatory working rules for coding agents |
+| [Contributing](CONTRIBUTING.md) | Development workflow and review requirements |
+| [Changelog](CHANGELOG.md) | Changes delivered to date |
+
+## Repository layout
+
+| Directory | Purpose |
+| --- | --- |
+| [backend/](backend/README.md) | Future Django and Django REST Framework modules |
+| [frontend/](frontend/README.md) | Future React, TypeScript and Vite UI and visual design system |
+| [infra/](infra/README.md) | Future Docker Compose and operations configuration |
+| [docs/](docs/PROJECT_SPEC.md) | Product, engineering and operating decisions |
+| [tests/](tests/README.md) | Repository checks and future cross-module tests |
+
+## Validate the current repository
+
+From the repository root on Ubuntu with Git and Python 3.10+ available, run
+`python3 tests/check_repository.py`. This checks documentation and configuration
+safeguards using only the standard library and Git. See the
+[test guide](tests/README.md) for scope and limitations. The
+[environment example](.env.example) documents intended settings. It is safe
+to leave it untouched.
+
+## License
+
+License selection is pending. No software license has been added.

@@ -1,0 +1,63 @@
+# API design
+
+The initial design uses a same-origin REST API under `/api/v1/` served by
+Django REST Framework. **No endpoints are implemented in Phase 0.** These
+examples reserve the intended boundaries. Publish and check an OpenAPI schema
+when the first API exists.
+
+## Intended operations
+
+Paths are relative to the version prefix. Introduce each group alongside
+its workflow.
+
+| Phase | Example operation | Contract |
+| --- | --- | --- |
+| 1 | POST auth/login, POST auth/logout, GET auth/session | Establish, revoke and inspect the current owner session |
+| 1 | GET/PATCH preferences | Read and update timezone, reset time and presentation settings |
+| 2 | GET dashboard | Read owner-scoped totals, current goal, priorities and empty states |
+| 2 | GET daily-plans/today, PATCH daily-plans/{id} | Resolve the personal date and edit a dated snapshot |
+| 2 | POST activities | Record a completion or quick report and return authoritative progress |
+| 2 | POST activities/{id}/corrections | Preserve the original entry and apply an auditable correction |
+| 2 | GET goals, POST goals/{id}/promote | Read shared goal records or change the main role atomically |
+| 3 | POST materials, POST summaries, GET jobs/{id} | Preserve originals and observe processing or generation status |
+| 4 | POST quiz-attempts, GET quiz-attempts/{id} | Start or resume a persisted assessment |
+| 4 | POST quiz-attempts/{id}/answers | Accept a response and return allowed feedback |
+| 4 | POST saved-questions | Bookmark the precise historical question |
+| 5 | GET reports, POST recommendations/{id}/accept | Read measured outcomes and approve proposals |
+
+## Security and representation
+
+- Use Django sessions, secure cookie settings appropriate to the deployment,
+  CSRF checks including login, throttled authentication and no public signup.
+  Authorize every private operation and file read. Resolve the owner from
+  the session. Never accept an arbitrary owner ID as authorization.
+- Use JSON with consistent field names, stable identifiers, UTC timestamps
+  with offsets and distinct calendar dates. Validate inputs on the server.
+  Paginate history and apply explicit filters and deterministic ordering.
+- Return a stable error code, safe message and optional field errors.
+  Avoid raw exceptions, credentials, prompts and source text in diagnostics.
+  Distinguish validation failures, denied access, missing records, conflicts,
+  throttling and unavailable integrations.
+- Do not expose answer keys or explanations before submission. Withhold
+  unrevealed answers even when resuming a bookmarked question.
+
+## Mutations and retries
+
+Use a record version for updates. Reject stale edits with a conflict response
+and enough information for the client to reload and reconcile. This includes
+two tabs on the same laptop. Return the resulting resource and recalculated
+values after a successful operation.
+
+For retryable creates, bind an idempotency key to the owner, operation and
+request content. An identical retry returns the original outcome. Reject a
+changed payload reusing the key. Enforce domain uniqueness independently.
+A lost response must not produce duplicate completions, answers or charges.
+
+Long-running work should return an accepted status and a durable job ID.
+Expose queued, running, succeeded and failed states, with safe retry guidance.
+Keep polling available before introducing mentor streaming. Preserve completed
+results independently of client connectivity.
+
+Prefer additive contract changes. Test current callers, document deprecations
+and version incompatible changes. See [database invariants](DATABASE.md)
+and [AI failure handling](AI_INTEGRATION.md).
