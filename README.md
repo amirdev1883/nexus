@@ -5,10 +5,14 @@ retention. Each installation belongs to one owner. The public repository
 contains the product design and development rules. Personal records stay
 on the owner's machine.
 
-**Phase 0 · Governance and architecture.** There is no runnable application
-yet. No database, web service, backup job or AI integration is installed.
-The first runnable foundation is planned for Phase 1. The first daily-use
-release is planned for Phase 2.
+**Under development** · See [development status](docs/DEVELOPMENT_STATUS.md)
+and [known issues](docs/KNOWN_ISSUES.md) before using personal data.
+
+From a clean reviewed checkout on Ubuntu with Docker Engine, Compose v2+
+and Python 3, run `./nexus install`, `./nexus owner`, then `./nexus start`.
+Open [NEXUS on localhost](http://127.0.0.1:8787). Use `./nexus stop` to stop
+services without deleting data. Read the [runbook](docs/DEPLOYMENT.md)
+before installation. Do an isolated restore drill before relying on backups.
 
 ## What the product will do
 
@@ -44,9 +48,9 @@ of scope.
 
 | Directory | Purpose |
 | --- | --- |
-| [backend/](backend/README.md) | Future Django and Django REST Framework modules |
-| [frontend/](frontend/README.md) | Future React, TypeScript and Vite UI and visual design system |
-| [infra/](infra/README.md) | Future Docker Compose and operations configuration |
+| [backend/](backend/README.md) | Django and Django REST Framework modules |
+| [frontend/](frontend/README.md) | React, TypeScript and Vite UI and visual design system |
+| [infra/](infra/README.md) | Docker Compose and operations configuration |
 | [docs/](docs/PROJECT_SPEC.md) | Product, engineering and operating decisions |
 | [tests/](tests/README.md) | Repository checks and future cross-module tests |
 

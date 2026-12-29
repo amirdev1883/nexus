@@ -11,7 +11,7 @@ permissions:
 jobs:
   repository:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Fetch and verify event revision
         run: |
@@ -26,3 +26,10 @@ jobs:
           git checkout --detach FETCH_HEAD
       - name: Verify documentation, example settings and ignore rules
         run: python3 tests/check_repository.py
+      - name: Build the client and test migrations and domain workflows
+        env:
+          NEXUS_ROOT: ${{ runner.temp }}/nexus-test
+          NEXUS_ENV: test
+        run: |
+          ./nexus install
+          ./nexus test

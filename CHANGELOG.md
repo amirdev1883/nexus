@@ -13,3 +13,7 @@
 
 No runtime, infrastructure deployment, migration or automated recovery job
 is included in this phase.
+
+## Phase 1
+
+### Owner sessions, preferences, private uploads, React shell, Compose, versioned import and encrypted recovery.

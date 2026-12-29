@@ -1,0 +1,88 @@
+import uuid
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from cryptography.fernet import Fernet, InvalidToken
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management.base import CommandError
+from django.db import IntegrityError, transaction
+from django.test import Client, TestCase, TransactionTestCase
+
+from .management.commands.archive import load, save
+from .models import Owner, Upload
+
+
+class Access(TestCase):
+    def setUp(self):
+        self.user = Owner.objects.create_user("demo", password="isolated-test-value")
+        self.client = Client(enforce_csrf_checks=True)
+
+    def test_access(self):
+        c = self.client
+        self.assertEqual(c.get("/api/v1/uploads/" + str(uuid.uuid4())).status_code, 403)
+        data = dict(username="demo", password="isolated-test-value")
+        self.assertEqual(c.post("/api/v1/auth/login", data).status_code, 403)
+        self.assertEqual(c.get("/api/v1/auth/session").json(), {})
+        response = c.post(
+            "/api/v1/auth/login", data, HTTP_X_CSRFTOKEN=c.cookies["nexus_csrf"].value
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        data["boundary"] = "03:00"
+
+        def send(key):
+            return c.post(
+                "/api/v1/preferences",
+                data,
+                content_type="application/json",
+                HTTP_X_CSRFTOKEN=c.cookies["nexus_csrf"].value,
+                HTTP_IDEMPOTENCY_KEY=str(key),
+            )
+
+        key = uuid.uuid4()
+        self.assertEqual(send(key).status_code, 200)
+        self.assertEqual(send(key).status_code, 200)
+        self.assertEqual(send(uuid.uuid4()).status_code, 409)
+        self.assertEqual(c.get("/api/v1/auth/session").json()["boundary"], "03:00")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Owner.objects.create(username="other")
+
+
+class Recovery(TransactionTestCase):
+    def test_roundtrip(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key = Fernet.generate_key()
+            with self.settings(MEDIA_ROOT=root):
+                user = Owner.objects.create_user("demo", password="fixture")
+                self.client.force_login(user)
+                res = self.client.post(
+                    "/api/v1/uploads",
+                    {"file": SimpleUploadedFile("notes.txt", b"sample text")},
+                )
+                file = res.json()["id"]
+                save(root / "backup", key)
+                save(root / "portable", None)
+                load(root / "backup", key, "verify")
+                with self.assertRaises(CommandError):
+                    load(root / "backup", key, "restore")
+                self.assertEqual(Owner.objects.count(), 1)
+            for mode in ["restore", "import"]:
+                # This is a disposable test database managed by Django's test runner.
+                Upload.objects.all().delete()
+                target = root / mode
+                target.mkdir()
+                with self.settings(MEDIA_ROOT=target):
+                    if mode == "restore":
+                        Owner.objects.all().delete()
+                        load(root / "backup", key, mode)
+                        self.assertTrue(Owner.objects.get().check_password("fixture"))
+                    else:
+                        load(root / "portable", None, "preview")
+                        self.assertFalse(Upload.objects.exists())
+                        load(root / "portable", None, mode)
+                    self.assertEqual((target / file).read_bytes(), b"sample text")
+            (root / "backup" / file).write_bytes(b"damaged")
+            with self.assertRaises(InvalidToken):
+                load(root / "backup", key, "verify")
+            self.assertTrue(Upload.objects.exists())

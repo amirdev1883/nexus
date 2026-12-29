@@ -1,7 +1,6 @@
 # Frontend and visual foundation
 
-Reserved for the React, TypeScript and Vite client. The following design
-brief guides Phase 1. No client, dependencies or visual assets ship yet.
+React, TypeScript and Vite client. In this directory run `npm ci` and `npm run build` to create the same-origin assets served by Django.
 
 ## Laptop experience
 

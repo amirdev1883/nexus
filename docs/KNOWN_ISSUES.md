@@ -4,3 +4,7 @@
   Remote confirmation of the replacement workflow is pending.
 - GitHub API writes were unavailable in the original Phase 0 session.
   Git push over SSH worked. No permissions were changed.
+
+## Phase 1
+
+Prior checkout issue resolved in e55a4db. Validate a historical upgrade and final recovery with all domain modules before personal use. Full model exports need memory proportional to application data.
