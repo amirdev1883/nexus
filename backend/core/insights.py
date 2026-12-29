@@ -94,3 +94,34 @@ def aggregate(owner):
 @api_view(["GET"])
 def insights(r):
     return private(Response(aggregate(r.user)))
+
+
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
+@api_view(["POST"])
+def search(r):
+    from extras.models import Article, Challenge, Event
+    from knowledge.models import Part, Subject
+    from planning.models import Activity, Goal, Task
+
+    result = []
+    term = str(r.data.get("term", "")).strip()[:150]
+    if term:
+        for model, page in [
+            (Subject, "Subjects"),
+            (Part, "Subjects"),
+            (Goal, "Side Goals"),
+            (Activity, "History"),
+            (Task, "History"),
+            (Event, "Calendar"),
+            (Challenge, "CTF Progress"),
+            (Article, "News"),
+        ]:
+            for item in model.objects.filter(title__icontains=term)[:8]:
+                result.append(
+                    dict(
+                        title=item.title,
+                        page="Main Goal" if getattr(item, "main", False) else page,
+                        id=item.id,
+                    )
+                )
+    return private(Response(result))

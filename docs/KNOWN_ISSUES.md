@@ -32,3 +32,7 @@ Full history aggregation needs profiling at larger sizes. Weekly missions and cu
 ## Phase 7
 
 Calendar reminders are in-app. No external calendar integration. Article filtering and deduplication use metadata, AI context requires configuration.
+
+## Phase 8
+
+Optional lazy 3D bundle approximately 945 kB minified. Full visual and accessibility review pending.

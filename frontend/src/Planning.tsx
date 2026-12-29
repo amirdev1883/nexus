@@ -1,4 +1,6 @@
-import { Mastery, Focus } from "./Insights";
+import { Experience, Visual, beep } from "./Experience";
+import { useContext } from "react";
+import { Mastery, Focus, Suggestions } from "./Insights";
 import { useState } from "react";
 import {
   Check,
@@ -32,6 +34,7 @@ const target: Field = ["target", "Target date", "date"];
 export function Planning({ page, name }: { page: string; name: string }) {
   const { data, submit, message } = useData<Plan>("planning/dashboard");
   const [query, find] = useState("");
+  const prefs = useContext(Experience);
   if (!data) return <>{message}Preparing your workspace…</>;
   const { today, days, activities, tasks, routines, steps, goals } = data;
   const day = days.find((d) => d.id === today)!,
@@ -46,7 +49,12 @@ export function Planning({ page, name }: { page: string; name: string }) {
   const done = active.filter((t) => t.completion).length;
   const roadmap = steps.filter((s) => !s.archived);
   function send(kind: string, d: object = {}, item?: Row) {
-    return submit({ kind, today, ...(item ? refOf(item) : {}), ...d });
+    return submit({ kind, today, ...(item ? refOf(item) : {}), ...d }).then(
+      (ok) => {
+        if (ok && kind === "report" && prefs.sound) beep();
+        return ok;
+      },
+    );
   }
   function edit(
     kind: string,
@@ -342,7 +350,8 @@ export function Planning({ page, name }: { page: string; name: string }) {
             </div>
             <div className="stack">
               {main}
-              <Focus />
+              {!prefs.hideTimer && <Focus />}
+              {!prefs.hideSuggestions && <Suggestions />}
             </div>
           </div>
         </>
@@ -440,6 +449,11 @@ export function Planning({ page, name }: { page: string; name: string }) {
                 {!g.archived && (
                   <>
                     <progress value={g.progress ?? 0} max={100} />
+                    {roadmap.some((s) => s.goal_id === g.id) && (
+                      <Visual
+                        steps={roadmap.filter((s) => s.goal_id === g.id)}
+                      />
+                    )}
                     <div>{tree(g)}</div>
                     {stepForm(g)}
                   </>

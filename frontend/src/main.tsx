@@ -1,3 +1,4 @@
+import { Experience, Palette } from "./Experience";
 import { Extras } from "./Extras";
 import { CalendarDays, Newspaper, Shield } from "lucide-react";
 import { Insights } from "./Insights";
@@ -84,6 +85,8 @@ function SettingsPage({
               effects: f.has("effects"),
               sound: f.has("sound"),
               rewards: f.has("rewards"),
+              hideTimer: f.has("hideTimer"),
+              hideSuggestions: f.has("hideSuggestions"),
               shareMemory: f.has("shareMemory"),
               sharePlan: f.has("sharePlan"),
               automaticCoach: f.has("automaticCoach"),
@@ -166,6 +169,25 @@ function SettingsPage({
           />{" "}
           Show rewards
         </label>
+        <h2>Dashboard</h2>
+        <div className="row">
+          <label>
+            <input
+              type="checkbox"
+              name="hideTimer"
+              defaultChecked={!!p.hideTimer}
+            />{" "}
+            Hide timer
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              name="hideSuggestions"
+              defaultChecked={!!p.hideSuggestions}
+            />{" "}
+            Hide upcoming activities
+          </label>
+        </div>
         <h2>Coach permissions</h2>
         <label>
           Report time (local)
@@ -300,93 +322,98 @@ function App() {
     ["Settings", Settings],
   ] as const;
   return (
-    <div
-      className={
-        "shell " +
-        (compact ? "collapsed " : "") +
-        (p.theme === "Light" ? "light " : "") +
-        (p.density === "Compact" ? "dense " : "") +
-        (p.motion ? "reduced" : "")
-      }
-      style={{ "--accent": p.accent ?? "#608cff" } as React.CSSProperties}
-    >
-      <aside>
-        <Brand />
-        <nav>
-          {routes
-            .filter(([name]) => name !== "Achievements" || p.rewards !== false)
-            .map(([name, Icon]) => (
-              <a
-                key={name}
-                aria-label={name}
-                title={name}
-                href={"#" + encodeURIComponent(name)}
-                aria-current={page === name ? "page" : undefined}
-              >
-                <Icon />
-                <span>{name}</span>
-              </a>
-            ))}
-        </nav>
-        <button
-          title="Sign out"
-          onClick={() =>
-            act(async () => {
-              await api("auth/logout", {});
-              location.reload();
-            })
-          }
-        >
-          <LogOut />
-          <span>Sign out</span>
-        </button>
-      </aside>
-      <main>
-        <div className="bar">
+    <Experience.Provider value={p}>
+      <div
+        className={
+          "shell " +
+          (compact ? "collapsed " : "") +
+          (p.theme === "Light" ? "light " : "") +
+          (p.density === "Compact" ? "dense " : "") +
+          (p.motion ? "reduced" : "")
+        }
+        style={{ "--accent": p.accent ?? "#608cff" } as React.CSSProperties}
+      >
+        <aside>
+          <Brand />
+          <nav>
+            {routes
+              .filter(
+                ([name]) => name !== "Achievements" || p.rewards !== false,
+              )
+              .map(([name, Icon]) => (
+                <a
+                  key={name}
+                  aria-label={name}
+                  title={name}
+                  href={"#" + encodeURIComponent(name)}
+                  aria-current={page === name ? "page" : undefined}
+                >
+                  <Icon />
+                  <span>{name}</span>
+                </a>
+              ))}
+          </nav>
           <button
-            aria-label="Toggle navigation"
-            onClick={() => collapse(!compact)}
+            title="Sign out"
+            onClick={() =>
+              act(async () => {
+                await api("auth/logout", {});
+                location.reload();
+              })
+            }
           >
-            <PanelLeft />
+            <LogOut />
+            <span>Sign out</span>
           </button>
-          <b>{page}</b>
-          <span className="push" />
-          <small>
-            <ShieldCheck /> LOCAL
-          </small>
-          <div className="avatar">{owner.name[0].toUpperCase()}</div>
-        </div>
-        <div className="content">
-          {message}
-          <fieldset disabled={busy} aria-busy={busy}>
-            {["Calendar", "News", "CTF Progress"].includes(page) ? (
-              <Extras page={page} key={page} />
-            ) : ["Analytics", "Achievements"].includes(page) ? (
-              <Insights page={page} />
-            ) : page === "AI Mentor" ? (
-              <Coach />
-            ) : ["Revision", "Quizzes", "Saved Questions"].includes(page) ? (
-              <Revision page={page} />
-            ) : page === "Subjects" ? (
-              <Library />
-            ) : page === "Settings" ? (
-              <SettingsPage
-                owner={owner}
-                save={(o) =>
-                  act(async () => {
-                    await api("preferences", o);
-                    await refresh();
-                    setNotice("Preferences saved.");
-                  })
-                }
-              />
-            ) : (
-              <Planning page={page} name={owner.name} />
-            )}
-          </fieldset>
-        </div>
-      </main>
-    </div>
+        </aside>
+        <main>
+          <div className="bar">
+            <button
+              aria-label="Toggle navigation"
+              onClick={() => collapse(!compact)}
+            >
+              <PanelLeft />
+            </button>
+            <b>{page}</b>
+            <span className="push" />
+            <Palette pages={routes.map(([name]) => name)} />
+            <small>
+              <ShieldCheck /> LOCAL
+            </small>
+            <div className="avatar">{owner.name[0].toUpperCase()}</div>
+          </div>
+          <div className="content">
+            {message}
+            <fieldset disabled={busy} aria-busy={busy}>
+              {["Calendar", "News", "CTF Progress"].includes(page) ? (
+                <Extras page={page} key={page} />
+              ) : ["Analytics", "Achievements"].includes(page) ? (
+                <Insights page={page} />
+              ) : page === "AI Mentor" ? (
+                <Coach />
+              ) : ["Revision", "Quizzes", "Saved Questions"].includes(page) ? (
+                <Revision page={page} />
+              ) : page === "Subjects" ? (
+                <Library />
+              ) : page === "Settings" ? (
+                <SettingsPage
+                  owner={owner}
+                  save={(o) =>
+                    act(async () => {
+                      await api("preferences", o);
+                      await refresh();
+                      setNotice("Preferences saved.");
+                    })
+                  }
+                />
+              ) : (
+                <Planning page={page} name={owner.name} />
+              )}
+            </fieldset>
+          </div>
+        </main>
+      </div>
+    </Experience.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

@@ -32,3 +32,7 @@ Nine backend tests passed. Chromium visited all visible navigation items and exe
 ## Phase 7
 
 Eleven PostgreSQL tests and browser navigation passed. Three public feeds responded with parseable entries, without storing feed items. PR #8 CI passed.
+
+## Phase 8
+
+PR #9 CI passed. Built client and verified keyboard palette, visible WebGL mentor canvas and reduced-motion fallback in Chromium. Inspected screenshot.

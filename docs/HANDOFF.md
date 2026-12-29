@@ -33,3 +33,7 @@ feature/phase-6-insights on 39c3dd4. Next implement calendar, news and CTF recor
 ## Phase 7
 
 feature/phase-7-modules on 555492f. Next add optional 3D, command navigation and visual polish.
+
+## Phase 8
+
+feature/phase-8-experience on 89c3042. Next run full readiness inspection, restore full data set and reconcile requirement ledger.
