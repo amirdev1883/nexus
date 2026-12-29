@@ -13,3 +13,7 @@ Use a repeatable-read logical snapshot with immutable original files and encrypt
 ## Phase 2
 
 A dated plan is materialized on first access. Unmapped reports log effort without altering goal progress.
+
+## Phase 3
+
+Keep original file bytes and extract supported text. One PostgreSQL queue and Compose worker for generation.

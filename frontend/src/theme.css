@@ -436,3 +436,9 @@ progress {
     grid-template-columns: 1fr;
   }
 }
+article {
+  white-space: pre-wrap;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}

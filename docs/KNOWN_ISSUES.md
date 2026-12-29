@@ -12,3 +12,7 @@ Prior checkout issue resolved in e55a4db. Validate a historical upgrade and fina
 ## Phase 2
 
 One prerequisite per step. Calendar integration, layout customization and advanced visualizations remain pending.
+
+## Phase 3
+
+No paid usage. Live compatibility unverified. Text transcripts required for images and scanned PDFs. Large file processing and web ingestion need further work.

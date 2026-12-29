@@ -314,7 +314,10 @@ export function Planning({ page, name }: { page: string; name: string }) {
                   ? "Rest day"
                   : day.progress == null
                     ? "No required activities"
-                    : done + (done===1?" activity complete":" activities complete")
+                    : done +
+                      (done === 1
+                        ? " activity complete"
+                        : " activities complete")
               }
             />
             <Ring

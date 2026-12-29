@@ -1,3 +1,5 @@
+import { Library } from "./Library";
+import { LibraryBig } from "lucide-react";
 import { Planning } from "./Planning";
 import {
   LayoutDashboard,
@@ -237,6 +239,7 @@ function App() {
     ["Daily Planner", ListChecks],
     ["Main Goal", Flag],
     ["Side Goals", Layers],
+    ["Subjects", LibraryBig],
     ["History", History],
     ["Settings", Settings],
   ] as const;
@@ -298,7 +301,9 @@ function App() {
         <div className="content">
           {message}
           <fieldset disabled={busy} aria-busy={busy}>
-            {page === "Settings" ? (
+            {page === "Subjects" ? (
+              <Library />
+            ) : page === "Settings" ? (
               <SettingsPage
                 owner={owner}
                 save={(o) =>

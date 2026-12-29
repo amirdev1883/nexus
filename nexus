@@ -73,7 +73,7 @@ case "$cmd" in
   verify|export) vault "$cmd" "$2" ;;
   test) grep -q "^NEXUS_ENV=test$" "$root/app.env" || exit 1; manage makemigrations --check --dry-run; manage spectacular --validate --file /tmp/schema.yml; manage test --noinput ;;
   update)
-    compose stop web backup
+    compose stop web worker backup
     vault backup
     NEXUS_RELEASE=$current
     compose build web

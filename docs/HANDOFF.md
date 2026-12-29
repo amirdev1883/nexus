@@ -13,3 +13,7 @@ feature/phase-1-foundation on e55a4db. Review after PR #2. Next migrate dated pl
 ## Phase 2
 
 feature/phase-2-productivity on 570023b. Next add versioned sources and provider controls after this branch.
+
+## Phase 3
+
+feature/phase-3-knowledge on 5305a1b. Next add attempts and evidence linked to reviewed versions.

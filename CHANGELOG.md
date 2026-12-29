@@ -21,3 +21,7 @@ is included in this phase.
 ## Phase 2
 
 ### Daily dashboard, weighted planner, schedules, nested roadmaps and correction history.
+
+## Phase 3
+
+### Source library, immutable summary versions, diagrams and budgeted worker.
