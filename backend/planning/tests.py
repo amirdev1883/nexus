@@ -34,3 +34,14 @@ class Planner(TestCase):
         write(o, dict(kind="goal", title="One"))
         write(o, dict(kind="goal", title="Two", main=True))
         self.assertEqual(Goal.objects.get(main=True).title, "Two")
+
+    def test_rewards_follow_corrections(self):
+        from core.insights import aggregate
+
+        o = Owner.objects.create(username="synthetic", boundary=time(4))
+        t = write(o, dict(kind="task", title="Practice"))
+        a = write(o, dict(kind="report", task=t["id"]))
+        self.assertEqual(aggregate(o)["xp"], 10)
+        self.assertEqual(aggregate(o)["xp"], 10)
+        write(o, dict(kind="correct", id=a["id"], version=1))
+        self.assertEqual(aggregate(o)["xp"], 0)

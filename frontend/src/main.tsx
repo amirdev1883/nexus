@@ -1,3 +1,5 @@
+import { Insights } from "./Insights";
+import { ChartColumn, Trophy } from "lucide-react";
 import { Coach } from "./Coach";
 import { Orbit } from "lucide-react";
 import { Revision } from "./Revision";
@@ -288,6 +290,8 @@ function App() {
     ["Saved Questions", Bookmark],
     ["History", History],
     ["AI Mentor", Orbit],
+    ["Analytics", ChartColumn],
+    ["Achievements", Trophy],
     ["Settings", Settings],
   ] as const;
   return (
@@ -304,18 +308,20 @@ function App() {
       <aside>
         <Brand />
         <nav>
-          {routes.map(([name, Icon]) => (
-            <a
-              key={name}
-              aria-label={name}
-              title={name}
-              href={"#" + encodeURIComponent(name)}
-              aria-current={page === name ? "page" : undefined}
-            >
-              <Icon />
-              <span>{name}</span>
-            </a>
-          ))}
+          {routes
+            .filter(([name]) => name !== "Achievements" || p.rewards !== false)
+            .map(([name, Icon]) => (
+              <a
+                key={name}
+                aria-label={name}
+                title={name}
+                href={"#" + encodeURIComponent(name)}
+                aria-current={page === name ? "page" : undefined}
+              >
+                <Icon />
+                <span>{name}</span>
+              </a>
+            ))}
         </nav>
         <button
           title="Sign out"
@@ -348,7 +354,9 @@ function App() {
         <div className="content">
           {message}
           <fieldset disabled={busy} aria-busy={busy}>
-            {page === "AI Mentor" ? (
+            {["Analytics", "Achievements"].includes(page) ? (
+              <Insights page={page} />
+            ) : page === "AI Mentor" ? (
               <Coach />
             ) : ["Revision", "Quizzes", "Saved Questions"].includes(page) ? (
               <Revision page={page} />

@@ -24,3 +24,7 @@ Six backend tests passed including question redaction, rejected duplicate, evide
 ## Phase 5
 
 Eight PostgreSQL tests passed, including catch-up across a week and month, duplicate prevention, opt-in context, fake streaming output. PR #6 browser CI passed.
+
+## Phase 6
+
+Nine backend tests passed. Chromium visited all visible navigation items and exercised the trend chart without request or page errors. TypeScript build passed.

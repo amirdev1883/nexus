@@ -1,3 +1,4 @@
+import { Mastery, Focus } from "./Insights";
 import { useState } from "react";
 import {
   Check,
@@ -326,6 +327,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
               value={current?.progress ?? null}
               detail={current?.title ?? "No active goal"}
             />
+            <Mastery />
           </div>
           <div className="split">
             <div className="stack">
@@ -338,7 +340,10 @@ export function Planning({ page, name }: { page: string; name: string }) {
                 )}
               </section>
             </div>
-            {main}
+            <div className="stack">
+              {main}
+              <Focus />
+            </div>
           </div>
         </>
       ) : page === "Daily Planner" ? (
