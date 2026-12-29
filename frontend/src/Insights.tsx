@@ -12,6 +12,7 @@ interface Trends {
   awards: Row[];
   next: Row | null;
   proposals: string[];
+  reminders: string[];
 }
 export function Mastery() {
   const { data } = useData<Trends>("insights");
@@ -227,5 +228,33 @@ export function Insights({ page }: { page: string }) {
         </>
       )}
     </div>
+  );
+}
+
+export function Suggestions() {
+  const { data } = useData<Trends>("insights");
+  if (!data) return null;
+  return (
+    <section className="panel stack">
+      <h2>Up next</h2>
+      {data.reminders.map((r, i) => (
+        <a href="#Calendar" key={i}>
+          {r}
+        </a>
+      ))}
+      {data.next ? (
+        <a href="#Revision">
+          Review {data.next.title} ·{" "}
+          {new Date(data.next.due).toLocaleDateString()}
+        </a>
+      ) : (
+        <a href="#Revision">Choose a subject to review →</a>
+      )}
+      {data.proposals.map((p, i) => (
+        <a href="#AI%20Mentor" key={i}>
+          {p}
+        </a>
+      ))}
+    </section>
   );
 }

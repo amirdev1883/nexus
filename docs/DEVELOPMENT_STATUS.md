@@ -32,3 +32,7 @@ feature/phase-6-insights · Evidence charts, mastery ring, heatmap, study timer,
 ## Phase 7
 
 feature/phase-7-modules · Calendar views, recurrence, reminders, external challenge records and opt-in RSS.
+
+## Phase 8
+
+feature/phase-8-experience · Optional Three.js mentor and roadmap, keyboard search, rendered Markdown and display controls.

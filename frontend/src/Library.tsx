@@ -1,3 +1,4 @@
+import { Rich } from "./Markdown";
 import { useState, useEffect } from "react";
 import { type Row, useData, Form, title, note, refOf, type Field } from "./ui";
 import { api } from "./api";
@@ -15,7 +16,7 @@ export function Summary({ row }: { row: Row }) {
       <small>
         {row.origin} · {new Date(row.created).toLocaleString()}
       </small>
-      <article>{row.text}</article>
+      <Rich text={row.text} />
       {row.diagram.length > 0 && (
         <div className="row">
           {row.diagram.map((text: string, i: number) => (

@@ -41,3 +41,7 @@ is included in this phase.
 ## Phase 7
 
 ### Calendar views, recurrence, reminders, external challenge records and opt-in RSS.
+
+## Phase 8
+
+### Optional Three.js mentor and roadmap, keyboard search, rendered Markdown and display controls.

@@ -1,3 +1,5 @@
+import { Visual } from "./Experience";
+import { Rich } from "./Markdown";
 import { useState, useEffect } from "react";
 import { Form, type Row, useData, refOf } from "./ui";
 import { Jobs } from "./Library";
@@ -58,6 +60,7 @@ export function Coach() {
       {tab === "Conversation" ? (
         <div className="split">
           <section className="panel stack">
+            <Visual active={data.jobs.some((j) => j.state === "running")} />
             <h2>Study conversation</h2>
             <p>
               Only send information you want the configured provider to process.
@@ -70,7 +73,7 @@ export function Coach() {
                   <small>
                     {m.role} {m.partial ? " · partial" : ""}
                   </small>
-                  <article>{m.text}</article>
+                  <Rich text={m.text} />
                 </section>
               ))}
             <textarea

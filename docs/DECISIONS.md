@@ -33,3 +33,7 @@ Compute capped XP from traceable facts to avoid duplicate awards and allow corre
 ## Phase 7
 
 Use a fixed trusted feed catalog. Keep CTF as a manual activity log with optional goal associations.
+
+## Phase 8
+
+Lazy loading, an error boundary and visibility tracking preserve the ordinary 2D workflows.
