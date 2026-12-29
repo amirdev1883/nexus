@@ -77,3 +77,22 @@ class Planner(TestCase):
             return_value=datetime.combine(day.date, time(17, 35), ZoneInfo(owner.zone)),
         ):
             self.assertIn("Due 18:00 · Read", aggregate(owner)["reminders"])
+
+    def test_minutes_keep_subject_attribution(self):
+        from core.insights import aggregate
+        from knowledge.models import Subject
+
+        owner = Owner.objects.create(username="student")
+        subject = Subject.objects.create(title="Physics")
+        report = write(
+            owner, dict(kind="report", title="Waves", subject=subject.pk, minutes=15)
+        )
+        Subject.objects.update(title="Science", archived=True)
+        state = snapshot(owner)
+        self.assertEqual(state["subjects"], [])
+        recorded = aggregate(owner)["days"][-1]["work"][0]
+        self.assertEqual(recorded["subject_title"], "Physics")
+        self.assertEqual(recorded["subject_id"], subject.id)
+        self.assertEqual(recorded["minutes"], 15)
+        write(owner, dict(kind="correct", id=report["id"], version=1))
+        self.assertEqual(aggregate(owner)["days"][-1]["work"], [])

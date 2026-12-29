@@ -78,6 +78,10 @@ class Step(Entry):
 
 
 class Activity(Record):
+    subject = m.ForeignKey(
+        "knowledge.Subject", on_delete=m.PROTECT, null=True, blank=True
+    )
+    subject_title = m.CharField(max_length=180, blank=True, default="")
     day = m.ForeignKey(Day, on_delete=m.PROTECT)
     goal = m.ForeignKey(Goal, on_delete=m.PROTECT, null=True, blank=True)
     step = m.ForeignKey(Step, on_delete=m.PROTECT, null=True, blank=True)

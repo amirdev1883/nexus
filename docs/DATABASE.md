@@ -86,3 +86,8 @@ historical timestamps were guessed during migration. Planning 0002 adds an
 optional reminder. Extras 0002 adds an empty NewsBrief table. Existing articles are unchanged. Each brief keeps ordered story groups with original article IDs and the model name. Knowledge 0002 gives earlier subjects an empty icon.
 Pre-upgrade archives require the matching migration set. Restore there first,
 then upgrade the recovered copy with reviewed forward migrations.
+
+Planning 0003 adds an optional protected subject reference and an original
+title to activities. Existing entries remain unassigned. A subject rename or
+archive leaves recorded titles and minutes intact. New reports accept only
+active subjects. Do not infer a subject from earlier task titles.

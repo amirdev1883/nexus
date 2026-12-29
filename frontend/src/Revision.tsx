@@ -519,14 +519,17 @@ export function Revision({ page }: { page: string }) {
                       : " · first evidence"}
                   </p>
                 )}
-                {attempt.mode === "practice" ? (
-                  <p>Practice · No XP or mastery change</p>
-                ) : (
-                  <Earned
-                    id={attempt.id}
-                    key={attempt.id + questions.map((i) => i.points).join(",")}
-                  />
-                )}
+                {prefs.rewards !== false &&
+                  (attempt.mode === "practice" ? (
+                    <p>Practice · No XP or mastery change</p>
+                  ) : (
+                    <Earned
+                      id={attempt.id}
+                      key={
+                        attempt.id + questions.map((i) => i.points).join(",")
+                      }
+                    />
+                  ))}
                 {questions.some((i) => i.points != null && i.points < 100) && (
                   <div className="stack">
                     <h3>Recommended revision</h3>

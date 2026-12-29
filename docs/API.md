@@ -125,3 +125,8 @@ article IDs requests optional prioritization under the news permission.
 GET extras/workspace returns the latest ten briefs and news job statuses.
 The story limit is half the daily reading target in minutes rounded down,
 capped at ten. This is a reading estimate.
+
+The planning snapshot includes active subject IDs and titles. A report can
+include subject. The server retains the subject ID and the title at logging.
+The analytics breakdown groups uncorrected minutes by identifier within
+the selected dates and goal. Entries with no subject have a separate total.

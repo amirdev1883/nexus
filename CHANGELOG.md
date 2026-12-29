@@ -55,3 +55,5 @@ Added a repeatable historical recovery exercise, owner and storage safeguards, b
 - Preserved daily quiz evidence across extensions, showed capped rewards and missed topics on results, and added report context and follow-up comparisons.
 
 - Added source-linked study sections and explicit ranked news briefs. Extras migration 0002 adds a table without changing earlier data.
+
+- Added optional study subjects to activity reports and a time breakdown with original records. Planning migration 0003 preserves earlier activities as unassigned.

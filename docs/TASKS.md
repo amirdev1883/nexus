@@ -834,7 +834,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Weekly productivity
 - [x] Monthly performance
 - [x] Yearly activity summaries
-- [ ] Study time by subject
+- [x] Study time by subject
 - [x] Quiz score history
 - [x] Knowledge mastery trends
 - [x] Knowledge retention

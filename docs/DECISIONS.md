@@ -50,3 +50,5 @@ Lazy loading, an error boundary and visibility tracking preserve the ordinary 2D
 - Compare seven complete daily reports before and after following advice. Mark missing periods as insufficient data. Do not attribute changes to the advice.
 
 - Keep summaries as editable Markdown with stable numbered references to the selected materials. Store reading briefs separately to preserve every original article and existing per-article explanations.
+
+- Preserve the subject title with each linked activity. Use the identifier to group time across renames and retain the label used on the original record.

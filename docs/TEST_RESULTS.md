@@ -58,3 +58,5 @@ All 22 backend tests passed after combined revision and offline practice. Three 
 23 Django tests passed including multi-day credit, combined scores, invalid coach responses, follow-up windows and correction handling. Browser results for earned XP and practice exclusions passed.
 
 Validated provider responses against source numbers, rejected unsupported event dates and duplicate article references, and confirmed persistence after permission errors. The first news journey exposed a refresh race after a rejected request. Display failures after refresh and allow toggling read and saved flags even on incomplete feed metadata. Browser retry passed.
+
+The combined backend suite passed 25 tests, including the subject rename and correction regression. OpenAPI validation and the migration drift check passed.

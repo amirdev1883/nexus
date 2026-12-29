@@ -99,6 +99,10 @@ if settings.ENV == "test" and not Owner.objects.exists():
     Grade.objects.create(item=item, points=100, origin="Exact v1", reason=q.explanation)
     Event.objects.create(date=day.date, title="Reading group", clock="19:00")
     Memory.objects.create(text="Prefer short examples")
+    session = Activity.objects.filter(corrected=None).first()
+    session.subject = summary.part.subject
+    session.subject_title = session.subject.title
+    session.save()
     article = Article.objects.create(
         feed=Feed.objects.create(title="The Verge"),
         title="Science",
@@ -124,6 +128,7 @@ assert user.username == "demo" and user.check_password("fixture")
 assert client.login(username=user.username, password="fixture")
 assert Task.objects.count() == 1464 and Day.objects.count() >= 366
 assert Activity.objects.filter(corrected__isnull=False).count() == 1
+assert Activity.objects.get(subject__isnull=False).subject.title == "Mathematics"
 assert Grade.objects.get().item.question.saved
 assert Grade.objects.get().points == 100 and Summary.objects.count() == 2
 source = Source.objects.get()

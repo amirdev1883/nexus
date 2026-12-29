@@ -84,6 +84,14 @@ recovery implications of architectural changes. Keep the [database](DATABASE.md)
 as the acceptance test for replacing a component.
 
 
+## Evidence across modules
+
+Planning reads active subject identifiers and snapshots their labels on
+activity reports. Revision owns grade projection by personal day. Coaching
+and insights use this same projection. Period reports retain their measurements
+at creation while insights recalculate after corrections. Optional news
+briefs reference fetched articles. They never replace source records.
+
 ## Runtime decisions
 
 Gunicorn and WhiteNoise serve the compiled UI and session API. A single
