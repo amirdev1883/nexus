@@ -48,3 +48,7 @@ PR #9 CI passed. Built client and verified keyboard palette, visible WebGL mento
 - A separate portable export/import passed the rollback preview and fresh owner initialization. Confirmed the new identity, original bytes, counts and saved grade relationships inside the isolated target.
 - No provider charges or private inputs were used. Isolated adapters exercised JSON and streamed responses, validation, cost reservations and an unknown provider. No quality claim is made for live AI. Reboot, physical laptop suspension, external copy recovery, multiple browsers and a professional accessibility audit remain outside this evidence.
 - Fresh Compose candidate bf9dc51 passed 19 Django and nine Chromium tests. A service restart retained the graded question, bookmark, mentor memory and challenge record. The backup age was under one hour and only the web port was published on loopback.
+
+## Follow-up on PR #12
+
+Library outline, original access and version tests passed. The outline for a synthetic two-million-character source and a 30,000-character summary stayed below 2 KB. Chromium opened the original, edited the summary and recovered the previous version. The disabled-provider privacy journey passed as well.

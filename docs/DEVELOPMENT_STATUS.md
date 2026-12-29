@@ -1,6 +1,6 @@
 # Development status
 
-**Phase 9 · Review candidate on feature/phase-9-readiness.** The source now includes working paths across phases 1–9. Original Phase 0 merged at 267a3ef. The replacement checkout passed GitHub Actions. All later branches are stacked for manual review. See [handoff](HANDOFF.md) for order and commit IDs.
+**Phase 9 · Review candidate on feature/phase-9-readiness.** The source now includes working paths across phases 1–9. Original Phase 0 merged at 267a3ef. The replacement checkout passed GitHub Actions. Remote main at fefb233 includes Phases 1–4. PR #12 targets main and carries Phases 5–9. See [handoff](HANDOFF.md) for order and commit IDs.
 
 The local workflows operate without an AI account. AI behavior has isolated adapter tests. Live calls remain disabled. [Acceptance](ACCEPTANCE.md) is pending. The [ledger](TASKS.md) includes partial features, optional technology candidates, live checks and deferred device scope. [Known issues](KNOWN_ISSUES.md) summarizes gaps.
 

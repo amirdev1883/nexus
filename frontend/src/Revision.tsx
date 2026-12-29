@@ -3,7 +3,7 @@ import { useContext, useState, useEffect } from "react";
 import { type Row, useData, Form, refOf, type Field, note } from "./ui";
 import { Discuss } from "./Discuss";
 import { Rich } from "./Markdown";
-import { Jobs, Summary } from "./Library";
+import { Jobs, Version } from "./Library";
 type Data = { parts: Row[]; summaries: Row[]; jobs: Row[]; attempts: Row[] };
 const fields: Field[] = [
   ["count", "Questions (1–20)", "number!"],
@@ -49,7 +49,9 @@ function Timer({ start, minutes }: { start: string; minutes: number }) {
 }
 export function Revision({ page }: { page: string }) {
   const prefs = useContext(Experience);
-  const { data, message, submit, refresh } = useData<Data>("revision/history");
+  const { data, message, submit, refresh } = useData<Data>(
+    "revision/history?view=outline",
+  );
   const [review, read] = useState(""),
     [focus, open] = useState(""),
     [inspect, show] = useState(""),
@@ -325,7 +327,7 @@ export function Revision({ page }: { page: string }) {
                   <a href="#Subjects">Write or generate a summary first</a>
                 ) : review === p.id ? (
                   <>
-                    <Summary row={s} />
+                    <Version id={s.id} />
                     {generation(s, "quiz", "Finish review and generate quiz")}
                   </>
                 ) : (

@@ -358,7 +358,7 @@ def write(o, d):
     item.save()
 
 
-def snapshot():
+def snapshot(*, outline=False):
     from core.models import Owner
 
     prefs = Owner.objects.values_list("preferences", flat=True).first() or {}
@@ -369,7 +369,10 @@ def snapshot():
     grades = {}
     for g in rows(Grade):
         grades.setdefault(g["item_id"], []).append(g)
-    summaries = rows(Summary.objects.order_by("-created"))
+    summaries = rows(
+        Summary.objects.order_by("-created"),
+        *("text", "diagram", "sources") if outline else (),
+    )
     parts = {s["id"]: s["part_id"] for s in summaries}
     evidence = {}
     by_attempt = {}

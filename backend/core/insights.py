@@ -20,7 +20,7 @@ def aggregate(owner):
     from extras.service import reminders
 
     plan = planning(owner)
-    study = learning()
+    study = learning(outline=True)
     daily = {
         d["date"]: {**d, "work": [], "scores": [], "awards": []} for d in plan["days"]
     }

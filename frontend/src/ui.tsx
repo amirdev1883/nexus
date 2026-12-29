@@ -14,19 +14,28 @@ export function useData<T>(path: string) {
     [error, fail] = useState(""),
     [pending, wait] = useState(false);
   const lock = useRef(false);
+  const request = useRef(0);
   async function refresh() {
+    const ticket = ++request.current;
     try {
-      set(await api<T>(path));
+      const result = await api<T>(path);
+      if (ticket !== request.current) return false;
+      set(result);
       return true;
     } catch (e) {
-      fail((e as Error).message);
+      if (ticket === request.current) fail((e as Error).message);
       return false;
     }
   }
   useEffect(() => {
     void refresh();
+    if (/^knowledge\/(sources|summaries)\//.test(path)) return;
     const sync = () => {
-      if (!document.hidden && !document.querySelector("dialog[open]"))
+      if (
+        !lock.current &&
+        !document.hidden &&
+        !document.querySelector("dialog[open]")
+      )
         void refresh();
     };
     window.addEventListener("focus", sync);

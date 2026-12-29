@@ -93,3 +93,7 @@ GET extras/workspace returns local commitments, alerts, CTF log, source
 catalog and articles. POST extras/change with event, challenge, feed,
 article or news. Feed subscriptions are disabled initially. Public source
 requests are restricted to the catalog and production installations.
+
+## Reading large materials
+
+Use `GET knowledge/library?view=outline` for source and summary metadata and `GET revision/history?view=outline` to omit the summary bodies. Retrieve one original extract or one version with `GET knowledge/sources/{uuid}` or `GET knowledge/summaries/{uuid}`. These endpoints are private. The original unparameterized endpoints remain available. Opening an older version never requests new generation.

@@ -11,7 +11,7 @@ from .service import snapshot, write
 @extend_schema(responses=OpenApiTypes.OBJECT)
 @api_view(["GET"])
 def history(r):
-    return private(Response(snapshot()))
+    return private(Response(snapshot(outline=r.query_params.get("view") == "outline")))
 
 
 urlpatterns = [path("history", history), path("change", operation(write))]

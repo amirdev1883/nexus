@@ -1,6 +1,6 @@
 # Known issues and verification boundaries
 
-Current at Phase 9. The original SHA-256 checkout failure is resolved. Publication via SSH and PR creation are working. No repository settings changed.
+Current at Phase 9. The original SHA-256 checkout failure is resolved. PR #12 was retargeted to main after verifying the previous stacked merges. Publication via SSH and PR creation are working. No repository settings changed.
 
 ## Before personal adoption
 

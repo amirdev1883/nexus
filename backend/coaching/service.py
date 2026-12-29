@@ -29,7 +29,7 @@ def metrics(owner, start, end):
     activities = [
         a for a in p["activities"] if not a["corrected"] and a["day_id"] in ids
     ]
-    state = study()
+    state = study(outline=True)
     attempts = [
         a["score"]
         for a in state["attempts"]
@@ -175,7 +175,7 @@ def mentor(job):
         )
         context["metrics"] = metrics(owner, d.date, d.date)
     if owner.preferences.get("shareLearning") is True:
-        state = study()
+        state = study(outline=True)
         context["knowledge"] = [
             {k: part[k] for k in ("title", "mastery", "retention", "count")}
             for part in state["parts"][:40]

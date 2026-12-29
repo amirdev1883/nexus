@@ -147,3 +147,30 @@ class Library(TestCase):
             run_one()
             fallback.assert_not_called()
             self.assertEqual(Job.objects.last().state, "failed")
+
+    def test_library_outline_and_private_detail(self):
+        o = Owner.objects.create(username="test")
+        part = Part.objects.create(
+            subject=Subject.objects.create(title="Math"), title="Pairs"
+        )
+        src = Source.objects.create(
+            part=part, text="A" * 2000000, title="Long material"
+        )
+        version = Summary.objects.create(part=part, text="B" * 30000, origin="Owner")
+        url = f"/api/v1/knowledge/sources/{src.pk}"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(o)
+        catalog = self.client.get("/api/v1/knowledge/library?view=outline")
+        self.assertLess(len(catalog.content), 2000)
+        self.assertNotIn("text", catalog.json()["sources"][0])
+        self.assertEqual(self.client.get(url).json()["text"], src.text)
+        self.assertEqual(
+            self.client.get(f"/api/v1/knowledge/summaries/{version.pk}").json()["text"],
+            version.text,
+        )
+        self.assertNotIn(
+            "text",
+            self.client.get("/api/v1/revision/history?view=outline").json()[
+                "summaries"
+            ][0],
+        )

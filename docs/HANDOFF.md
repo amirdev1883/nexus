@@ -1,10 +1,12 @@
 # Engineering handoff
 
-Current branch `feature/phase-9-readiness`. The final application changes in this review are at bf9dc51. All branch tips include their predecessors. Review the [status](DEVELOPMENT_STATUS.md), [decisions](DECISIONS.md), [tests](TEST_RESULTS.md), [issues](KNOWN_ISSUES.md) and [ledger](TASKS.md) together.
+Current branch `feature/phase-9-readiness`. The verified first readiness checkpoint is 74c6fe4. Review the [status](DEVELOPMENT_STATUS.md), [decisions](DECISIONS.md), [tests](TEST_RESULTS.md), [issues](KNOWN_ISSUES.md) and [ledger](TASKS.md) together.
 
-## Review order
+## Current review order
 
-The owner merged the original Phase 0 PR #1 at 267a3ef. Start with the checkout repair. For each subsequent PR verify the base after the preceding merge. Retarget to main when its parent has landed. Prefer merge commits preserving ancestry for this stack. Keep parent branches available while dependent PRs still point to them. Inspect the diff and rerun checks before each merge. Deployment is a separate decision.
+**Review [PR #12](https://github.com/amirdev1883/nexus/pull/12) against main.** The remote main tree at fefb233 after [PR #11](https://github.com/amirdev1883/nexus/pull/11) matches Phase 4 at ad1911c. Earlier stacked reviews landed on parent branches. The Phase 9 branch descends from all eight implementation commits and includes all of Phases 5–9 in one diff against main. No previous PR needs to be reopened or merged again. Check the current remote base and CI before manual review. Deployment is separate.
+
+## Historical branch dependencies
 
 | Order | Review | Branch | Application commit |
 | --- | --- | --- | --- |
@@ -17,7 +19,7 @@ The owner merged the original Phase 0 PR #1 at 267a3ef. Start with the checkout 
 | 7 | [#8](https://github.com/amirdev1883/nexus/pull/8) | feature/phase-6-insights | 555492f |
 | 8 | [#9](https://github.com/amirdev1883/nexus/pull/9) | feature/phase-7-modules | 89c3042 |
 | 9 | [#10](https://github.com/amirdev1883/nexus/pull/10) | feature/phase-8-experience | 0c2849c |
-| 10 | Phase 9 | feature/phase-9-readiness | f0f35fd, 7d0b979, 02898d4, 1af7668, bf9dc51 |
+| 10 | [#12](https://github.com/amirdev1883/nexus/pull/12) | feature/phase-9-readiness | f0f35fd, 7d0b979, 02898d4, 1af7668, bf9dc51 |
 
 ## Resume safely
 
