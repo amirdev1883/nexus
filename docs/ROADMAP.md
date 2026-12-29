@@ -7,7 +7,7 @@ data preservation, recovery and documentation throughout development.
 
 ## Phase 0 — Governance and architecture
 
-Current scope. Define product decisions, code ownership, privacy and recovery
+Merged in PR #1. Define product decisions, code ownership, privacy and recovery
 policy, contributor workflow, repository structure, configuration example and
 repository checks. No runnable services or product features.
 
@@ -17,7 +17,7 @@ are submitted for review.
 
 ## Phase 1 — Operational foundation
 
-Start only after authorization. Establish Django, DRF and PostgreSQL with the
+Authorized. Establish Django, DRF and PostgreSQL with the
 owner model in the first auth migration. Add isolated Compose environments
 and private file storage. Deliver login, logout, owner recovery, timezone and
 reset preferences, the React/TypeScript/Vite shell and the

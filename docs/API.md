@@ -1,9 +1,7 @@
 # API design
 
 The initial design uses a same-origin REST API under `/api/v1/` served by
-Django REST Framework. **No endpoints are implemented in Phase 0.** These
-examples reserve the intended boundaries. Publish and check an OpenAPI schema
-when the first API exists.
+Django REST Framework. See the authenticated `/api/v1/schema` for live paths. Use POST for domain writes with a unique UUID Idempotency-Key, the current record version for updates and an X-CSRFToken from the nexus_csrf cookie. File upload and session routes use CSRF without a receipt. Preferences are returned by auth/session and saved with POST preferences.
 
 ## Intended operations
 

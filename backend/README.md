@@ -1,7 +1,6 @@
 # Backend boundary
 
-Reserved for the Django and Django REST Framework modular monolith. No Django
-project, dependency manifest or migrations exist in Phase 0.
+Django and DRF run in the Compose web service. See the [runbook](../docs/DEPLOYMENT.md). Use Python 3.14 and requirements.txt for isolated development.
 
 Start with explicit owner initialization, sessions and preferences. Choose
 the user model before the initial auth migration. Use PostgreSQL in development

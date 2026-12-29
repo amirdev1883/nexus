@@ -1,7 +1,6 @@
 # Infrastructure boundary
 
-Reserved for reviewed Docker Compose, image, web entry point and operations
-configuration. Phase 0 does not start services or install timers.
+The multi-stage Dockerfile builds the client and application. Use the root nexus wrapper for Compose operations.
 
 The [deployment design](../docs/DEPLOYMENT.md) targets one Ubuntu laptop.
 Publish application ports on loopback only. Keep private runtime files,

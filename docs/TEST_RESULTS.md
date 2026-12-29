@@ -4,3 +4,7 @@ Phase 0 · Five repository checks passed locally. GitHub job 162480476576
 failed before starting those checks. The replacement validates FETCH_HEAD
 against the event revision.
 Verified event-ref checkout and all five checks from a fresh SHA-256 clone.
+
+## Phase 1
+
+PR #2 and push passed. Django 2/2, Playwright 1/1, Ruff, client build and OpenAPI validation passed. Fresh test Compose install and update, health and separate recovery startup passed. Synthetic files and DB round trip, refusal of nonempty targets, corruption detection and CSRF verified.
