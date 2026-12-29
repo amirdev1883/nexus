@@ -21,3 +21,7 @@ feature/phase-3-knowledge on 5305a1b. Next add attempts and evidence linked to r
 ## Phase 4
 
 feature/phase-4-revision on 058e46a. Next implement periodic reports and scoped coaching.
+
+## Phase 5
+
+feature/phase-5-coaching on ad1911c. Next build traceable insights and optional rewards.

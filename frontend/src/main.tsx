@@ -1,3 +1,5 @@
+import { Coach } from "./Coach";
+import { Orbit } from "lucide-react";
 import { Revision } from "./Revision";
 import { BookOpen, Bookmark, Brain } from "lucide-react";
 import { Library } from "./Library";
@@ -78,6 +80,10 @@ function SettingsPage({
               effects: f.has("effects"),
               sound: f.has("sound"),
               rewards: f.has("rewards"),
+              shareMemory: f.has("shareMemory"),
+              sharePlan: f.has("sharePlan"),
+              automaticCoach: f.has("automaticCoach"),
+              reportTime: String(f.get("reportTime")),
             },
           });
         }}
@@ -155,6 +161,41 @@ function SettingsPage({
             defaultChecked={p.rewards !== false}
           />{" "}
           Show rewards
+        </label>
+        <h2>Coach permissions</h2>
+        <label>
+          Report time (local)
+          <input
+            type="time"
+            required
+            name="reportTime"
+            defaultValue={String(p.reportTime ?? "06:00")}
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="shareMemory"
+            defaultChecked={!!p.shareMemory}
+          />{" "}
+          Share memory with the mentor
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="sharePlan"
+            defaultChecked={!!p.sharePlan}
+          />{" "}
+          Share today’s task titles and activity totals with the mentor
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="automaticCoach"
+            defaultChecked={!!p.automaticCoach}
+          />{" "}
+          Request AI interpretation of new period totals automatically when
+          permitted
         </label>
         <button className="primary">Save preferences</button>
       </form>
@@ -246,6 +287,7 @@ function App() {
     ["Quizzes", Brain],
     ["Saved Questions", Bookmark],
     ["History", History],
+    ["AI Mentor", Orbit],
     ["Settings", Settings],
   ] as const;
   return (
@@ -306,7 +348,9 @@ function App() {
         <div className="content">
           {message}
           <fieldset disabled={busy} aria-busy={busy}>
-            {["Revision", "Quizzes", "Saved Questions"].includes(page) ? (
+            {page === "AI Mentor" ? (
+              <Coach />
+            ) : ["Revision", "Quizzes", "Saved Questions"].includes(page) ? (
               <Revision page={page} />
             ) : page === "Subjects" ? (
               <Library />

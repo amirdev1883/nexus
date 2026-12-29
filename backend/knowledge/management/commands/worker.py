@@ -11,7 +11,13 @@ class Command(BaseCommand):
     def handle(self, **opts):
         if settings.ENV == "recovery":
             return
+        from coaching.service import tick
+
+        last = 0
         while True:
             close_old_connections()
+            if time.monotonic() - last > 60:
+                tick()
+                last = time.monotonic()
             if not run_one():
                 time.sleep(3)

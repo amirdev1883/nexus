@@ -20,3 +20,7 @@ Five backend tests including mock provider failures and spending denial. Built f
 ## Phase 4
 
 Six backend tests passed including question redaction, rejected duplicate, evidence changes and retained grades. Browser verified submission, bookmark, reload and score. PR #5 CI green.
+
+## Phase 5
+
+Eight PostgreSQL tests passed, including catch-up across a week and month, duplicate prevention, opt-in context, fake streaming output. PR #6 browser CI passed.

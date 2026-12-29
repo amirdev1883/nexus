@@ -21,3 +21,7 @@ Keep original file bytes and extract supported text. One PostgreSQL queue and Co
 ## Phase 4
 
 Exclude practice and disputed items from mastery. Recall requires a delay. Grade revisions are append-only.
+
+## Phase 5
+
+Use a single scheduling loop and unique report keys. Reserve costs against execution time. Poll streamed messages in the client.
