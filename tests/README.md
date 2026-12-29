@@ -65,3 +65,5 @@ docker compose run --rm -T web python manage.py shell < tests/browser_fixture.py
 ```
 
 Run the browser suite once per fresh fixture. Each journey makes real changes to the disposable installation. For the separate year-long data drill follow the history and restore step in the [workflow](../.github/workflows/repository.yml). The synthetic loader requires an empty test installation. Recovery verification reads a restored copy and checks linked records and original bytes. Never use the scripts for real owner data.
+
+Run `cd frontend && npm run components` after npm ci to render progress, Markdown and forms without a database or network listener. Run the full browser suite separately for real interactions.

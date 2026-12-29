@@ -57,3 +57,5 @@ Added a repeatable historical recovery exercise, owner and storage safeguards, b
 - Added source-linked study sections and explicit ranked news briefs. Extras migration 0002 adds a table without changing earlier data.
 
 - Added optional study subjects to activity reports and a time breakdown with original records. Planning migration 0003 preserves earlier activities as unassigned.
+
+- Added a readable progress ring label and isolated component checks in CI.

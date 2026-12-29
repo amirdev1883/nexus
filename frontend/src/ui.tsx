@@ -236,7 +236,15 @@ export function Ring({
 }) {
   return (
     <div className="panel ring">
-      <svg width="110" height="110" viewBox="0 0 110 110" aria-hidden>
+      <svg
+        width="110"
+        height="110"
+        viewBox="0 0 110 110"
+        role="img"
+        aria-label={
+          label + " · " + (value == null ? "No measurement" : value + "%")
+        }
+      >
         <circle
           cx="55"
           cy="55"

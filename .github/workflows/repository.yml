@@ -46,6 +46,7 @@ jobs:
           ./nexus start
           cd frontend
           npm ci --ignore-scripts --no-fund --no-audit
+          npm run components
           npx playwright install --with-deps chromium
           NEXUS_TEST_COMPOSE=true npm run e2e
       - name: Rehearse encrypted recovery with isolated historical records

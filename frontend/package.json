@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "dev": "vite --host 127.0.0.1",
+    "components": "node tests/components.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {

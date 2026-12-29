@@ -1062,7 +1062,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Duplicate background task prevention
 - [x] Timezone behavior
 - [x] Server persistence across sessions and tabs, with cross-device tests if adopted
-- [ ] Include frontend component tests, backend tests and end-to-end tests for critical workflows.
+- [x] Include frontend component tests, backend tests and end-to-end tests for critical workflows.
 - [x] Use isolated test databases.
 - [x] Test responsive behavior at laptop window sizes. Add mobile checks only if mobile support is adopted.
 - [ ] Ensure all implemented buttons, forms, navigation links, charts and interactive elements work correctly.

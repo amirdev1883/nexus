@@ -60,3 +60,5 @@ All 22 backend tests passed after combined revision and offline practice. Three 
 Validated provider responses against source numbers, rejected unsupported event dates and duplicate article references, and confirmed persistence after permission errors. The first news journey exposed a refresh race after a rejected request. Display failures after refresh and allow toggling read and saved flags even on incomplete feed metadata. Browser retry passed.
 
 The combined backend suite passed 25 tests, including the subject rename and correction regression. OpenAPI validation and the migration drift check passed.
+
+Three React render tests passed for text equivalents, external image suppression and subject options. A populated Phase 9 test installation upgraded to 1b62de9 through extras 0002 and planning 0003. Checked 1,464 tasks, previous unassigned activities, upload references, grade, bookmark, summary versions and mastery. Browser workflows passed for the subject report and its analytics breakdown.
