@@ -6,7 +6,7 @@ This candidate includes code in every delivery phase. Use the [requirement ledge
 
 All examples use generated fixture records, including the grade. No paid model produced any of this material.
 
-[Dashboard](screenshots/dashboard.jpg) · [Goal and roadmap](screenshots/roadmap.jpg) · [Subjects](screenshots/library.jpg) · [Answer review](screenshots/review.jpg) · [Analytics](screenshots/analytics.jpg) · [Mentor](screenshots/mentor.jpg)
+[Dashboard](screenshots/dashboard.jpg) · [Goal and roadmap](screenshots/roadmap.jpg) · [Subjects](screenshots/library.jpg) · [Answer review](screenshots/review.jpg) · [Analytics](screenshots/analytics.jpg) · [Mentor](screenshots/mentor.jpg) · [News](screenshots/news.jpg)
 
 ![Dashboard with a dated plan and three independent indicators](screenshots/dashboard.jpg)
 
@@ -23,6 +23,7 @@ All examples use generated fixture records, including the grade. No paid model p
 - [ ] Use an empty test installation to apply an optional routine, add required and optional tasks, complete a weighted item, log actual minutes and correct a completion. Review History after changing the routine.
 - [ ] Import a short list of steps, add a prerequisite, inspect the timeline, complete a step and promote a side goal. Check the old history.
 - [ ] Write a source and two summary versions, close the browser, reopen and compare the original bytes. Check the unavailable-AI message and edit locally.
+- [ ] Author a practice question offline. Check that it earns no mastery or XP. Log study minutes with a subject, then expand that subject under Analytics. Check a completed suggestion once two surrounding weeks are available.
 - [ ] Verify calendar recurrence, deadline reminders, drag and keyboard editing, independent challenge records and subscription controls. Enable external feeds only if wanted.
 - [ ] Compare the productivity, XP and assessment views with their evidence. Check the distinction between missing evidence and zero performance.
 
@@ -30,6 +31,7 @@ All examples use generated fixture records, including the grade. No paid model p
 
 - [ ] Before any paid test, explicitly approve a provider, scopes, disclosure and budget. See [AI configuration](AI_INTEGRATION.md). Use synthetic inputs for the first live checks.
 - [ ] Compare one summary and diagram with its source. Inspect a generated quiz, resume after refresh, grade an objective and a rubric answer, request an explanation, save and dispute a question, resolve it and generate another round.
+- [ ] Combine two explicitly selected study parts and compare their separate scores with the original answers. Verify that no other source was used. Check each guide citation and verify that a requested reading brief links only to selected articles.
 - [ ] Verify the separate delayed recall workflow after 24 hours. Compare displayed estimates with provider billing. Check mentor streaming, attachment previews and memory revocation.
 - [ ] Check a period report after sleep. Confirm an accepted recommendation creates one optional task and a rejected recommendation changes no plan.
 

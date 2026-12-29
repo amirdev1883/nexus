@@ -48,3 +48,34 @@ PR #9 CI passed. Built client and verified keyboard palette, visible WebGL mento
 - A separate portable export/import passed the rollback preview and fresh owner initialization. Confirmed the new identity, original bytes, counts and saved grade relationships inside the isolated target.
 - No provider charges or private inputs were used. Isolated adapters exercised JSON and streamed responses, validation, cost reservations and an unknown provider. No quality claim is made for live AI. Reboot, physical laptop suspension, external copy recovery, multiple browsers and a professional accessibility audit remain outside this evidence.
 - Fresh Compose candidate bf9dc51 passed 19 Django and nine Chromium tests. A service restart retained the graded question, bookmark, mentor memory and challenge record. The backup age was under one hour and only the web port was published on loopback.
+
+## Follow-up after PR #12
+
+Library outline, original access and version tests passed. The outline for a synthetic two-million-character source and a 30,000-character summary stayed below 2 KB. Chromium opened the original, edited the summary and recovered the previous version. The disabled-provider privacy journey passed as well.
+
+All 22 backend tests passed after combined revision and offline practice. Three focused browser journeys passed for offline authoring, quizzes and privacy. Tested rejection of incomplete part coverage and separate evidence per part.
+
+23 Django tests passed including multi-day credit, combined scores, invalid coach responses, follow-up windows and correction handling. Browser results for earned XP and practice exclusions passed.
+
+Validated provider responses against source numbers, rejected unsupported event dates and duplicate article references, and confirmed persistence after permission errors. The first news journey exposed a refresh race after a rejected request. Display failures after refresh and allow toggling read and saved flags even on incomplete feed metadata. Browser retry passed.
+
+The combined backend suite passed 25 tests, including the subject rename and correction regression. OpenAPI validation and the migration drift check passed.
+
+Three React render tests passed for text equivalents, external image suppression and subject options. A populated Phase 9 test installation upgraded to 1b62de9 through extras 0002 and planning 0003. Checked 1,464 tasks, previous unassigned activities, upload references, grade, bookmark, summary versions and mastery. Browser workflows passed for the subject report and its analytics breakdown.
+
+The fresh f4ae7fd Compose build passed all 25 then-current backend tests
+and 11 Chromium journeys, including automated accessibility checks on 16
+sidebar destinations. Restart retained the grade, bookmark, memory and
+challenge. Verified an encrypted archive and restored to an unused
+installation in 31.9 seconds excluding final startup and inspection.
+The 366-day fixture retained original file bytes, permissions, 1,464 tasks,
+subject attribution, a linked news brief, two versions, saved grade, event,
+memory and corrected activity. Aggregation took 91.9 ms before and 100.8 ms
+after. Separately imported a portable export under a new synthetic owner and
+checked the uploaded bytes and linked task, subject, article and grade data.
+
+Follow-up checks passed 26 Django tests including delayed recall eligibility
+for secondary subjects, practice exclusion and analysis with isolated responses.
+Eleven Chromium journeys passed including opening an assessment from Analytics. A final repeat at a65ca89 also passed all eleven in 45 seconds including malformed fragment recovery, subject attribution and the offline reading workflow. Three React render checks passed. The optional Three.js chunk still triggers the Vite size advisory.
+
+Compose at a65ca89 passed all 26 backend tests, the schema check and migration drift check. All seven gallery routes rendered at 1440 × 960 with no page errors or horizontal overflow. Refreshed dashboard and library screenshots and added the synthetic news brief.

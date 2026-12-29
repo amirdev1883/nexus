@@ -18,6 +18,16 @@ export function Summary({ row }: { row: Row }) {
         {row.origin} · {new Date(row.created).toLocaleString()}
       </small>
       <Rich text={row.text} />
+      {row.references?.length > 0 && (
+        <div className="stack">
+          <h3>Original materials</h3>
+          {row.references.map((s: Row) => (
+            <Expand key={s.id} label={"Material " + s.number + " · " + s.title}>
+              <Original id={s.id} />
+            </Expand>
+          ))}
+        </div>
+      )}
       <Discuss key={row.id} excerpt={row.text} />
       {row.diagram.length > 0 && (
         <div className="row">
@@ -30,6 +40,56 @@ export function Summary({ row }: { row: Row }) {
         </div>
       )}
     </>
+  );
+}
+function ReadVersion({
+  id,
+  edit,
+}: {
+  id: string;
+  edit?: (value: Row) => React.ReactNode;
+}) {
+  const { data, message } = useData<Row>("knowledge/summaries/" + id);
+  if (!data) return <>{message}Loading summary…</>;
+  return (
+    <div className="stack">
+      {message}
+      <Summary row={data} />
+      {edit?.(data)}
+    </div>
+  );
+}
+export function Version({ id }: { id: string }) {
+  return <ReadVersion key={id} id={id} />;
+}
+function Original({ id }: { id: string }) {
+  const { data, message } = useData<Row>("knowledge/sources/" + id);
+  return (
+    <>
+      {message}
+      <article>{data?.text ?? "Loading material…"}</article>
+    </>
+  );
+}
+function Expand({
+  label,
+  children,
+  initial = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  initial?: boolean;
+}) {
+  const [open, set] = useState(initial);
+  return (
+    <details
+      className={initial || label.startsWith("Summary v") ? "panel" : undefined}
+      open={open}
+      onToggle={(e) => set(e.currentTarget.open)}
+    >
+      <summary>{label}</summary>
+      {open && children}
+    </details>
   );
 }
 export function Jobs({ jobs }: { jobs: Row[] }) {
@@ -46,8 +106,9 @@ export function Jobs({ jobs }: { jobs: Row[] }) {
   );
 }
 export function Library() {
-  const { data, submit, refresh, message } =
-    useData<LibraryData>("knowledge/library");
+  const { data, submit, refresh, message } = useData<LibraryData>(
+    "knowledge/library?view=outline",
+  );
   const [pid, select] = useState(""),
     [q, search] = useState(""),
     [archived, toggle] = useState(false);
@@ -62,6 +123,22 @@ export function Library() {
   const part =
     parts.find((x) => x.id === pid) ?? parts.find((p) => !p.archived);
   const versions = summaries.filter((s) => s.part_id === part?.id);
+  function author(version?: Row) {
+    if (!part) return null;
+    return (
+      <Form
+        button={version ? "Edit summary" : "Write summary"}
+        fields={[
+          ["text", "Summary", "textarea!"],
+          ["diagram", "Diagram · one step per line", "textarea"],
+        ]}
+        initial={{ text: version?.text, diagram: version?.diagram.join("\n") }}
+        submit={(v) =>
+          submit({ kind: "edit", part: part.id, base: version?.id, ...v })
+        }
+      />
+    );
+  }
   function edit(kind: string, item?: Row, subject?: string) {
     const fields: Field[] = [title, note, ["position", "Order", "number!"]];
     if (kind === "subject")
@@ -207,48 +284,30 @@ export function Library() {
                       All previous versions are kept.
                     </p>
                   </Form>
-                  <Form
-                    button={versions.length ? "Edit summary" : "Write summary"}
-                    fields={[
-                      ["text", "Summary", "textarea!"],
-                      ["diagram", "Diagram · one step per line", "textarea"],
-                    ]}
-                    initial={{
-                      text: versions[0]?.text,
-                      diagram: versions[0]?.diagram.join("\n"),
-                    }}
-                    submit={(v) =>
-                      submit({
-                        kind: "edit",
-                        part: part.id,
-                        base: versions[0]?.id,
-                        ...v,
-                      })
-                    }
-                  />
+                  {!versions.length && author()}
                 </div>
                 {sources
                   .filter((s) => s.part_id === part.id)
                   .map((s) => (
-                    <details key={s.id}>
-                      <summary>
-                        {s.title} · {s.status}
-                      </summary>
-                      <article>{s.text}</article>
+                    <Expand key={s.id} label={s.title + " · " + s.status}>
+                      <Original id={s.id} />
                       {s.upload_id && (
                         <a href={"/api/v1/uploads/" + s.upload_id}>
                           Download original
                         </a>
                       )}
                       <small>{s.id}</small>
-                    </details>
+                    </Expand>
                   ))}
               </div>
               {versions.map((s, i) => (
-                <details className="panel" key={s.id} open={!i}>
-                  <summary>Summary v{versions.length - i}</summary>
-                  <Summary row={s} />
-                </details>
+                <Expand
+                  key={s.id + String(i === 0)}
+                  label={"Summary v" + (versions.length - i)}
+                  initial={!i}
+                >
+                  <ReadVersion id={s.id} edit={!i ? author : undefined} />
+                </Expand>
               ))}
             </>
           ) : (

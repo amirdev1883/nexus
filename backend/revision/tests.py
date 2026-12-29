@@ -102,6 +102,10 @@ class Learning(TestCase):
             attempt = Attempt.objects.get()
             self.assertEqual(attempt.rounds[0]["minutes"], 2)
             self.assertEqual(attempt.zone, o.zone)
+            original_day = attempt.study_date - timedelta(days=1)
+            attempt.rounds[0]["date"] = original_day.isoformat()
+            attempt.study_date = original_day
+            attempt.save()
             question["prompt"] = "Which number is each root of?"
             write(o, dict(kind="more", id=attempt.pk, version=attempt.version, **base))
             run_one()
@@ -123,6 +127,15 @@ class Learning(TestCase):
             )
             self.assertEqual(len(Attempt.objects.get().rounds), 2)
             self.assertEqual(snapshot()["attempts"][0]["score"], 66)
+            from coaching.service import metrics
+
+            report = metrics(o, original_day, original_day)
+            self.assertEqual(report["Quiz %"], 33)
+            self.assertEqual(report["Incorrect or partial answers"], 1)
+            days = {d["date"]: d for d in aggregate(o)["days"]}
+            self.assertEqual(days[original_day]["xp"], 10)
+            self.assertEqual(days[original_day + timedelta(days=1)]["xp"], 15)
+            self.assertEqual(aggregate(o)["xp"], 25)
             Attempt.objects.update(finished=now() - timedelta(days=2))
             question["prompt"] = "Match roots to squares"
             write(o, dict(kind="recall", **base))
@@ -180,3 +193,198 @@ class Learning(TestCase):
             write(o, dict(kind="practice", questions=[str(q.pk)]))
             self.assertEqual(snapshot()["attempts"][0]["mode"], "practice")
             self.assertEqual(snapshot()["parts"][0]["count"], 1)
+
+    @patch.dict(os.environ, fixture)
+    def test_comprehensive_session_has_separate_evidence(self):
+        from rest_framework.exceptions import ValidationError
+
+        from .models import Attempt
+
+        o = Owner.objects.create(username="student")
+
+        def topic(title):
+            return Summary.objects.create(
+                part=Part.objects.create(
+                    subject=Subject.objects.create(title=title), title="Lesson"
+                ),
+                text=title,
+                origin="Owner",
+            )
+
+        first, second, excluded = map(topic, ["Arithmetic", "English", "Private notes"])
+        data = dict(
+            kind="combined",
+            summary=str(first.id),
+            additional=[str(second.id)],
+            count=2,
+            type="single",
+            difficulty="Medium",
+        )
+        with self.assertRaises(ValidationError):
+            write(o, {**data, "additional": [str(first.id)]})
+        questions = [
+            dict(
+                version=str(s.id),
+                kind="single",
+                options=["a", "b"],
+                solution=["a"],
+                prompt=s.text,
+                explanation="Example",
+            )
+            for s in (first, second)
+        ]
+        with patch(
+            "knowledge.ai.adapter", return_value=({"questions": questions}, usage)
+        ) as provider:
+            write(o, data)
+            run_one()
+            self.assertNotIn(excluded.text, str(provider.call_args))
+            self.assertEqual(Item.objects.count(), 2)
+            for item in Item.objects.select_related("question"):
+                write(
+                    o,
+                    dict(
+                        kind="answer",
+                        id=item.id,
+                        version=item.version,
+                        response=["a" if item.question.summary_id == first.pk else "b"],
+                    ),
+                )
+            study = snapshot()
+            from core.insights import aggregate
+
+            self.assertEqual(aggregate(o)["xp"], 25)
+            self.assertEqual(study["attempts"][0]["score"], 50)
+            mastery = {p["subject"]: p["mastery"] for p in study["parts"]}
+            self.assertEqual(
+                mastery, {"Arithmetic": 100, "English": 0, "Private notes": None}
+            )
+            attempt = Attempt.objects.get()
+            provider.return_value = (
+                {
+                    "questions": [
+                        dict(q, prompt=q["prompt"] + " again", version=str(first.id))
+                        for q in questions
+                    ]
+                },
+                usage,
+            )
+            write(
+                o,
+                {
+                    **data,
+                    "kind": "more",
+                    "id": str(attempt.pk),
+                    "version": attempt.version,
+                },
+            )
+            run_one()
+            self.assertEqual(Job.objects.last().state, "failed")
+            self.assertEqual(Item.objects.count(), 2)
+            self.assertEqual(snapshot()["attempts"][0]["score"], 50)
+
+            from datetime import timedelta
+
+            from django.utils.timezone import now
+
+            recall = dict(
+                kind="recall",
+                summary=str(second.pk),
+                count=1,
+                difficulty="Easy",
+                type="single",
+            )
+            with self.assertRaises(ValidationError):
+                write(o, recall)
+            Attempt.objects.update(finished=now() - timedelta(days=2))
+            write(o, recall)
+            self.assertEqual(Job.objects.last().state, "queued")
+
+    def test_local_question_is_practice_only(self):
+        o = Owner.objects.create(username="reader")
+        s = Summary.objects.create(
+            part=Part.objects.create(
+                subject=Subject.objects.create(title="Math"), title="Numbers"
+            ),
+            text="Sets",
+            origin="Owner",
+        )
+        write(
+            o,
+            dict(
+                kind="author",
+                summary=str(s.pk),
+                prompt="What is one plus one?",
+                answer="two",
+                explanation="Count twice.",
+            ),
+        )
+        item = Item.objects.get()
+        write(
+            o, dict(kind="answer", id=item.id, version=item.version, response=[" TWO "])
+        )
+        self.assertEqual(snapshot()["attempts"][0]["score"], 100)
+        self.assertIsNone(snapshot()["parts"][0]["mastery"])
+        self.assertFalse(Job.objects.exists())
+        from datetime import timedelta
+
+        from django.utils.timezone import now
+        from rest_framework.exceptions import ValidationError
+
+        from .models import Attempt
+
+        Attempt.objects.update(finished=now() - timedelta(days=2))
+        with patch.dict(os.environ, fixture), self.assertRaises(ValidationError):
+            write(
+                o,
+                dict(
+                    kind="recall",
+                    summary=str(s.pk),
+                    difficulty="Easy",
+                    count=1,
+                    type="single",
+                ),
+            )
+
+    @patch.dict(os.environ, {**fixture, "NEXUS_AI_SCOPES": "analysis"})
+    def test_analysis_uses_graded_evidence_once(self):
+        from django.utils.timezone import now
+        from rest_framework.exceptions import ValidationError
+
+        from .models import Attempt, Question
+
+        owner = Owner.objects.create(username="tester")
+        part = Part.objects.create(
+            subject=Subject.objects.create(title="Physics"), title="Light"
+        )
+        summary = Summary.objects.create(
+            part=part, text="Private study notes", origin="Owner"
+        )
+        attempt = Attempt.objects.create(summary=summary, finished=now())
+        question = Question.objects.create(
+            summary=summary,
+            kind="open",
+            difficulty="Medium",
+            prompt="Describe refraction",
+            solution=["Speed changes"],
+        )
+        item = Item.objects.create(
+            question=question, attempt=attempt, response=["Partial"], answered=now()
+        )
+        request = dict(kind="analysis", attempt=attempt.id)
+        with self.assertRaises(ValidationError):
+            write(owner, request)
+        Grade.objects.create(item=item, points=50, reason="Review", origin="Owner")
+        with patch(
+            "knowledge.ai.adapter", return_value=({"text": "Review refraction"}, usage)
+        ) as mock:
+            write(owner, request)
+            write(owner, request)
+            run_one()
+            attempt.refresh_from_db()
+            self.assertEqual(attempt.feedback, "Review refraction")
+            self.assertIn("Describe refraction", str(mock.call_args))
+            self.assertNotIn("Private study notes", str(mock.call_args))
+            with self.assertRaises(ValidationError):
+                write(owner, request)
+            self.assertEqual(Job.objects.count(), 1)

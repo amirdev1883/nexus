@@ -140,6 +140,23 @@ export function Insights({ page }: { page: string }) {
         minutes: work.reduce((m: number, w: Row) => m + w.minutes, 0),
       };
     });
+  const studyTime = new Map<
+    string,
+    { title: string; minutes: number; sessions: Row[] }
+  >();
+  for (const day of days)
+    for (const activity of day.work as Row[]) {
+      if (!activity.minutes) continue;
+      const key = activity.subject_id ?? "";
+      const group = studyTime.get(key) ?? {
+        title: activity.subject_title || "Unassigned",
+        minutes: 0,
+        sessions: [] as Row[],
+      };
+      group.minutes += activity.minutes;
+      group.sessions.push({ ...activity, date: day.date });
+      studyTime.set(key, group);
+    }
   const topics = data.parts.filter((p) => !subject || p.subject === subject);
   const sorted = topics
     .filter((p) => p.count)
@@ -305,6 +322,31 @@ export function Insights({ page }: { page: string }) {
               <p>No recorded days in this range.</p>
             )}
           </div>
+          <section className="panel stack">
+            <h2>Study time by subject</h2>
+            <p>
+              Logged minutes for the selected dates and goal. Expand a subject
+              for its original activity records.
+            </p>
+            {studyTime.size === 0 && (
+              <p>Choose a study subject when reporting a session.</p>
+            )}
+            {Array.from(studyTime)
+              .sort((a, b) => b[1].minutes - a[1].minutes)
+              .map(([id, group]) => (
+                <details key={id}>
+                  <summary>
+                    {group.title} · {group.minutes} min
+                  </summary>
+                  {group.sessions.map((r) => (
+                    <div className="line" key={r.id}>
+                      {r.date} · {r.title} · {r.minutes} min{" "}
+                      {r.subject_title && " · " + r.subject_title} {r.note}
+                    </div>
+                  ))}
+                </details>
+              ))}
+          </section>
           <section className="panel stack">
             <h2>Knowledge by part</h2>
             <label>
@@ -533,6 +575,7 @@ function LearningCharts({ topics, dates }: { topics: Row[]; dates: string[] }) {
                 <option value="">All assessments</option>
                 <option value="recall">Delayed recall</option>
                 <option value="review">Review</option>
+                <option value="combined">Combined</option>
               </select>
             </label>
           </div>
@@ -570,14 +613,16 @@ function LearningCharts({ topics, dates }: { topics: Row[]; dates: string[] }) {
           )}
           <details>
             <summary>
-              {history.length} graded assessments ·{" "}
+              {history.length} graded{" "}
+              {history.length === 1 ? "assessment" : "assessments"} ·{" "}
               {history.reduce((n, h) => n + h.misses, 0)} incorrect or partial
               answers
             </summary>
             {history.map((h) => (
               <p key={h.id}>
                 {h.date} · {h.difficulty} · {h.mode} · Score {h.score}% ·
-                Rolling mastery {h.mastery}% · {h.seconds} s elapsed
+                Rolling mastery {h.mastery}% · {h.seconds} s elapsed{" "}
+                <a href={"#Quizzes?attempt=" + h.id}>Open assessment →</a>
               </p>
             ))}
           </details>

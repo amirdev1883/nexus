@@ -25,6 +25,14 @@ fixture = {
 usage = {"prompt_tokens": 100, "completion_tokens": 200}
 
 
+def sample_guide(text):
+    guide = {
+        k: dict(text=text, sources=[1])
+        for k in "objectives definitions concepts examples pitfalls takeaways review".split()
+    }
+    return {**guide, "supplement": "Optional example", "diagram": ["Whole", "Halves"]}
+
+
 class Library(TestCase):
     def test_privacy_and_versions(self):
         o = Owner.objects.create(username="sample")
@@ -35,23 +43,32 @@ class Library(TestCase):
         args = dict(part=str(p.id), kind="summary")
         with patch.dict(os.environ, {}, clear=True), self.assertRaises(ValidationError):
             write(o, args)
+        guide = sample_guide("Half")
         with (
             patch.dict(os.environ, fixture),
             patch(
                 "knowledge.ai.adapter",
-                return_value=({"text": "Test", "diagram": []}, usage),
+                return_value=(guide, usage),
             ) as adapter,
         ):
             write(o, args)
             run_one()
             s = Summary.objects.get()
+            self.assertIn("Quick revision sheet", s.text)
+            self.assertIn("Supplementary AI explanation", s.text)
+            self.assertEqual(s.text.count("Material · 1"), 7)
+            self.assertEqual(s.diagram, ["Whole", "Halves"])
             write(o, dict(kind="edit", part=p.id, text="Changed", base=s.id))
             self.assertEqual(Summary.objects.count(), 2)
             self.assertEqual(Job.objects.get().tokens, 300)
-            adapter.return_value = ({}, usage)
+            adapter.return_value = (
+                {**guide, "review": dict(text="Absent", sources=[2])},
+                usage,
+            )
             write(o, args)
             run_one()
             self.assertEqual(Job.objects.last().state, "failed")
+            self.assertEqual(Summary.objects.count(), 2)
             with patch.dict(
                 os.environ, NEXUS_AI_DAY_CENTS="1", NEXUS_AI_INPUT_PER_M="100000"
             ):
@@ -129,7 +146,7 @@ class Library(TestCase):
         src = Source.objects.create(part=p, title="Text", text="Notes")
         provider = Mock()
         provider.complete.return_value = (
-            {"text": "Isolated adapter", "diagram": ["Definition", "Example"]},
+            sample_guide("Isolated adapter"),
             usage,
         )
         with (
@@ -138,7 +155,7 @@ class Library(TestCase):
         ):
             queue("summary", part=str(p.pk), sources=[str(src.pk)])
             run_one()
-            self.assertEqual(Summary.objects.get().text, "Isolated adapter")
+            self.assertIn("Isolated adapter", Summary.objects.get().text)
         with (
             patch.dict(os.environ, NEXUS_AI_PROVIDER="unknown"),
             patch("knowledge.ai.adapter") as fallback,
@@ -147,3 +164,30 @@ class Library(TestCase):
             run_one()
             fallback.assert_not_called()
             self.assertEqual(Job.objects.last().state, "failed")
+
+    def test_library_outline_and_private_detail(self):
+        o = Owner.objects.create(username="test")
+        part = Part.objects.create(
+            subject=Subject.objects.create(title="Math"), title="Pairs"
+        )
+        src = Source.objects.create(
+            part=part, text="A" * 2000000, title="Long material"
+        )
+        version = Summary.objects.create(part=part, text="B" * 30000, origin="Owner")
+        url = f"/api/v1/knowledge/sources/{src.pk}"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(o)
+        catalog = self.client.get("/api/v1/knowledge/library?view=outline")
+        self.assertLess(len(catalog.content), 2000)
+        self.assertNotIn("text", catalog.json()["sources"][0])
+        self.assertEqual(self.client.get(url).json()["text"], src.text)
+        self.assertEqual(
+            self.client.get(f"/api/v1/knowledge/summaries/{version.pk}").json()["text"],
+            version.text,
+        )
+        self.assertNotIn(
+            "text",
+            self.client.get("/api/v1/revision/history?view=outline").json()[
+                "summaries"
+            ][0],
+        )

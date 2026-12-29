@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from coaching.models import Recommendation
 from planning.service import personal_date
 from planning.service import snapshot as planning
+from revision.evidence import daily_evidence
 from revision.service import snapshot as learning
 
 from .http import private
@@ -20,7 +21,7 @@ def aggregate(owner):
     from extras.service import reminders
 
     plan = planning(owner)
-    study = learning()
+    study = learning(outline=True)
     daily = {
         d["date"]: {**d, "work": [], "scores": [], "awards": []} for d in plan["days"]
     }
@@ -30,26 +31,41 @@ def aggregate(owner):
             day = by_id[a["day_id"]]
             day["work"].append(a)
     earned = set()
-    for a in reversed(study["attempts"]):
-        if not a["last_finished"] or a["score"] is None:
-            continue
-        date = a["study_date"] or personal_date(owner, a["last_finished"])
+    for result in daily_evidence(owner, study):
+        date = result["date"]
         d = daily.setdefault(
             date,
             dict(date=date, rest=False, progress=None, work=[], scores=[], awards=[]),
         )
-        d["scores"].append(a["score"])
-        key = (date, a["part_id"])
-        if key not in earned and a["mode"] != "practice":
+        d["scores"].append(result["score"])
+        for part_id, marks in result["marks"].items():
+            key = (date, part_id)
+            if key in earned:
+                continue
             earned.add(key)
-            points = 10 + int(a["score"] >= 80) * 5 + int(a["mode"] == "recall") * 5
-            d["awards"].append(dict(source=a["id"], points=points, reason=a["mode"]))
+            points = (
+                10
+                + int(round(mean(marks)) >= 80) * 5
+                + int(result["mode"] == "recall") * 5
+            )
+            d["awards"].append(
+                dict(
+                    source=result["id"],
+                    part=part_id,
+                    points=points,
+                    reason=result["mode"],
+                )
+            )
     for d in daily.values():
         for a in [a for a in d["work"] if a["step_id"]][:5]:
             d["awards"].append(dict(source=a["id"], points=5, reason=a["title"]))
         if d["progress"] == 100 and not d["rest"]:
             d["awards"].append(dict(source=d["id"], points=10, reason="Daily plan"))
-        d["xp"] = min(75, sum(e["points"] for e in d["awards"]))
+        available = 75
+        for award in d["awards"]:
+            award["points"] = min(available, award["points"])
+            available -= award["points"]
+        d["xp"] = 75 - available
         d["minutes"] = sum(a["minutes"] for a in d["work"])
         d["quiz"] = round(mean(d["scores"])) if d["scores"] else None
     streak = 0
@@ -118,7 +134,7 @@ def aggregate(owner):
         ]
     ]
     return dict(
-        algorithm="insights-v1",
+        algorithm="insights-v2",
         headlines=[
             row
             for category in ("Cybersecurity", "Technology")

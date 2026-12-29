@@ -3,7 +3,7 @@ import { useContext, useState, useEffect } from "react";
 import { type Row, useData, Form, refOf, type Field, note } from "./ui";
 import { Discuss } from "./Discuss";
 import { Rich } from "./Markdown";
-import { Jobs, Summary } from "./Library";
+import { Jobs, Version } from "./Library";
 type Data = { parts: Row[]; summaries: Row[]; jobs: Row[]; attempts: Row[] };
 const fields: Field[] = [
   ["count", "Questions (1–20)", "number!"],
@@ -29,6 +29,19 @@ const fields: Field[] = [
 function score(v: number | null) {
   return v == null ? "Insufficient evidence" : v + "%";
 }
+function Earned({ id }: { id: string }) {
+  const { data, message } = useData<{ days: Row[] }>("insights");
+  if (!data) return <>{message || "Checking rewards…"}</>;
+  const points = data.days
+    .flatMap((d) => d.awards as Row[])
+    .filter((a) => a.source === id)
+    .reduce((n, a) => n + a.points, 0);
+  return (
+    <a href="#Achievements">
+      {points} XP earned · View daily limits and rewards →
+    </a>
+  );
+}
 function Timer({ start, minutes }: { start: string; minutes: number }) {
   const [now, tick] = useState(Date.now);
   useEffect(() => {
@@ -49,10 +62,16 @@ function Timer({ start, minutes }: { start: string; minutes: number }) {
 }
 export function Revision({ page }: { page: string }) {
   const prefs = useContext(Experience);
-  const { data, message, submit, refresh } = useData<Data>("revision/history");
+  const { data, message, submit, refresh } = useData<Data>(
+    "revision/history?view=outline",
+  );
   const [review, read] = useState(""),
-    [focus, open] = useState(""),
+    [focus, open] = useState(
+      () =>
+        new URLSearchParams(location.hash.split("?")[1]).get("attempt") ?? "",
+    ),
     [inspect, show] = useState(""),
+    [included, include] = useState<string[]>([]),
     [filter, search] = useState(""),
     [selected, choose] = useState<string[]>([]);
   useEffect(() => {
@@ -78,16 +97,18 @@ export function Revision({ page }: { page: string }) {
         difficulty: String(prefs.quizDifficulty ?? "Adaptive"),
         type: "mixed",
         count: Number(prefs.quizCount ?? 5),
+        minutes: Math.min(180, Number(prefs.studyMinutes ?? 0)),
       }}
       submit={async (v) => {
         const ok = await submit({
           kind: k,
           summary: s.id,
+          ...(k === "combined" ? { additional: included.slice(1) } : {}),
           ...v,
           ...(a ? refOf(a) : {}),
         });
         if (ok) {
-          open("");
+          open(a?.id ?? "");
           show("");
           location.hash = "Quizzes";
         }
@@ -304,6 +325,45 @@ export function Revision({ page }: { page: string }) {
             Choose a part to review. For a delayed recall check, start before
             reopening the summary.
           </p>
+          {parts.length > 1 && (
+            <details className="panel">
+              <summary>Combined revision</summary>
+              <p>
+                Choose two to five parts you have reviewed. This request
+                includes only the selected summary versions and their sources.
+                Scores contribute to each part separately.
+              </p>
+              {parts.map((p) => {
+                const s = summaries.find((s) => s.part_id === p.id);
+                return (
+                  s && (
+                    <label key={s.id} className="line">
+                      <input
+                        style={{ width: "auto" }}
+                        type="checkbox"
+                        checked={included.includes(s.id)}
+                        onChange={(e) =>
+                          include(
+                            e.target.checked
+                              ? [...included, s.id]
+                              : included.filter((id) => id !== s.id),
+                          )
+                        }
+                      />
+                      {p.subject} · {p.title}
+                    </label>
+                  )
+                );
+              })}
+              {included.length >= 2 &&
+                included.length <= 5 &&
+                generation(
+                  { id: included[0] } as Row,
+                  "combined",
+                  "Generate combined quiz",
+                )}
+            </details>
+          )}
           {parts.map((p) => {
             const s = summaries.find((x) => x.part_id === p.id);
             return (
@@ -312,7 +372,9 @@ export function Revision({ page }: { page: string }) {
                   <h2>
                     {p.subject} · {p.title}
                   </h2>
-                  <span className="chip">{p.count} sessions</span>
+                  <span className="chip">
+                    {p.count} {p.count === 1 ? "session" : "sessions"}
+                  </span>
                   {p.due && (
                     <span>Next · {new Date(p.due).toLocaleDateString()}</span>
                   )}
@@ -325,13 +387,52 @@ export function Revision({ page }: { page: string }) {
                   <a href="#Subjects">Write or generate a summary first</a>
                 ) : review === p.id ? (
                   <>
-                    <Summary row={s} />
+                    <Version id={s.id} />
                     {generation(s, "quiz", "Finish review and generate quiz")}
+                    <Form
+                      button="Write a practice question"
+                      fields={[
+                        ["prompt", "Question", "textarea!"],
+                        [
+                          "alternatives",
+                          "Options · one per line, leave empty for text",
+                          "textarea",
+                        ],
+                        ["answer", "Accepted answer", "text!"],
+                        ["explanation", "Explanation", "textarea!"],
+                      ]}
+                      submit={async (values) => {
+                        const ok = await submit({
+                          kind: "author",
+                          summary: s.id,
+                          ...values,
+                        });
+                        if (ok) {
+                          open("");
+                          show("");
+                          location.hash = "Quizzes";
+                        }
+                        return ok;
+                      }}
+                    >
+                      <p>
+                        Author a local exercise without a provider. Practice is
+                        excluded from mastery and assessment XP.
+                      </p>
+                    </Form>
                   </>
                 ) : (
                   <div className="row">
                     <button onClick={() => read(p.id)}>Review summary</button>
-                    {p.count > 0 && generation(s, "recall", "Recall check")}
+                    {p.recall_after &&
+                      (Date.parse(p.recall_after) <= Date.now() ? (
+                        generation(s, "recall", "Recall check")
+                      ) : (
+                        <small>
+                          Recall available{" "}
+                          {new Date(p.recall_after).toLocaleString()}
+                        </small>
+                      ))}
                   </div>
                 )}
               </section>
@@ -429,9 +530,34 @@ export function Revision({ page }: { page: string }) {
                       : " · first evidence"}
                   </p>
                 )}
-                <a href="#Achievements">
-                  See XP and daily cap in reward history →
-                </a>
+                {prefs.rewards !== false &&
+                  (attempt.mode === "practice" ? (
+                    <p>Practice · No XP or mastery change</p>
+                  ) : (
+                    <Earned
+                      id={attempt.id}
+                      key={
+                        attempt.id + questions.map((i) => i.points).join(",")
+                      }
+                    />
+                  ))}
+                {questions.some((i) => i.points != null && i.points < 100) && (
+                  <div className="stack">
+                    <h3>Recommended revision</h3>
+                    <p>
+                      Review these missed or partially correct answers before
+                      your next session.
+                    </p>
+                    {questions
+                      .filter((i) => i.points != null && i.points < 100)
+                      .map((i) => (
+                        <button key={i.id} onClick={() => show(i.id)}>
+                          {topic(i.question.summary_id)} · {i.question.prompt} ·{" "}
+                          {i.points}%
+                        </button>
+                      ))}
+                  </div>
+                )}
                 {attempt.rounds.map((r: Row) => {
                   const scores = questions.filter(
                     (i) => i.batch === r.number && i.points !== null,
@@ -505,7 +631,9 @@ export function Revision({ page }: { page: string }) {
                   </button>
                 )}
                 {attempt.feedback ? (
-                  <article>{attempt.feedback}</article>
+                  <article>
+                    <Rich text={attempt.feedback} />
+                  </article>
                 ) : (
                   <button
                     onClick={() =>

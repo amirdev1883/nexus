@@ -28,5 +28,24 @@ test("versioned material", async ({ page }) => {
   await expect(
     page.getByRole("article").filter({ hasText: "Two equal parts" }),
   ).toBeVisible();
+  await page.getByText("Material 1 · Example").click();
+  await expect(
+    page.getByText("Half equals one of two equal portions."),
+  ).toBeVisible();
+  await page.getByText("Material 1 · Example").click();
+  await page.getByText("Example · ready").click();
+  await expect(
+    page.getByText("Half equals one of two equal portions."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Edit summary" }).click();
+  await form.getByLabel("Summary").fill("A second version");
+  await form.getByText("Save", { exact: true }).click();
+  await expect(
+    page.getByRole("article").filter({ hasText: "A second version" }),
+  ).toBeVisible();
+  await page.getByText("Summary v1").click();
+  await expect(
+    page.getByRole("article").filter({ hasText: "Two equal parts" }),
+  ).toBeVisible();
   await page.screenshot({ path: "/tmp/nexus-qa/library.png" });
 });

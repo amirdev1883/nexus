@@ -12,7 +12,16 @@ test("persist answer, re-open and save", async ({ page }) => {
   await expect(page.getByText("Remove bookmark")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Results · 100%")).toBeVisible();
+  await expect(page.getByText(/15 XP earned/)).toBeVisible();
   await page.screenshot({ path: "/tmp/nexus-qa/quiz.png" });
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Analytics" })
+    .click();
+  await page.getByText(/1 graded assessment/).click();
+  await page.getByRole("link", { name: "Open assessment →" }).click();
+  await expect(page.getByText("Half of ten.")).toBeVisible();
+  await expect(page.getByText("Results · 100%")).toBeVisible();
   await page
     .getByRole("link", { name: "Saved Questions", exact: true })
     .click();

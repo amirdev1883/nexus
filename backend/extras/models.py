@@ -50,3 +50,10 @@ class Article(Record):
     insight = m.TextField(blank=True)
     saved = m.BooleanField(default=False)
     read = m.BooleanField(default=False)
+
+
+class NewsBrief(Record):
+    """An immutable grouping of selected public feed records."""
+
+    stories = m.JSONField()
+    model = m.CharField(max_length=150)

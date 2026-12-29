@@ -72,24 +72,61 @@ source. A queued generation returns its durable job identifier.
 ## Revision
 
 GET revision/history returns per-part scores, due times and attempts. POST
-revision/change with kind quiz, recall, answer, bookmark, more, practice,
+revision/change with kind quiz, combined, author, recall, answer, bookmark, more, practice,
 grade, dispute, resolve, explain or analysis. Objective grades use exact
 sets, with normalized accepted text for blanks. Mastery is the mean of up
 to five recent graded non-practice attempts. Retention uses recall sessions
-after a 24 hour interval. Both exclude unresolved questions. These are
+after a 24 hour interval. The recall_after timestamp follows the latest graded, non-practice assessment of the part, including combined sessions. Both exclude unresolved questions. These are
 preliminary estimates. Grades are retained as revisions.
+
+Use combined with a summary and an additional list of one to four explicit
+summary IDs from distinct parts. Extra rounds reuse that selection. Every
+part must occur in the returned batch. Only its own grades contribute to
+each part's mastery. Use author with summary, prompt, answer, explanation
+and optional newline-separated alternatives including the correct answer
+for a private offline practice item. Practice cannot earn mastery or XP.
 
 GET coaching/workspace returns the private chat, memory, period results,
 proposals and usage. POST coaching/change accepts ask, memory, forget,
 coach and decision. Accepting creates one optional task for today.
 
 GET insights returns daily evidence, study trends, awards and totals.
-XP v1 counts daily completion (10), up to five completed roadmap tasks
+XP v2 counts daily completion (10), up to five completed roadmap tasks
 (5 each), and one non-practice assessment per part per day (10 plus
 5 for 80% and 5 for recall). Cap at 75. Rest days preserve streaks.
-Corrections recalculate awards from source records.
+Corrections recalculate awards from source records. Use the first graded
+attempt per part by completion time on each recorded personal day. Same-day
+extensions contribute to its score. Later-day rounds keep their own day.
+In combined assessments the score threshold applies per part. Award points
+reflect the daily cap in allocation order. Practice contributes no score or XP
+to insights. Mastery remains cumulative across rounds of one attempt.
+
+Preferences accept studyMinutes from 0 to 1,440. Zero means unspecified.
+New reports separate interval totals from goal, study-time and review
+context at report creation. A completed proposal can include change with
+before and after totals from seven daily reports on each side of completion.
+Exclude the day of completion. Only assessed days enter the quiz mean.
+Missing windows yield null. No causal effect is implied.
 
 GET extras/workspace returns local commitments, alerts, CTF log, source
 catalog and articles. POST extras/change with event, challenge, feed,
 article or news. Feed subscriptions are disabled initially. Public source
 requests are restricted to the catalog and production installations.
+
+## Reading large materials
+
+Use `GET knowledge/library?view=outline` for source and summary metadata and `GET revision/history?view=outline` to omit the summary bodies. Retrieve one original extract or one version with `GET knowledge/sources/{uuid}` or `GET knowledge/summaries/{uuid}`. These endpoints are private. The original unparameterized endpoints remain available. Opening an older version never requests new generation.
+
+Each summary detail also has a references list of source numbers, IDs and
+titles for on-demand reading. Older versions retain their original text.
+
+POST extras/change with kind brief and articles containing 1–20 distinct
+article IDs requests optional prioritization under the news permission.
+GET extras/workspace returns the latest ten briefs and news job statuses.
+The story limit is half the daily reading target in minutes rounded down,
+capped at ten. This is a reading estimate.
+
+The planning snapshot includes active subject IDs and titles. A report can
+include subject. The server retains the subject ID and the title at logging.
+The analytics breakdown groups uncorrected minutes by identifier within
+the selected dates and goal. Entries with no subject have a separate total.

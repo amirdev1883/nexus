@@ -87,18 +87,27 @@ before resubmitting. Workers do not automatically retry uncertain calls.
 
 The quiz scope transmits selected source texts, review and recent prompts.
 The explanation scope includes question, solution and review. The grade
-scope includes the response and rubric. Analysis uses completed answers.
+scope includes the response and rubric. Analysis uses completed graded answers and skips disputed questions. An interpretation request requires evidence and is deduplicated per attempt version.
 The exact scope names are quiz, explanation, grade and analysis.
 
 The mentor scope sends the latest 12 messages in the selected conversation.
 Memory and daily plan context require separate owner settings. The adapter
 requests streamed chat with usage reporting and the browser polls partial
-text during execution. The coach scope transmits only the report totals.
+text during execution. The coach scope transmits only report metrics, including aggregate goal progress, available minutes and counts of upcoming targets, reviews due and accepted or completed suggestions.
 Scheduled interpretation is off by default. One worker reconciles missed
 daily, weekly and monthly periods. Catch-up AI is limited to the most recent
 eligible date. Reports remain available locally without interpretation.
 
 The news scope sends a public headline and excerpt for on-demand explanation.
+Requesting a brief sends up to twenty matching headlines, excerpts and publication dates. Filtering stays local. Selected articles may imply interests.
+Each story must cite a selected article, with no repeats across groups. Source links come from stored records. An optional event date must appear in the cited text. Importance and grouping are provider judgments.
+
+New study guides require objectives, definitions, concepts, worked examples,
+pitfalls, takeaways and a review sheet. Each section must cite a numbered
+source. Additional AI context has its own section. Longer inputs require a
+billable note extraction per chunk before synthesis. The server checks
+reference membership and response structure. Check truth and completeness
+against the linked originals before relying on the result.
 
 ## Local setup and verification
 
@@ -106,7 +115,7 @@ The private configuration file defaults to `$HOME/.local/share/nexus/app.env`. K
 
 1. Choose a trusted HTTPS chat-completions service with JSON object responses, usage reporting, a 4,096-token output limit and streaming with final usage for mentor conversations. Use the full endpoint URL including its path. Confirm how it retains shared inputs.
 2. Set the endpoint, model, key, allowances and conservative per-million prices from the preceding section. Do not put credentials in the repository, client or shell history. An unknown adapter or missing allowance fails closed.
-3. Grant only the required comma-separated names without spaces. The complete scope list is `summary,quiz,explanation,grade,analysis,mentor,coach,news`. Choose a subset. A selected part can send all of its readable text for a summary. Quiz generation uses only the source versions associated with the review.
+3. Grant only the required comma-separated names without spaces. The complete scope list is `summary,quiz,explanation,grade,analysis,mentor,coach,news`. Choose a subset. A selected part can send all of its readable text for a summary. Quiz generation uses only the selected versions and recent prompts for those parts. Combined reviews require an explicit list of parts. Owner-written practice makes no generation request.
 4. Settings controls automatic report interpretation and whether to include plan data, memory, recent assessment evidence or goals and challenge totals in chat. Editable excerpts and text attachments become part of the sent message. Previously sent text can remain in thread history.
 5. Only after authorization set both flags to true. Use `./nexus start` to apply configuration. Try one synthetic item and compare the AI activity panel, job outcome, token count and provider invoice before enabling more scopes. To suspend calls, stop services, set both flags false and start again. Revocation cannot recall an already sent request.
 

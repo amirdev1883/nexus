@@ -395,26 +395,26 @@ Checked lines identify implemented behavior or a documented design decision revi
 ## 15. AI-Generated Comprehensive Summaries
 - [x] After submitting learning materials, allow me to generate a comprehensive educational summary.
 - [ ] The AI should produce well-structured learning material designed for conceptual understanding and future revision.
-- [ ] Learning objectives
-- [ ] Important definitions
-- [ ] Detailed explanations
-- [ ] Technical terminology
-- [ ] Practical examples
+- [x] Learning objectives
+- [x] Important definitions
+- [x] Detailed explanations
+- [x] Technical terminology
+- [x] Practical examples
 - [ ] Real-world applications
 - [ ] Comparison tables
 - [ ] Relevant illustrations
 - [ ] Technical diagrams
 - [ ] Flowcharts
 - [ ] Annotated examples
-- [ ] Common mistakes
-- [ ] Misconceptions
+- [x] Common mistakes
+- [x] Misconceptions
 - [ ] Important details
-- [ ] Key takeaways
-- [ ] Quick revision cheat sheets
+- [x] Key takeaways
+- [x] Quick revision cheat sheets
 - [ ] Generate or retrieve relevant educational visuals only when they improve understanding.
 - [ ] Prefer accurate, editable technical diagrams for subjects where precision matters.
-- [ ] Clearly distinguish information derived from my materials from supplementary AI-generated explanations.
-- [ ] Reference the relevant original materials wherever practical.
+- [x] Clearly distinguish information derived from my materials from supplementary AI-generated explanations.
+- [x] Reference the relevant original materials wherever practical.
 - [x] Edit summaries
 - [x] Regenerate summaries
 - [x] Expand specific sections
@@ -436,7 +436,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Answer the questions.
 - [x] Receive immediate feedback.
 - [x] Review mistakes.
-- [ ] Receive AI performance analysis.
+- [x] Receive AI performance analysis.
 - [x] Update mastery and revision scheduling.
 - [x] Previous mistakes
 - [x] Time since last revision
@@ -444,11 +444,11 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Knowledge retention
 - [x] Historical quiz performance
 - [x] Spaced repetition
-- [ ] Available learning time
+- [x] Available learning time
 - [x] Allow me to manually override recommendations.
 - [x] By default, quiz questions must come specifically from the part I have just reviewed.
 - [x] For delayed recall evidence, offer a separate optional recall check before displaying the summary. Record this separately from post-review performance.
-- [ ] Only combine multiple subjects when I explicitly request a comprehensive multi-subject revision session.
+- [x] Only combine multiple subjects when I explicitly request a comprehensive multi-subject revision session.
 
 ## 17. Dynamic AI Quiz Generation
 - [x] Generate fresh quizzes dynamically whenever I start a new quiz attempt.
@@ -544,7 +544,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Saved questions must remain available even when learning materials, generated summaries or AI providers change.
 
 ## 21. End-of-Quiz Experience
-- [ ] After completing a quiz, display a comprehensive results page.
+- [x] After completing a quiz, display a comprehensive results page.
 - [x] Score out of 100
 - [x] Correct answers
 - [x] Incorrect answers
@@ -553,11 +553,11 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Difficulty
 - [x] Previous comparable score
 - [x] Improvement or decline
-- [ ] XP earned
+- [x] XP earned
 - [x] Mastery changes
-- [ ] Identified weaknesses
-- [ ] Recommended revision topics
-- [ ] AI-generated performance feedback
+- [x] Identified weaknesses
+- [x] Recommended revision topics
+- [x] AI-generated performance feedback
 - [x] Generate More Questions
 - [x] Retry Incorrect Questions
 - [x] Review All Answers
@@ -672,7 +672,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [ ] Recurring mistakes
 - [ ] Work schedules
 - [ ] University responsibilities
-- [ ] Available learning time
+- [x] Available learning time
 - [x] Previous conversations
 - [x] Previous recommendations
 - [x] Maintain persistent, editable AI memory.
@@ -700,15 +700,15 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Completed and missed activities
 - [x] Study time
 - [x] Quiz performance
-- [ ] Knowledge mastery
+- [x] Knowledge mastery
 - [x] Previous mistakes
 - [x] Revision history
-- [ ] Main goal progress
-- [ ] Side goal progress
+- [x] Main goal progress
+- [x] Side goal progress
 - [x] CTF progress
-- [ ] Upcoming deadlines
-- [ ] Available time
-- [ ] Previous recommendations
+- [x] Upcoming deadlines
+- [x] Available time
+- [x] Previous recommendations
 - [ ] What I accomplished.
 - [ ] Whether my progress was meaningful.
 - [ ] Current strengths.
@@ -727,7 +727,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Modified
 - [x] Postponed
 - [x] Discussed with the mentor
-- [ ] Track whether accepted recommendations were followed and whether measurable improvement occurred.
+- [x] Track whether accepted recommendations were followed and whether measurable improvement occurred.
 - [x] Preserve historical AI reports.
 - [x] Configurable scheduling
 - [x] Task execution logs
@@ -790,7 +790,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [ ] Emerging technologies
 - [ ] Important scientific developments
 - [x] Automatically collect news using supported news APIs, RSS feeds and reliable public sources.
-- [ ] Use AI to prioritize, deduplicate and summarize articles.
+- [x] Use AI to prioritize, deduplicate and summarize articles.
 - [ ] Include only genuinely important developments.
 - [x] Headline
 - [x] Concise summary
@@ -798,7 +798,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [ ] Relevant event date when available
 - [x] Source
 - [x] Original article link
-- [ ] Importance level
+- [x] Importance level
 - [x] Why it matters
 - [x] Bookmark articles
 - [x] Mark articles as read
@@ -834,7 +834,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Weekly productivity
 - [x] Monthly performance
 - [x] Yearly activity summaries
-- [ ] Study time by subject
+- [x] Study time by subject
 - [x] Quiz score history
 - [x] Knowledge mastery trends
 - [x] Knowledge retention
@@ -1062,7 +1062,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Duplicate background task prevention
 - [x] Timezone behavior
 - [x] Server persistence across sessions and tabs, with cross-device tests if adopted
-- [ ] Include frontend component tests, backend tests and end-to-end tests for critical workflows.
+- [x] Include frontend component tests, backend tests and end-to-end tests for critical workflows.
 - [x] Use isolated test databases.
 - [x] Test responsive behavior at laptop window sizes. Add mobile checks only if mobile support is adopted.
 - [ ] Ensure all implemented buttons, forms, navigation links, charts and interactive elements work correctly.

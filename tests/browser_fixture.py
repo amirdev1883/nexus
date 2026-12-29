@@ -2,6 +2,7 @@
 
 from core.models import Owner
 from django.conf import settings
+from extras.models import Article, Feed, NewsBrief
 from knowledge.models import Part, Subject, Summary
 from revision.models import Attempt, Item, Question
 
@@ -9,6 +10,25 @@ if settings.ENV != "test":
     raise RuntimeError("Synthetic test environment required.")
 if not Owner.objects.exists():
     Owner.objects.create_user("demo", password="fixture")
+article = Article.objects.create(
+    feed=Feed.objects.create(title="The Verge"),
+    title="A new telescope",
+    link="https://example.org/observatory",
+    excerpt="Public sample",
+    category="Technology",
+)
+NewsBrief.objects.create(
+    model="Synthetic test",
+    stories=[
+        {
+            "summary": "Observatory opens",
+            "relevance": "Research",
+            "priority": "High",
+            "sources": [str(article.id)],
+            "event_date": None,
+        }
+    ],
+)
 topic = Part.objects.create(
     subject=Subject.objects.create(title="Arithmetic"), title="Halves"
 )

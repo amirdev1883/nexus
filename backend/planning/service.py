@@ -7,6 +7,7 @@ from django.utils.timezone import now
 
 from core.domain import require, rows, save
 from core.http import locked
+from knowledge.models import Subject
 
 from .models import Activity, Day, Goal, Routine, Step, Task
 
@@ -100,6 +101,7 @@ def snapshot(o):
         activities=acts,
         goals=goals,
         routines=rows(Routine),
+        subjects=list(Subject.objects.filter(archived=False).values("id", "title")),
     )
 
 
@@ -234,6 +236,19 @@ def write(o, d):
     )
     if obj:
         d["title"] = obj.title
+    subject = (
+        Subject.objects.get(pk=d["subject"], archived=False)
+        if d.get("subject")
+        else None
+    )
     return save(
-        Activity, d, "title minutes note", day=day, goal=goal, task=task, step=step
+        Activity,
+        d,
+        "title minutes note",
+        day=day,
+        goal=goal,
+        task=task,
+        step=step,
+        subject=subject,
+        subject_title=subject.title if subject else "",
     )

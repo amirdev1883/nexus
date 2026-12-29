@@ -30,6 +30,7 @@ export interface Plan {
   routines: Row[];
   steps: Row[];
   goals: Row[];
+  subjects: Row[];
 }
 export const widgets = [
   "Plan",
@@ -77,6 +78,12 @@ export function Planning({ page, name }: { page: string; name: string }) {
       );
   const done = active.filter((t) => t.completion).length;
   const roadmap = steps.filter((s) => !s.archived);
+  const studySubject: Field = [
+    "subject",
+    "Study subject",
+    "text",
+    data.subjects,
+  ];
   function send(kind: string, d: object = {}, item?: Row) {
     return submit({ kind, today, ...(item ? refOf(item) : {}), ...d }).then(
       (ok) => {
@@ -195,7 +202,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
               {!a &&
                 edit(
                   "report",
-                  [minutes, note],
+                  [minutes, studySubject, note],
                   undefined,
                   { [kind]: t.id, minutes: t.minutes },
                   "Log time and complete",
@@ -237,6 +244,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
     [
       ["title", "Activity or lesson", "text!"],
       minutes,
+      studySubject,
       note,
       [
         "step",
@@ -339,7 +347,11 @@ export function Planning({ page, name }: { page: string; name: string }) {
   }
   const history = (limit: number) =>
     activities
-      .filter((a) => a.title.toLowerCase().includes(query.toLowerCase()))
+      .filter((a) =>
+        (a.title + " " + a.subject_title)
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+      )
       .slice(0, limit)
       .map((a) => (
         <div className="line" key={a.id}>
@@ -347,6 +359,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
             <b>{a.title}</b>
             <p>
               {days.find((d) => d.id === a.day_id)?.date} · {a.minutes}m{" "}
+              {a.subject_title && a.subject_title + " · "}
               {a.note}
             </p>
           </div>

@@ -16,7 +16,8 @@ test("goals, commitments, challenge log and private memory", async ({
     await button(name).first().click();
     for (const [label, text] of Object.entries(fields)) {
       const input = form.getByLabel(label);
-      if (label === "Assistance") await input.selectOption(text);
+      if (label === "Study subject") await input.selectOption({ label: text });
+      else if (label === "Assistance") await input.selectOption(text);
       else await input.fill(text);
     }
     await form.getByText("Save", { exact: true }).click();
@@ -31,7 +32,13 @@ test("goals, commitments, challenge log and private memory", async ({
   await add("Quick report", {
     "Activity or lesson": "Read chapter one",
     Minutes: "30",
+    "Study subject": "Arithmetic",
   });
+  await visit("Analytics");
+  await page.getByText("Arithmetic · 30 min").click();
+  await expect(
+    page.getByText("Read chapter one · 30 min · Arithmetic"),
+  ).toBeVisible();
   await visit("Side Goals");
   await add("Add goal", { Title: "Learn a language" });
   await button("Promote").last().click();

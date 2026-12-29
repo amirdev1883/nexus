@@ -14,19 +14,28 @@ export function useData<T>(path: string) {
     [error, fail] = useState(""),
     [pending, wait] = useState(false);
   const lock = useRef(false);
+  const request = useRef(0);
   async function refresh() {
+    const ticket = ++request.current;
     try {
-      set(await api<T>(path));
+      const result = await api<T>(path);
+      if (ticket !== request.current) return false;
+      set(result);
       return true;
     } catch (e) {
-      fail((e as Error).message);
+      if (ticket === request.current) fail((e as Error).message);
       return false;
     }
   }
   useEffect(() => {
     void refresh();
+    if (/^knowledge\/(sources|summaries)\//.test(path)) return;
     const sync = () => {
-      if (!document.hidden && !document.querySelector("dialog[open]"))
+      if (
+        !lock.current &&
+        !document.hidden &&
+        !document.querySelector("dialog[open]")
+      )
         void refresh();
     };
     window.addEventListener("focus", sync);
@@ -37,7 +46,10 @@ export function useData<T>(path: string) {
     };
   }, [path]);
   async function submit(d: object, url = path.split("/")[0] + "/change") {
-    if (lock.current) return false;
+    if (lock.current) {
+      fail("A change is still saving. Try again when it finishes.");
+      return false;
+    }
     lock.current = true;
     wait(true);
     fail("");
@@ -45,8 +57,8 @@ export function useData<T>(path: string) {
       await api(url, d);
       return await refresh();
     } catch (e) {
-      fail((e as Error).message);
       await refresh();
+      fail((e as Error).message);
       if (document.querySelector("dialog[open]")) throw e;
       return false;
     } finally {
@@ -224,7 +236,15 @@ export function Ring({
 }) {
   return (
     <div className="panel ring">
-      <svg width="110" height="110" viewBox="0 0 110 110" aria-hidden>
+      <svg
+        width="110"
+        height="110"
+        viewBox="0 0 110 110"
+        role="img"
+        aria-label={
+          label + " · " + (value == null ? "No measurement" : value + "%")
+        }
+      >
         <circle
           cx="55"
           cy="55"

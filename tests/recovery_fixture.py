@@ -10,7 +10,7 @@ from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.utils.timezone import now
-from extras.models import Event
+from extras.models import Article, Event, Feed, NewsBrief
 from knowledge.models import Part, Source, Subject, Summary
 from planning.models import Activity, Day, Goal, Step, Task
 from planning.service import today
@@ -99,17 +99,42 @@ if settings.ENV == "test" and not Owner.objects.exists():
     Grade.objects.create(item=item, points=100, origin="Exact v1", reason=q.explanation)
     Event.objects.create(date=day.date, title="Reading group", clock="19:00")
     Memory.objects.create(text="Prefer short examples")
+    session = Activity.objects.filter(corrected=None).first()
+    session.subject = summary.part.subject
+    session.subject_title = session.subject.title
+    session.save()
+    article = Article.objects.create(
+        feed=Feed.objects.create(title="The Verge"),
+        title="Science",
+        link="https://example.org/science",
+        category="Technology",
+        excerpt="Public sample",
+    )
+    NewsBrief.objects.create(
+        model="fixture",
+        stories=[
+            {
+                "summary": "Example",
+                "relevance": "Study",
+                "sources": [str(article.id)],
+                "priority": "High",
+                "event_date": None,
+            }
+        ],
+    )
 
 user = Owner.objects.get()
 assert user.username == "demo" and user.check_password("fixture")
 assert client.login(username=user.username, password="fixture")
 assert Task.objects.count() == 1464 and Day.objects.count() >= 366
 assert Activity.objects.filter(corrected__isnull=False).count() == 1
+assert Activity.objects.get(subject__isnull=False).subject.title == "Mathematics"
 assert Grade.objects.get().item.question.saved
 assert Grade.objects.get().points == 100 and Summary.objects.count() == 2
 source = Source.objects.get()
 assert str(source.pk) in Grade.objects.get().item.question.summary.sources
 assert Memory.objects.get().text == "Prefer short examples"
+assert NewsBrief.objects.get().stories[0]["sources"] == [str(Article.objects.get().pk)]
 assert Event.objects.get().title == "Reading group"
 url = f"/api/v1/uploads/{source.upload_id}"
 assert Client(HTTP_HOST="127.0.0.1").get(url).status_code == 403

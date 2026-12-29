@@ -45,3 +45,12 @@ Lazy loading, an error boundary and visibility tracking preserve the ordinary 2D
 - Bound PDF and DOCX parsing in a subprocess. Keep text and file bytes independent of generation. Use a pasted HTTPS citation without downloading an arbitrary address.
 - A quiz time target is advisory. Matching earns credit for each correctly paired label. Adaptive difficulty chooses Easy below 60, Hard at 85 and above, and Medium otherwise. An unanswered extension leaves completed evidence visible.
 - UI preferences and reminder thresholds remain editable through the application. Provider credentials, price ceilings and permissions remain in private files. Personal configuration never belongs in a Git commit.
+
+- Insights v2 groups grades by recorded round dates and part. This fixes moving an earlier day’s XP during an extension. Recalculate on read, retain old report snapshots and separate cumulative mastery from daily evidence.
+- Compare seven complete daily reports before and after following advice. Mark missing periods as insufficient data. Do not attribute changes to the advice.
+
+- Keep summaries as editable Markdown with stable numbered references to the selected materials. Store reading briefs separately to preserve every original article and existing per-article explanations.
+
+- Preserve the subject title with each linked activity. Use the identifier to group time across renames and retain the label used on the original record.
+
+- Delayed recall uses each part’s latest graded non-practice evidence, including secondary parts of a combined review. Analysis requests carry the attempt version and skip disputed questions. Analytics links open the underlying assessment.

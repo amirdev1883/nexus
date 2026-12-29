@@ -99,6 +99,7 @@ function SettingsPage({
               shareMemory: f.has("shareMemory"),
               quizDifficulty: String(f.get("quizDifficulty")),
               quizCount: Number(f.get("quizCount")),
+              studyMinutes: Number(f.get("studyMinutes")),
               intervals: String(f.get("intervals")),
               tone: String(f.get("tone")),
               interests: String(f.get("interests")),
@@ -291,6 +292,17 @@ function SettingsPage({
             </select>
           </label>
           <label>
+            Available study minutes per day · zero for unspecified
+            <input
+              type="number"
+              min={0}
+              max={1440}
+              name="studyMinutes"
+              required
+              defaultValue={Number(p.studyMinutes ?? 0)}
+            />
+          </label>
+          <label>
             Review intervals in days
             <input
               name="intervals"
@@ -388,15 +400,22 @@ function SettingsPage({
     </>
   );
 }
+function currentPage() {
+  try {
+    return (
+      decodeURIComponent(location.hash.slice(1).split("?")[0]) || "Dashboard"
+    );
+  } catch {
+    return "Dashboard";
+  }
+}
 function App() {
   const [owner, setOwner] = useState<Profile>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [compact, collapse] = useState(false);
-  const [page, navigate] = useState(
-    decodeURIComponent(location.hash.slice(1)) || "Dashboard",
-  );
+  const [page, navigate] = useState(currentPage);
   async function act(task: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -415,7 +434,7 @@ function App() {
   useEffect(() => {
     void act(refresh);
     window.onhashchange = () => {
-      navigate(decodeURIComponent(location.hash.slice(1)));
+      navigate(currentPage());
       setNotice("");
       setError("");
     };

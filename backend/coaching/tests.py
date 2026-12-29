@@ -64,3 +64,81 @@ class Reports(TestCase):
         tick(end)
         self.assertEqual(Report.objects.filter(period="Daily").count(), 42)
         self.assertEqual(Report.objects.filter(period="Monthly").count(), 2)
+
+    def test_interpretation_and_follow_up(self):
+        import os
+        from datetime import timedelta
+        from unittest.mock import patch
+
+        from django.utils.timezone import now
+
+        from knowledge.ai import run_one
+        from knowledge.models import Job
+        from knowledge.tests import fixture, usage
+        from planning.models import Activity, Goal
+        from planning.service import personal_date
+
+        from .service import metrics, snapshot
+
+        owner = Owner.objects.create(
+            username="learner", preferences={"studyMinutes": 45}
+        )
+        Goal.objects.create(title="Confidential", main=True, manual=60)
+        Goal.objects.create(title="Other", manual=30)
+        date = personal_date(owner)
+        report = Report.objects.create(
+            period="Weekly",
+            start=date - timedelta(days=6),
+            end=date,
+            metrics=metrics(owner, date, date),
+        )
+        self.assertEqual(report.metrics["At report creation · main goal %"], 60)
+        self.assertEqual(report.metrics["At report creation · side goals mean %"], 30)
+        self.assertEqual(
+            report.metrics["At report creation · daily minutes available"], 45
+        )
+        with (
+            patch.dict(os.environ, fixture),
+            patch(
+                "knowledge.ai.adapter",
+                return_value=({"tasks": ["missing text"]}, usage),
+            ) as adapter,
+        ):
+            write(owner, dict(kind="coach", report=str(report.id)))
+            run_one()
+            self.assertEqual(Job.objects.last().state, "failed")
+            self.assertFalse(Recommendation.objects.exists())
+            self.assertNotIn("Confidential", str(adapter.call_args))
+            adapter.return_value = (
+                {"text": "Test interpretation", "tasks": ["Try a review"]},
+                usage,
+            )
+            write(owner, dict(kind="coach", report=str(report.id)))
+            run_one()
+        proposal = Recommendation.objects.get()
+        write(
+            owner, dict(kind="decision", id=proposal.id, version=1, decision="Accept")
+        )
+        task = Task.objects.get()
+        activity = Activity.objects.create(day=task.day, task=task, title=task.title)
+        self.assertEqual(metrics(owner, date, date)["Recommendations followed"], 1)
+        self.assertIsNone(snapshot()["proposals"][0]["change"])
+        for i in range(-7, 8):
+            day = date + timedelta(days=i)
+            Report.objects.create(
+                period="Daily",
+                start=day,
+                end=day,
+                metrics={
+                    "Logged minutes": 10 if i < 0 else 20,
+                    "Quiz %": 80 if i > 0 else None,
+                },
+            )
+        change = snapshot()["proposals"][0]["change"]
+        self.assertEqual(change["before"]["minutes"], 70)
+        self.assertIsNone(change["before"]["quiz"])
+        self.assertEqual(change["after"]["minutes"], 140)
+        self.assertEqual(change["after"]["quiz"], 80)
+        activity.corrected = now()
+        activity.save()
+        self.assertFalse(snapshot()["proposals"][0]["done"])

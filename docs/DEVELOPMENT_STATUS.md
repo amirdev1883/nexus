@@ -1,8 +1,8 @@
 # Development status
 
-**Phase 9 · Review candidate on feature/phase-9-readiness.** The source now includes working paths across phases 1–9. Original Phase 0 merged at 267a3ef. The replacement checkout passed GitHub Actions. All later branches are stacked for manual review. See [handoff](HANDOFF.md) for order and commit IDs.
+**Post-readiness verification · feature/learning-and-coaching-evidence.** The source now includes working paths across phases 1–9. Original Phase 0 merged at 267a3ef. The replacement checkout passed GitHub Actions. Remote main at 7389e02 includes Phases 1–9 after PR #12. The follow-up covers assessment dates, combined and offline practice, per-part recall checks, coaching evidence, subject time, sourced study guides and optional reading briefs. See [handoff](HANDOFF.md) for order and commit IDs.
 
-The local workflows operate without an AI account. AI behavior has isolated adapter tests. Live calls remain disabled. [Acceptance](ACCEPTANCE.md) is pending. The [ledger](TASKS.md) includes partial features, optional technology candidates, live checks and deferred device scope. [Known issues](KNOWN_ISSUES.md) summarizes gaps.
+The local workflows operate without an AI account. AI behavior has isolated adapter tests. Live calls remain disabled. [Acceptance](ACCEPTANCE.md) is pending. The [ledger](TASKS.md) includes partial features, optional technology candidates, live checks and deferred device scope. [Known issues](KNOWN_ISSUES.md) summarizes gaps. The 1,116 ledger entries currently contain 939 checked statements and 177 open statements. These are individual requirements and design decisions with different scopes, not a completion percentage.
 
 ## Phase 1
 
@@ -18,11 +18,11 @@ feature/phase-3-knowledge · Source library, immutable summary versions, diagram
 
 ## Phase 4
 
-feature/phase-4-revision · Scoped quizzes, versioned answers, practice, grading review, recall evidence and scheduling.
+feature/phase-4-revision · Single-part and explicit combined quizzes, offline question authoring, versioned answers, practice, grading review, recall evidence and scheduling.
 
 ## Phase 5
 
-feature/phase-5-coaching · Mentor threads, editable memory, scheduled measured reports and approved proposals.
+feature/phase-5-coaching · Mentor threads, editable memory, scheduled reports, study budgets and weekly comparisons for completed proposals.
 
 ## Phase 6
 
