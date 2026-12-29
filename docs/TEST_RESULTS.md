@@ -76,4 +76,6 @@ checked the uploaded bytes and linked task, subject, article and grade data.
 
 Follow-up checks passed 26 Django tests including delayed recall eligibility
 for secondary subjects, practice exclusion and analysis with isolated responses.
-Eleven Chromium journeys passed including opening an assessment from Analytics.
+Eleven Chromium journeys passed including opening an assessment from Analytics. A final repeat at a65ca89 also passed all eleven in 45 seconds including malformed fragment recovery, subject attribution and the offline reading workflow. Three React render checks passed. The optional Three.js chunk still triggers the Vite size advisory.
+
+Compose at a65ca89 passed all 26 backend tests, the schema check and migration drift check. All seven gallery routes rendered at 1440 × 960 with no page errors or horizontal overflow. Refreshed dashboard and library screenshots and added the synthetic news brief.

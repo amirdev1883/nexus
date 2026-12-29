@@ -4,7 +4,7 @@ Current branch `feature/learning-and-coaching-evidence`. The verified first read
 
 ## Current review order
 
-Remote main at 7389e02 includes [PR #12](https://github.com/amirdev1883/nexus/pull/12) and matches the Phase 9 checkpoint. Review only the follow-up branch against main. The first follow-up commits cover on-demand documents (a4f1069), combined and offline revision (e9a5be0), dated evidence and coaching (53bceac), study guides and reading briefs (9180c13), subject minutes (1b62de9) and component checks (f4ae7fd). No previous PR needs to be reopened or merged again. Check the current remote base and CI before manual review. Deployment is separate.
+Remote main at 7389e02 includes [PR #12](https://github.com/amirdev1883/nexus/pull/12) and matches the Phase 9 checkpoint. Review only the follow-up branch against main. The first follow-up commits cover on-demand documents (a4f1069), combined and offline revision (e9a5be0), dated evidence and coaching (53bceac), study guides and reading briefs (9180c13), subject minutes (1b62de9), component checks (f4ae7fd) and recall eligibility (a65ca89). No previous PR needs to be reopened or merged again. Check the current remote base and CI before manual review. Deployment is separate.
 
 ## Historical branch dependencies
 
@@ -25,6 +25,6 @@ Remote main at 7389e02 includes [PR #12](https://github.com/amirdev1883/nexus/pu
 
 1. Check Git status, branch tips, open PRs and Actions. Never assume the stack has landed. Branch from the latest reviewed work.
 2. Reproduce with the temporary test instructions in [the test guide](../tests/README.md). Keep the ordinary owner installation untouched. The test fixture is intentionally incapable of populating a production installation.
-3. Start with the outstanding items in [known issues](KNOWN_ISSUES.md). Add a migration regression for any meaning-changing revision to mastery or rewards. Multi-day extensions now preserve daily evidence. Extend the existing regression when changing credit or spacing. Prioritize pagination for very large histories.
+3. Start with the outstanding items in [known issues](KNOWN_ISSUES.md). Add a migration regression for any meaning-changing revision to mastery or rewards. Multi-day extensions now preserve daily evidence. Extend the existing regression when changing credit or spacing. For larger histories start with revision/history. Measure the outline against 1,000 synthetic attempts, paginate attempt items separately from aggregate evidence, and preserve access to old bookmarks and exact assessment links. Verify the original payload contract and historical totals under corrections.
 4. Keep external requests disabled until separately configured. A new adapter must pass the cost, usage, permission and response validation suite. Do not assume live provider compatibility.
 5. Repeat the [acceptance review](ACCEPTANCE.md) for the intended release. Record real results, remaining limitations and changed data contracts.
