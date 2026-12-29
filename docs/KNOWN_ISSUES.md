@@ -24,3 +24,7 @@ Live generation and grading unverified. Matching, time limits, adaptive difficul
 ## Phase 5
 
 Provider streaming and usage have no live verification. Mentor memory removal clears active memory only. Historical reports preserve measurements at issue time.
+
+## Phase 6
+
+Full history aggregation needs profiling at larger sizes. Weekly missions and custom reward rules remain pending.

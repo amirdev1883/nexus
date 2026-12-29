@@ -24,3 +24,7 @@ feature/phase-4-revision · Scoped quizzes, versioned answers, practice, grading
 ## Phase 5
 
 feature/phase-5-coaching · Mentor threads, editable memory, scheduled measured reports and approved proposals.
+
+## Phase 6
+
+feature/phase-6-insights · Evidence charts, mastery ring, heatmap, study timer, XP, levels, awards and streaks.

@@ -25,3 +25,7 @@ feature/phase-4-revision on 058e46a. Next implement periodic reports and scoped 
 ## Phase 5
 
 feature/phase-5-coaching on ad1911c. Next build traceable insights and optional rewards.
+
+## Phase 6
+
+feature/phase-6-insights on 39c3dd4. Next implement calendar, news and CTF records.

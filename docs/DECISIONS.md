@@ -25,3 +25,7 @@ Exclude practice and disputed items from mastery. Recall requires a delay. Grade
 ## Phase 5
 
 Use a single scheduling loop and unique report keys. Reserve costs against execution time. Poll streamed messages in the client.
+
+## Phase 6
+
+Compute capped XP from traceable facts to avoid duplicate awards and allow corrections without an independent balance.

@@ -88,3 +88,9 @@ preliminary estimates. Grades are retained as revisions.
 GET coaching/workspace returns the private chat, memory, period results,
 proposals and usage. POST coaching/change accepts ask, memory, forget,
 coach and decision. Accepting creates one optional task for today.
+
+GET insights returns daily evidence, study trends, awards and totals.
+XP v1 counts daily completion (10), up to five completed roadmap tasks
+(5 each), and one non-practice assessment per summary per day (10 plus
+5 for 80% and 5 for recall). Cap at 75. Rest days preserve streaks.
+Corrections recalculate awards from source records.

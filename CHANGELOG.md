@@ -33,3 +33,7 @@ is included in this phase.
 ## Phase 5
 
 ### Mentor threads, editable memory, scheduled measured reports and approved proposals.
+
+## Phase 6
+
+### Evidence charts, mastery ring, heatmap, study timer, XP, levels, awards and streaks.
