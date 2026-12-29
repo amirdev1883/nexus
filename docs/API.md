@@ -94,3 +94,8 @@ XP v1 counts daily completion (10), up to five completed roadmap tasks
 (5 each), and one non-practice assessment per summary per day (10 plus
 5 for 80% and 5 for recall). Cap at 75. Rest days preserve streaks.
 Corrections recalculate awards from source records.
+
+GET extras/workspace returns local commitments, alerts, CTF log, source
+catalog and articles. POST extras/change with event, challenge, feed,
+article or news. Feed subscriptions are disabled initially. Public source
+requests are restricted to the catalog and production installations.

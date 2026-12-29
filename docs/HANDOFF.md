@@ -29,3 +29,7 @@ feature/phase-5-coaching on ad1911c. Next build traceable insights and optional 
 ## Phase 6
 
 feature/phase-6-insights on 39c3dd4. Next implement calendar, news and CTF records.
+
+## Phase 7
+
+feature/phase-7-modules on 555492f. Next add optional 3D, command navigation and visual polish.

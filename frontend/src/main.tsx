@@ -1,3 +1,5 @@
+import { Extras } from "./Extras";
+import { CalendarDays, Newspaper, Shield } from "lucide-react";
 import { Insights } from "./Insights";
 import { ChartColumn, Trophy } from "lucide-react";
 import { Coach } from "./Coach";
@@ -290,6 +292,9 @@ function App() {
     ["Saved Questions", Bookmark],
     ["History", History],
     ["AI Mentor", Orbit],
+    ["Calendar", CalendarDays],
+    ["News", Newspaper],
+    ["CTF Progress", Shield],
     ["Analytics", ChartColumn],
     ["Achievements", Trophy],
     ["Settings", Settings],
@@ -354,7 +359,9 @@ function App() {
         <div className="content">
           {message}
           <fieldset disabled={busy} aria-busy={busy}>
-            {["Analytics", "Achievements"].includes(page) ? (
+            {["Calendar", "News", "CTF Progress"].includes(page) ? (
+              <Extras page={page} key={page} />
+            ) : ["Analytics", "Achievements"].includes(page) ? (
               <Insights page={page} />
             ) : page === "AI Mentor" ? (
               <Coach />

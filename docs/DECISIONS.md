@@ -29,3 +29,7 @@ Use a single scheduling loop and unique report keys. Reserve costs against execu
 ## Phase 6
 
 Compute capped XP from traceable facts to avoid duplicate awards and allow corrections without an independent balance.
+
+## Phase 7
+
+Use a fixed trusted feed catalog. Keep CTF as a manual activity log with optional goal associations.

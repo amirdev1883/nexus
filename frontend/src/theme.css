@@ -482,3 +482,33 @@ article {
     transform: scale(0.25) rotate(-60deg);
   }
 }
+.calendar {
+  display: grid;
+  gap: 4px;
+}
+.calendar button {
+  min-width: 0;
+  padding: 8px;
+  align-items: flex-start;
+  justify-content: start;
+  flex-direction: column;
+  min-height: 73px;
+  font-size: 12px;
+}
+.calendar button span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+aside {
+  padding-block: 10px;
+  gap: 10px;
+}
+nav {
+  gap: 2px;
+}
+nav a {
+  padding-block: 8px;
+}

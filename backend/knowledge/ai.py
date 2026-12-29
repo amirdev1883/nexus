@@ -180,6 +180,9 @@ def run_one():
         from coaching.service import coach, mentor
 
         handlers.update(coach=coach, mentor=mentor)
+        from extras.service import news
+
+        handlers.update(news=news)
         handlers[job.kind](job)
         job.state = "complete"
     except Unavailable as e:
