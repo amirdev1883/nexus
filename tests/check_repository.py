@@ -1,19 +1,36 @@
 """Offline checks for the current NEXUS repository, using Python and Git."""
 
-from pathlib import Path
 import re
 import subprocess
 import unittest
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
-
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = (
-    "README.md", "AGENTS.md", "CHANGELOG.md", "CONTRIBUTING.md",
-    "docs/PROJECT_SPEC.md", "docs/ARCHITECTURE.md", "docs/DATA_POLICY.md",
-    "docs/DATABASE.md", "docs/API.md", "docs/AI_INTEGRATION.md",
-    "docs/DEPLOYMENT.md", "docs/ROADMAP.md", "backend/README.md",
-    "frontend/README.md", "infra/README.md", "tests/README.md",
+    "README.md",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "docs/PROJECT_SPEC.md",
+    "docs/ARCHITECTURE.md",
+    "docs/DATA_POLICY.md",
+    "docs/DATABASE.md",
+    "docs/API.md",
+    "docs/AI_INTEGRATION.md",
+    "docs/DEPLOYMENT.md",
+    "docs/ROADMAP.md",
+    "backend/README.md",
+    "frontend/README.md",
+    "infra/README.md",
+    "tests/README.md",
+    "docs/ACCEPTANCE.md",
+    "docs/TASKS.md",
+    "docs/TEST_RESULTS.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/DECISIONS.md",
+    "docs/HANDOFF.md",
+    "docs/DEVELOPMENT_STATUS.md",
 )
 
 
@@ -35,8 +52,28 @@ class RepositoryChecks(unittest.TestCase):
                     self.assertTrue(target.resolve().is_relative_to(ROOT), link)
                     self.assertTrue(target.is_file(), f"Missing target: {link}")
 
+    def test_ledger_retains_product_requirements(self):
+        spec = read("docs/PROJECT_SPEC.md").split("## Current decisions", 1)[1]
+        ledger = read("docs/TASKS.md").split("## Current decisions", 1)[1]
+        self.assertEqual(
+            re.findall(r"^## .*$", spec, re.MULTILINE),
+            re.findall(r"^## .*$", ledger, re.MULTILINE),
+        )
+        remaining = " ".join(spec.split())
+        entries = re.findall(r"^- \[[ x]\] (.+)$", ledger, re.MULTILINE)
+        self.assertGreaterEqual(len(entries), 1116)
+        self.assertEqual(len(entries), len(re.findall(r"^- ", ledger, re.MULTILINE)))
+        for entry in entries:
+            _, match, remaining = remaining.partition(entry)
+            self.assertTrue(
+                match,
+                f"Ledger entry missing or out of order in the specification: {entry}",
+            )
+
     def test_product_section_sequence(self):
-        sections = re.findall(r"^## (\d+)\. ", read("docs/PROJECT_SPEC.md"), re.M)
+        sections = re.findall(
+            r"^## (\d+)\. ", read("docs/PROJECT_SPEC.md"), re.MULTILINE
+        )
         self.assertEqual(list(map(int, sections)), list(range(1, 42)))
 
     def test_example_settings(self):
@@ -69,19 +106,41 @@ class RepositoryChecks(unittest.TestCase):
 
     def test_ignore_rules(self):
         private = {
-            ".env", ".env.production", "frontend/.env.local", "infra/prod.env",
-            "secrets/provider", "credentials.json", "local.key", ".aws/credentials",
-            "data/postgres/PG_VERSION", "pgdata/base/1", "media/source.pdf",
-            "uploads/document.txt", "backups/archive.tar", "database.dump",
-            "exports/notes.json", "backend/db.sqlite3", "backend/local_settings.py",
-            "backend/__pycache__/app.pyc", "frontend/node_modules/react/index.js",
-            "frontend/dist/index.html", "compose.override.yaml",
+            ".env",
+            ".env.production",
+            "frontend/.env.local",
+            "infra/prod.env",
+            "secrets/provider",
+            "credentials.json",
+            "local.key",
+            ".aws/credentials",
+            "data/postgres/PG_VERSION",
+            "pgdata/base/1",
+            "media/source.pdf",
+            "uploads/document.txt",
+            "backups/archive.tar",
+            "database.dump",
+            "exports/notes.json",
+            "backend/db.sqlite3",
+            "backend/local_settings.py",
+            "backend/__pycache__/app.pyc",
+            "frontend/node_modules/react/index.js",
+            "frontend/dist/index.html",
+            "compose.override.yaml",
         }
-        public = {".env.example", "backend/uv.lock", "frontend/package-lock.json",
-                  "backend/planning/migrations/0001_initial.py", *DOCS}
+        public = {
+            ".env.example",
+            "backend/uv.lock",
+            "frontend/package-lock.json",
+            "backend/planning/migrations/0001_initial.py",
+            *DOCS,
+        }
         result = subprocess.run(
             ["git", "check-ignore", "--no-index", "--stdin"],
-            cwd=ROOT, text=True, capture_output=True,
+            check=False,
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
             input="\n".join(sorted(private | public)) + "\n",
         )
         self.assertIn(result.returncode, (0, 1), result.stderr)
@@ -89,11 +148,19 @@ class RepositoryChecks(unittest.TestCase):
 
     def test_no_tracked_ignored_files(self):
         paths = subprocess.check_output(
-            ["git", "ls-files", "--cached", "--ignored", "--exclude-per-directory=.gitignore"],
+            [
+                "git",
+                "ls-files",
+                "--cached",
+                "--ignored",
+                "--exclude-per-directory=.gitignore",
+            ],
             cwd=ROOT,
         )
         if paths:
-            self.fail("Tracked files match repository ignore rules. Review the index privately.")
+            self.fail(
+                "Tracked files match repository ignore rules. Review the index privately."
+            )
 
 
 if __name__ == "__main__":

@@ -29,3 +29,23 @@ is included in this phase.
 ## Phase 4
 
 ### Scoped quizzes, versioned answers, practice, grading review, recall evidence and scheduling.
+
+## Phase 5
+
+### Mentor threads, editable memory, scheduled measured reports and approved proposals.
+
+## Phase 6
+
+### Evidence charts, mastery ring, heatmap, study timer, XP, levels, awards and streaks.
+
+## Phase 7
+
+### Calendar views, recurrence, reminders, external challenge records and opt-in RSS.
+
+## Phase 8
+
+### Optional Three.js mentor and roadmap, keyboard search, rendered Markdown and display controls.
+
+## Phase 9
+
+Added a repeatable historical recovery exercise, owner and storage safeguards, budget and transport tests, accessibility checks and browser workflows. Extended personal dashboard layout, inline mentor discussions, review scheduling, matching and adaptive quizzes, roadmap imports, deadlines and assessment history. Reviewed the [requirement ledger](docs/TASKS.md) and documented [release acceptance](docs/ACCEPTANCE.md).

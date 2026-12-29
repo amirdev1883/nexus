@@ -442,3 +442,133 @@ article {
   overflow-wrap: anywhere;
   margin: 12px 0;
 }
+.ringLink {
+  padding: 0;
+  display: grid;
+}
+.bars,
+.tiles {
+  display: flex;
+  gap: 5px;
+  align-items: flex-end;
+}
+.bars {
+  height: 165px;
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+}
+.bars button {
+  width: 40px;
+  padding: 0;
+  min-width: 6px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(var(--aqua), var(--accent));
+}
+.tiles {
+  flex-wrap: wrap;
+}
+.tiles button {
+  padding: 8px;
+  background: var(--green);
+  border-radius: 3px;
+}
+.unlocked svg {
+  color: gold;
+  filter: drop-shadow(0 0 8px #ffa50080);
+  animation: award 0.6s ease-out;
+}
+@keyframes award {
+  from {
+    transform: scale(0.25) rotate(-60deg);
+  }
+}
+.calendar {
+  display: grid;
+  gap: 4px;
+}
+.calendar button {
+  min-width: 0;
+  padding: 8px;
+  align-items: flex-start;
+  justify-content: start;
+  flex-direction: column;
+  min-height: 73px;
+  font-size: 12px;
+}
+.calendar button span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+aside {
+  padding-block: 10px;
+  gap: 10px;
+}
+nav {
+  gap: 2px;
+}
+nav a {
+  padding-block: 8px;
+}
+.visual {
+  min-height: 1px;
+}
+.roadScene,
+.orb {
+  height: 206px;
+  position: relative;
+  background: radial-gradient(ellipse at 50% 50%, #4333c742, transparent 68%);
+  overflow: hidden;
+  border-radius: 14px;
+}
+.roadScene span {
+  position: absolute;
+  bottom: 5px;
+  left: 10px;
+}
+.orb {
+  height: 175px;
+}
+.markdown {
+  white-space: normal;
+}
+.markdown p {
+  color: inherit;
+  margin-bottom: 0.75em;
+}
+.markdown pre {
+  overflow: auto;
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.markdown td,
+.markdown th {
+  border: 1px solid var(--line);
+  padding: 7px;
+}
+.markdown a {
+  color: var(--aqua);
+  padding: 0;
+}
+.markdown {
+  overflow: auto;
+}
+kbd {
+  color: var(--muted);
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+}
+.dashboard {
+  align-items: stretch;
+}
+.dashboard > div > .panel {
+  min-height: 100%;
+}
+.dashboard > div {
+  min-width: 0;
+}

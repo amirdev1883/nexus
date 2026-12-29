@@ -1,5 +1,5 @@
 import hashlib
-from datetime import time
+from datetime import time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
@@ -7,13 +7,13 @@ from django.contrib.auth import authenticate, login, logout
 from django.db import connection, transaction
 from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404
+from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from drf_spectacular.utils import OpenApiTypes, extend_schema
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle
 
 from .http import Conflict, operation, private
 from .models import Audit, Upload
@@ -22,8 +22,12 @@ from .models import Audit, Upload
 def health(request):
     with connection.cursor() as c:
         c.execute("SELECT 1 FROM core_owner LIMIT 1")
+    available = settings.MEDIA_ROOT.is_dir()
+    if settings.ENV in ("production", "recovery"):
+        available = available and (settings.MEDIA_ROOT / ".storage").is_file()
     return JsonResponse(
-        {"status": "ok"}, status=200 if settings.MEDIA_ROOT.is_dir() else 503
+        {"status": "ok" if available else "storage unavailable"},
+        status=200 if available else 503,
     )
 
 
@@ -31,10 +35,6 @@ def index(request):
     return private(
         FileResponse((settings.WEB / "index.html").open("rb"), content_type="text/html")
     )
-
-
-class Limit(AnonRateThrottle):
-    rate = "6/min"
 
 
 def profile(o):
@@ -58,9 +58,22 @@ def session(r):
 @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 @api_view(["POST"])
 @permission_classes([AllowAny])
-@throttle_classes([Limit])
+@transaction.atomic
 @csrf_protect
 def sign_in(r):
+    # One owner on one laptop. Serialize attempts across Gunicorn processes.
+    from .models import Owner
+
+    Owner.objects.select_for_update().first()
+    failures = Audit.objects.filter(
+        action="failed_login", created__gt=now() - timedelta(minutes=1)
+    )
+    if failures.count() >= 6:
+        return Response(
+            {"detail": "Too many unsuccessful attempts. Retry in one minute."},
+            429,
+            headers={"Retry-After": "60"},
+        )
     user = authenticate(
         r, username=r.data.get("username"), password=r.data.get("password")
     )
@@ -92,7 +105,34 @@ def preferences(o, d):
     if o.boundary.tzinfo or o.boundary.second or o.boundary.microsecond:
         raise ValueError
     p = d["preferences"]
+    if "reportTime" in p:
+        when = time.fromisoformat(p["reportTime"])
+        if when.tzinfo or when.second or when.microsecond:
+            raise ValueError
     if not isinstance(p, dict) or len(str(p)) > 12000:
+        raise ValueError
+    if not isinstance(p.get("hide", []), list) or {
+        "Dashboard",
+        "Settings",
+    }.intersection(p.get("hide", [])):
+        raise ValueError
+    if not 5 <= int(p.get("readingMinutes", 10)) <= 30:
+        raise ValidationError("Choose 5 to 30 reading minutes.")
+    intervals = [int(x) for x in p.get("intervals", "1,3,7,14,30").split(",")]
+    if not (
+        1 <= len(intervals) <= 12
+        and 1 <= min(intervals) <= max(intervals) <= 365
+        and intervals == sorted(set(intervals))
+    ):
+        raise ValidationError(
+            "Use increasing, comma-separated day intervals from 1 through 365."
+        )
+    if p.get("tone", "Balanced") not in (
+        "Balanced",
+        "Socratic",
+        "Direct",
+        "Encouraging",
+    ):
         raise ValueError
     o.preferences = p
     o.version += 1

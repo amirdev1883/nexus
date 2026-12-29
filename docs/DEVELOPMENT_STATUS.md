@@ -1,9 +1,8 @@
 # Development status
 
-Phase 0 merged in PR #1 at 267a3ef. Branch `fix/phase-0-checkout`
-addresses the failed CI checkout. All later phases are authorized. See
-[TASKS](TASKS.md) for the requirement inventory and [HANDOFF](HANDOFF.md)
-for branch order.
+**Phase 9 · Review candidate on feature/phase-9-readiness.** The source now includes working paths across phases 1–9. Original Phase 0 merged at 267a3ef. The replacement checkout passed GitHub Actions. All later branches are stacked for manual review. See [handoff](HANDOFF.md) for order and commit IDs.
+
+The local workflows operate without an AI account. AI behavior has isolated adapter tests. Live calls remain disabled. [Acceptance](ACCEPTANCE.md) is pending. The [ledger](TASKS.md) includes partial features, optional technology candidates, live checks and deferred device scope. [Known issues](KNOWN_ISSUES.md) summarizes gaps.
 
 ## Phase 1
 
@@ -20,3 +19,23 @@ feature/phase-3-knowledge · Source library, immutable summary versions, diagram
 ## Phase 4
 
 feature/phase-4-revision · Scoped quizzes, versioned answers, practice, grading review, recall evidence and scheduling.
+
+## Phase 5
+
+feature/phase-5-coaching · Mentor threads, editable memory, scheduled measured reports and approved proposals.
+
+## Phase 6
+
+feature/phase-6-insights · Evidence charts, mastery ring, heatmap, study timer, XP, levels, awards and streaks.
+
+## Phase 7
+
+feature/phase-7-modules · Calendar views, recurrence, reminders, external challenge records and opt-in RSS.
+
+## Phase 8
+
+feature/phase-8-experience · Optional Three.js mentor and roadmap, keyboard search, rendered Markdown and display controls.
+
+## Phase 9
+
+feature/phase-9-readiness · Hardening, additive schema updates, bounded document extraction, task reminders, owner layouts, assessment rounds, additional analytical views and full synthetic recovery drills. See [test evidence](TEST_RESULTS.md) and [operational instructions](DEPLOYMENT.md).

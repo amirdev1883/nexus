@@ -47,6 +47,7 @@ export function useData<T>(path: string) {
     } catch (e) {
       fail((e as Error).message);
       await refresh();
+      if (document.querySelector("dialog[open]")) throw e;
       return false;
     } finally {
       lock.current = false;

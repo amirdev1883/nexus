@@ -89,3 +89,25 @@ The quiz scope transmits selected source texts, review and recent prompts.
 The explanation scope includes question, solution and review. The grade
 scope includes the response and rubric. Analysis uses completed answers.
 The exact scope names are quiz, explanation, grade and analysis.
+
+The mentor scope sends the latest 12 messages in the selected conversation.
+Memory and daily plan context require separate owner settings. The adapter
+requests streamed chat with usage reporting and the browser polls partial
+text during execution. The coach scope transmits only the report totals.
+Scheduled interpretation is off by default. One worker reconciles missed
+daily, weekly and monthly periods. Catch-up AI is limited to the most recent
+eligible date. Reports remain available locally without interpretation.
+
+The news scope sends a public headline and excerpt for on-demand explanation.
+
+## Local setup and verification
+
+The private configuration file defaults to `$HOME/.local/share/nexus/app.env`. Keep both enable flags false until the owner has chosen a provider and explicitly agreed to spending and external sharing. NEXUS_AI_PROVIDER defaults to compatible. No live provider is required for planning, uploaded originals, editing, saved practice or measured reports.
+
+1. Choose a trusted HTTPS chat-completions service with JSON object responses, usage reporting, a 4,096-token output limit and streaming with final usage for mentor conversations. Use the full endpoint URL including its path. Confirm how it retains shared inputs.
+2. Set the endpoint, model, key, allowances and conservative per-million prices from the preceding section. Do not put credentials in the repository, client or shell history. An unknown adapter or missing allowance fails closed.
+3. Grant only the required comma-separated names without spaces. The complete scope list is `summary,quiz,explanation,grade,analysis,mentor,coach,news`. Choose a subset. A selected part can send all of its readable text for a summary. Quiz generation uses only the source versions associated with the review.
+4. Settings controls automatic report interpretation and whether to include plan data, memory, recent assessment evidence or goals and challenge totals in chat. Editable excerpts and text attachments become part of the sent message. Previously sent text can remain in thread history.
+5. Only after authorization set both flags to true. Use `./nexus start` to apply configuration. Try one synthetic item and compare the AI activity panel, job outcome, token count and provider invoice before enabling more scopes. To suspend calls, stop services, set both flags false and start again. Revocation cannot recall an already sent request.
+
+The compatible adapter is registered in `backend/knowledge/ai.py`. Add adapters to PROVIDERS with complete and reply methods, normalized usage counts and tests for malformed, interrupted and disallowed requests. Keep reservation and reconciliation outside the transport. No code automatically tries a second provider.

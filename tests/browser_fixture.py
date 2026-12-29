@@ -1,9 +1,9 @@
 """Run with manage.py shell in a disposable test installation only."""
 
-from django.conf import settings
 from core.models import Owner
-from knowledge.models import Subject, Part, Summary
-from revision.models import Item, Question, Attempt
+from django.conf import settings
+from knowledge.models import Part, Subject, Summary
+from revision.models import Attempt, Item, Question
 
 if settings.ENV != "test":
     raise RuntimeError("Synthetic test environment required.")

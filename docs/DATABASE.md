@@ -1,8 +1,6 @@
 # Database design
 
-PostgreSQL is the authoritative database. This is a logical design. There
-are no tables or migrations in Phase 0. Add the minimum schema for each
-working feature. Follow the [data policy](DATA_POLICY.md) before any change.
+PostgreSQL is the authoritative database. The migration history in each Django module is authoritative. The following logical model groups related concepts. Follow the [data policy](DATA_POLICY.md) before any change.
 
 ## Entities and relationships
 
@@ -64,3 +62,27 @@ from later recomputations. Use additive changes and tested backfills.
 Document the previous schema, target schema, treatment of older records,
 verification queries and rollback compatibility in every migration PR.
 See [release gates and recovery](DATA_POLICY.md).
+
+## Implementation map and compatibility
+
+- Core owns the singleton Owner, preference JSON, Upload, Audit and Receipt.
+  Authentication sessions expire independently of recoverable owner records.
+- Planning stores Routine items as ordered JSON, Day snapshots, Task, Goal,
+  Step and Activity. Step leaves drive automatic progress. One direct
+  prerequisite and one parent are supported. Corrections retain the activity.
+- Knowledge stores Subject, Part, Source, Summary and Job. Summary versions
+  reference source IDs. A saved question retains its summary link.
+- Revision stores Attempt, Question, Item, Grade and Dispute. Choices are JSON.
+  Additional rounds retain timing and prior feedback. A grade correction
+  appends a new grade. Derived mastery, due dates and XP are recomputed.
+- Coaching stores Thread, Message, Memory, Report and Recommendation.
+  Extras stores Event, Challenge, Feed and Article. Bookmarks are fields on
+  the retained records. Reminders are computed when opening the workspace.
+
+Revision migrations 0002 and 0003 add nullable personal dates, zones and
+boundaries plus a zero time target and an empty list for historical rounds.
+Older attempts without dates use the current settings as a fallback. No
+historical timestamps were guessed during migration. Planning 0002 adds an
+optional reminder. Knowledge 0002 gives earlier subjects an empty icon.
+Pre-upgrade archives require the matching migration set. Restore there first,
+then upgrade the recovered copy with reviewed forward migrations.

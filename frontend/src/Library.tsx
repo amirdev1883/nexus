@@ -1,3 +1,5 @@
+import { Discuss } from "./Discuss";
+import { Rich } from "./Markdown";
 import { useState, useEffect } from "react";
 import { type Row, useData, Form, title, note, refOf, type Field } from "./ui";
 import { api } from "./api";
@@ -15,7 +17,8 @@ export function Summary({ row }: { row: Row }) {
       <small>
         {row.origin} · {new Date(row.created).toLocaleString()}
       </small>
-      <article>{row.text}</article>
+      <Rich text={row.text} />
+      <Discuss key={row.id} excerpt={row.text} />
       {row.diagram.length > 0 && (
         <div className="row">
           {row.diagram.map((text: string, i: number) => (
@@ -61,7 +64,8 @@ export function Library() {
   const versions = summaries.filter((s) => s.part_id === part?.id);
   function edit(kind: string, item?: Row, subject?: string) {
     const fields: Field[] = [title, note, ["position", "Order", "number!"]];
-    if (kind === "subject") fields.push(["color", "Color", "color"]);
+    if (kind === "subject")
+      fields.push(["color", "Color", "color"], ["icon", "Symbol or emoji"]);
     if (item) fields.push(["archived", "Archive", "checkbox"]);
     return (
       <Form
@@ -113,7 +117,7 @@ export function Library() {
                     paddingLeft: 10,
                   }}
                 >
-                  {s.title}
+                  {s.icon} {s.title}
                 </h2>
                 <p>{s.note}</p>
                 {parts
@@ -157,6 +161,7 @@ export function Library() {
                     fields={[
                       title,
                       ["text", "Text or transcript", "textarea"],
+                      ["reference", "Optional HTTPS source", "url"],
                       ["file", "Optional original", "file"],
                     ]}
                     submit={async (d) => {
@@ -184,6 +189,24 @@ export function Library() {
                   >
                     Generate AI summary
                   </button>
+                  <Form
+                    button="Refine with AI"
+                    fields={[
+                      [
+                        "focus",
+                        "Section to expand, simplify or illustrate with examples",
+                        "textarea!",
+                      ],
+                    ]}
+                    submit={(values) =>
+                      submit({ kind: "summary", part: part.id, ...values })
+                    }
+                  >
+                    <p>
+                      Creates a new summary from this part’s readable materials.
+                      All previous versions are kept.
+                    </p>
+                  </Form>
                   <Form
                     button={versions.length ? "Edit summary" : "Write summary"}
                     fields={[

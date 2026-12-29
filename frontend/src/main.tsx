@@ -1,8 +1,15 @@
+import { Experience, Palette } from "./Experience";
+import { Extras } from "./Extras";
+import { CalendarDays, Newspaper, Shield } from "lucide-react";
+import { Insights } from "./Insights";
+import { ChartColumn, Trophy } from "lucide-react";
+import { Coach } from "./Coach";
+import { Orbit } from "lucide-react";
 import { Revision } from "./Revision";
 import { BookOpen, Bookmark, Brain } from "lucide-react";
 import { Library } from "./Library";
 import { LibraryBig } from "lucide-react";
-import { Planning } from "./Planning";
+import { Planning, widgets } from "./Planning";
 import {
   LayoutDashboard,
   ListChecks,
@@ -71,6 +78,8 @@ function SettingsPage({
             boundary: String(f.get("boundary")),
             preferences: {
               ...p,
+              displayName: String(f.get("displayName")),
+              hide: f.getAll("hide").map(String),
               theme: String(f.get("theme")),
               accent: String(f.get("accent")),
               motion: f.has("motion"),
@@ -78,11 +87,41 @@ function SettingsPage({
               effects: f.has("effects"),
               sound: f.has("sound"),
               rewards: f.has("rewards"),
+              layout: Object.fromEntries(
+                widgets.map((w) => [
+                  w,
+                  {
+                    rank: Number(f.get(w + "Rank")),
+                    size: String(f.get(w + "Size")),
+                  },
+                ]),
+              ),
+              shareMemory: f.has("shareMemory"),
+              quizDifficulty: String(f.get("quizDifficulty")),
+              quizCount: Number(f.get("quizCount")),
+              intervals: String(f.get("intervals")),
+              tone: String(f.get("tone")),
+              interests: String(f.get("interests")),
+              readingMinutes: Number(f.get("readingMinutes")),
+              shareLearning: f.has("shareLearning"),
+              shareGoals: f.has("shareGoals"),
+              sharePlan: f.has("sharePlan"),
+              automaticCoach: f.has("automaticCoach"),
+              reportTime: String(f.get("reportTime")),
             },
           });
         }}
       >
         <h2>Personal day</h2>
+        <label>
+          Display name
+          <input
+            name="displayName"
+            maxLength={80}
+            defaultValue={String(p.displayName ?? "")}
+            placeholder={owner.name}
+          />
+        </label>
         <p>
           Adjust when a new day begins. Recorded days keep their original dates.
         </p>
@@ -156,6 +195,194 @@ function SettingsPage({
           />{" "}
           Show rewards
         </label>
+        <details>
+          <summary>Hide sidebar shortcuts</summary>
+          <p>
+            Hidden pages are still available through search. Subscriptions and
+            history are unchanged.
+          </p>
+          {[
+            "Daily Planner",
+            "Main Goal",
+            "Side Goals",
+            "Subjects",
+            "Revision",
+            "Quizzes",
+            "Saved Questions",
+            "History",
+            "AI Mentor",
+            "Calendar",
+            "News",
+            "CTF Progress",
+            "Analytics",
+          ].map((name) => (
+            <label key={name}>
+              <input
+                name="hide"
+                value={name}
+                type="checkbox"
+                defaultChecked={p.hide?.includes(name)}
+              />
+              {name}
+            </label>
+          ))}
+        </details>
+        <h2>Dashboard</h2>
+        <details>
+          <summary>Arrange dashboard widgets</summary>
+          {widgets.map((w, i) => (
+            <div className="line" key={w}>
+              <b style={{ flex: 1 }}>{w}</b>
+              <label>
+                Order
+                <input
+                  aria-label={w + " order"}
+                  name={w + "Rank"}
+                  type="number"
+                  min={1}
+                  max={99}
+                  required
+                  defaultValue={p.layout?.[w]?.rank ?? i + 1}
+                />
+              </label>
+              <label>
+                Width
+                <select
+                  aria-label={w + " width"}
+                  name={w + "Size"}
+                  defaultValue={
+                    p.layout?.[w]?.size ??
+                    ((w === "Timer" && p.hideTimer) ||
+                    (w === "Up next" && p.hideSuggestions)
+                      ? "Hidden"
+                      : "Standard")
+                  }
+                >
+                  <option>Standard</option>
+                  <option>Full row</option>
+                  <option>Hidden</option>
+                </select>
+              </label>
+            </div>
+          ))}
+        </details>
+        <h2>Revision</h2>
+        <div className="grid">
+          <label>
+            Default question count
+            <input
+              type="number"
+              min="1"
+              max="20"
+              name="quizCount"
+              required
+              defaultValue={Number(p.quizCount ?? 5)}
+            />
+          </label>
+          <label>
+            Default difficulty
+            <select
+              name="quizDifficulty"
+              defaultValue={String(p.quizDifficulty ?? "Adaptive")}
+            >
+              {["Adaptive", "Easy", "Medium", "Hard"].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Review intervals in days
+            <input
+              name="intervals"
+              required
+              defaultValue={String(p.intervals ?? "1,3,7,14,30")}
+            />
+          </label>
+        </div>
+        <h2>News</h2>
+        <label>
+          Default interest filter
+          <input
+            name="interests"
+            maxLength={80}
+            defaultValue={String(p.interests ?? "")}
+          />
+        </label>
+        <label>
+          Daily reading target (minutes)
+          <input
+            required
+            type="number"
+            min={5}
+            max={30}
+            name="readingMinutes"
+            defaultValue={Number(p.readingMinutes ?? 10)}
+          />
+        </label>
+        <h2>Coach permissions</h2>
+        <label>
+          Mentoring style
+          <select name="tone" defaultValue={String(p.tone ?? "Balanced")}>
+            {["Balanced", "Socratic", "Direct", "Encouraging"].map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <p>
+          These options apply to mentor conversations, including inline
+          discussions. Provider permission and spending limits are set
+          separately in private configuration.
+        </p>
+        <label>
+          <input
+            type="checkbox"
+            name="shareLearning"
+            defaultChecked={!!p.shareLearning}
+          />{" "}
+          Share part names, mastery, retention and recent missed questions
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="shareGoals"
+            defaultChecked={!!p.shareGoals}
+          />{" "}
+          Share goals, challenge statistics and recent recommendations
+        </label>
+        <label>
+          Report time (local)
+          <input
+            type="time"
+            required
+            name="reportTime"
+            defaultValue={String(p.reportTime ?? "06:00")}
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="shareMemory"
+            defaultChecked={!!p.shareMemory}
+          />{" "}
+          Share memory with the mentor
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="sharePlan"
+            defaultChecked={!!p.sharePlan}
+          />{" "}
+          Share today’s task titles and activity totals with the mentor
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="automaticCoach"
+            defaultChecked={!!p.automaticCoach}
+          />{" "}
+          Request AI interpretation of new period totals automatically when
+          permitted
+        </label>
         <button className="primary">Save preferences</button>
       </form>
     </>
@@ -193,8 +420,11 @@ function App() {
       setError("");
     };
   }, []);
-  const message = (
-    <div role="alert" className={error ? "error" : "notice"}>
+  const message = (error || notice) && (
+    <div
+      role={error ? "alert" : "status"}
+      className={error ? "error" : "notice"}
+    >
       {error || notice}
     </div>
   );
@@ -246,88 +476,112 @@ function App() {
     ["Quizzes", Brain],
     ["Saved Questions", Bookmark],
     ["History", History],
+    ["AI Mentor", Orbit],
+    ["Calendar", CalendarDays],
+    ["News", Newspaper],
+    ["CTF Progress", Shield],
+    ["Analytics", ChartColumn],
+    ["Achievements", Trophy],
     ["Settings", Settings],
   ] as const;
   return (
-    <div
-      className={
-        "shell " +
-        (compact ? "collapsed " : "") +
-        (p.theme === "Light" ? "light " : "") +
-        (p.density === "Compact" ? "dense " : "") +
-        (p.motion ? "reduced" : "")
-      }
-      style={{ "--accent": p.accent ?? "#608cff" } as React.CSSProperties}
-    >
-      <aside>
-        <Brand />
-        <nav>
-          {routes.map(([name, Icon]) => (
-            <a
-              key={name}
-              aria-label={name}
-              title={name}
-              href={"#" + encodeURIComponent(name)}
-              aria-current={page === name ? "page" : undefined}
-            >
-              <Icon />
-              <span>{name}</span>
-            </a>
-          ))}
-        </nav>
-        <button
-          title="Sign out"
-          onClick={() =>
-            act(async () => {
-              await api("auth/logout", {});
-              location.reload();
-            })
-          }
-        >
-          <LogOut />
-          <span>Sign out</span>
-        </button>
-      </aside>
-      <main>
-        <div className="bar">
+    <Experience.Provider value={p}>
+      <div
+        className={
+          "shell " +
+          (compact ? "collapsed " : "") +
+          (p.theme === "Light" ? "light " : "") +
+          (p.density === "Compact" ? "dense " : "") +
+          (p.motion ? "reduced" : "")
+        }
+        style={{ "--accent": p.accent ?? "#608cff" } as React.CSSProperties}
+      >
+        <aside>
+          <Brand />
+          <nav>
+            {routes
+              .filter(
+                ([name]) =>
+                  !p.hide?.includes(name) &&
+                  (name !== "Achievements" || p.rewards !== false),
+              )
+              .map(([name, Icon]) => (
+                <a
+                  key={name}
+                  aria-label={name}
+                  title={name}
+                  href={"#" + encodeURIComponent(name)}
+                  aria-current={page === name ? "page" : undefined}
+                >
+                  <Icon />
+                  <span>{name}</span>
+                </a>
+              ))}
+          </nav>
           <button
-            aria-label="Toggle navigation"
-            onClick={() => collapse(!compact)}
+            title="Sign out"
+            onClick={() =>
+              act(async () => {
+                await api("auth/logout", {});
+                location.reload();
+              })
+            }
           >
-            <PanelLeft />
+            <LogOut />
+            <span>Sign out</span>
           </button>
-          <b>{page}</b>
-          <span className="push" />
-          <small>
-            <ShieldCheck /> LOCAL
-          </small>
-          <div className="avatar">{owner.name[0].toUpperCase()}</div>
-        </div>
-        <div className="content">
-          {message}
-          <fieldset disabled={busy} aria-busy={busy}>
-            {["Revision", "Quizzes", "Saved Questions"].includes(page) ? (
-              <Revision page={page} />
-            ) : page === "Subjects" ? (
-              <Library />
-            ) : page === "Settings" ? (
-              <SettingsPage
-                owner={owner}
-                save={(o) =>
-                  act(async () => {
-                    await api("preferences", o);
-                    await refresh();
-                    setNotice("Preferences saved.");
-                  })
-                }
-              />
-            ) : (
-              <Planning page={page} name={owner.name} />
-            )}
-          </fieldset>
-        </div>
-      </main>
-    </div>
+        </aside>
+        <main>
+          <div className="bar">
+            <button
+              aria-label="Toggle navigation"
+              onClick={() => collapse(!compact)}
+            >
+              <PanelLeft />
+            </button>
+            <b>{page}</b>
+            <span className="push" />
+            <Palette pages={routes.map(([name]) => name)} />
+            <small>
+              <ShieldCheck /> LOCAL
+            </small>
+            <div className="avatar">{owner.name[0].toUpperCase()}</div>
+          </div>
+          <div className="content">
+            {message}
+            <fieldset disabled={busy} aria-busy={busy}>
+              {["Calendar", "News", "CTF Progress"].includes(page) ? (
+                <Extras page={page} key={page} />
+              ) : ["Analytics", "Achievements"].includes(page) ? (
+                <Insights page={page} />
+              ) : page === "AI Mentor" ? (
+                <Coach />
+              ) : ["Revision", "Quizzes", "Saved Questions"].includes(page) ? (
+                <Revision page={page} />
+              ) : page === "Subjects" ? (
+                <Library />
+              ) : page === "Settings" ? (
+                <SettingsPage
+                  owner={owner}
+                  save={(o) =>
+                    act(async () => {
+                      await api("preferences", o);
+                      await refresh();
+                      setNotice("Preferences saved.");
+                    })
+                  }
+                />
+              ) : (
+                <Planning
+                  page={page}
+                  name={String(p.displayName || owner.name)}
+                />
+              )}
+            </fieldset>
+          </div>
+        </main>
+      </div>
+    </Experience.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

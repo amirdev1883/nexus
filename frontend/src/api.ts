@@ -6,6 +6,7 @@ export type Preferences = {
   effects?: boolean;
   sound?: boolean;
   rewards?: boolean;
+  layout?: Record<string, { rank: number; size: string }>;
   hide?: string[];
   [key: string]: unknown;
 };

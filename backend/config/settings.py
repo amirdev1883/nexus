@@ -15,6 +15,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "core",
+    "extras",
+    "coaching",
     "revision",
     "knowledge",
     "planning",

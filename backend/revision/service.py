@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from statistics import mean
 
 from django.db import transaction
@@ -10,6 +10,7 @@ from core.domain import require, rows
 from core.http import locked
 from knowledge import ai
 from knowledge.models import Job, Part, Source, Summary
+from planning.service import personal_date
 
 from .models import Attempt, Dispute, Grade, Item, Question
 
@@ -21,13 +22,21 @@ def unique(s):
 def validate(q):
     options = q["options"]
     answers = q["solution"]
-    if q["kind"] in ("single", "multi", "boolean", "scenario"):
+    if q["kind"] == "matching":
+        require(
+            2 <= len(options) == len(answers) <= 8
+            and len(set(options)) == len(options),
+            "Give one pair per label.",
+        )
+    elif q["kind"] in ("single", "multi", "boolean", "scenario"):
         require(
             len(options) >= 2
             and len(set(map(unique, options))) == len(options)
             and set(answers) <= set(options),
             "Invalid options",
         )
+        if q["kind"] == "boolean":
+            require(len(options) == 2, "Expected two choices.")
         if q["kind"] != "multi":
             require(len(answers) == 1, "Expected one correct answer")
     else:
@@ -54,7 +63,7 @@ def generate(job):
     )
     data = ai.generate(
         job,
-        "Create fresh questions grounded in these materials. Use exact option strings for answers to single, multi, scenario or boolean. Empty options for blank (acceptable strings) and open (rubric and reference). If insufficient evidence return an empty list.",
+        "Create fresh questions grounded in these materials. Use exact option strings for answers to single, multi, scenario or boolean. Empty options for blank (acceptable strings) and open (rubric and reference). For matching provide unique left labels in options and the corresponding unique right labels in solution in exactly the same order. Use two options for boolean. Check clarity, relevance and ambiguity. Avoid paraphrases. If insufficient evidence return an empty list.",
         dict(
             material=list(source.values_list("text", flat=True)),
             review=summary.text,
@@ -62,6 +71,7 @@ def generate(job):
                 history.order_by("-created").values_list("prompt", flat=True)[:40]
             ),
             difficulty=args["difficulty"],
+            focus=args.get("focus", ""),
             count=count,
         ),
         ai.obj(questions={"type": "array", "items": schema, "maxItems": count}),
@@ -82,7 +92,20 @@ def generate(job):
                 summary=summary, difficulty=args["difficulty"], **q
             )
             Item.objects.create(attempt=attempt, question=question, batch=batch)
+        if attempt.finished and not attempt.rounds:
+            # An attempt from before round tracking still has a completion timestamp.
+            attempt.rounds.append(
+                dict(
+                    number=batch - 1,
+                    finished=attempt.finished.isoformat(),
+                    seconds=0,
+                    minutes=0,
+                )
+            )
+        attempt.minutes = args.get("minutes", 0)
         attempt.finished = None
+        if attempt.feedback and attempt.rounds:
+            attempt.rounds[-1]["feedback"] = attempt.feedback
         attempt.feedback = ""
         attempt.version += 1
         attempt.save()
@@ -94,7 +117,7 @@ def detail(job):
         return
     data = ai.generate(
         job,
-        "Explain the answer and distractors with examples and references.",
+        "Explain the underlying concept, correct answer and distractors. Give examples, common misunderstandings, related topics, optional text diagrams and references to the supplied summary.",
         dict(
             question=question.prompt,
             answers=question.solution,
@@ -134,11 +157,17 @@ def analyze(job):
     data = ai.generate(
         job,
         "Explain measured performance and recommend topics to revise.",
-        list(
-            a.item_set.filter(question__disputed=False).values(
-                "question__prompt", "response", "grade__points"
+        [
+            dict(
+                prompt=i.question.prompt,
+                response=i.response,
+                points=i.grade_set.last().points,
             )
-        ),
+            for i in a.item_set.filter(question__disputed=False).select_related(
+                "question"
+            )
+            if i.grade_set.exists()
+        ],
         ai.obj(text=ai.text),
     )
     a.feedback = data["text"]
@@ -150,11 +179,25 @@ def write(o, d):
     if k in ("quiz", "more", "recall"):
         summary = Summary.objects.get(pk=d["summary"])
         count = int(d["count"])
+        minutes = int(d.get("minutes") or 0)
+        require(0 <= minutes <= 180, "Set a target of up to 180 minutes.")
+        if d["difficulty"] == "Adaptive":
+            evidence = next(
+                (p for p in snapshot()["parts"] if p["id"] == summary.part_id), {}
+            )
+            baseline = evidence.get("mastery")
+            d["difficulty"] = (
+                "Medium"
+                if baseline is None or 60 <= baseline < 85
+                else "Hard"
+                if baseline >= 85
+                else "Easy"
+            )
         require(
             1 <= count <= 20 and d["difficulty"] in ("Easy", "Medium", "Hard"),
             "Choose 1–20 questions and a difficulty.",
         )
-        types = ["single", "multi", "boolean", "blank", "scenario", "open"]
+        types = ["single", "multi", "boolean", "blank", "scenario", "open", "matching"]
         if d["type"] != "mixed":
             require(d["type"] in types, "Unsupported type")
             types = [d["type"]]
@@ -163,6 +206,14 @@ def write(o, d):
         if k == "more":
             a = locked(Attempt, d)
             require(a.summary == summary and a.finished, "Finish this round first.")
+            require(
+                not Job.objects.filter(
+                    kind="quiz",
+                    args__attempt=str(a.pk),
+                    state__in=["queued", "running"],
+                ).exists(),
+                "A new round is already pending.",
+            )
             a.save()
         else:
             if k == "recall":
@@ -187,10 +238,15 @@ def write(o, d):
             count=count,
             difficulty=d["difficulty"],
             types=types,
+            minutes=minutes,
+            focus=str(d.get("focus", ""))[:350],
         )
     if k == "practice":
         qs = Question.objects.filter(pk__in=d["questions"], disputed=False).distinct()
-        require(0 < qs.count() <= 100, "Choose valid questions for practice.")
+        require(
+            0 < qs.count() == len(set(d["questions"])) <= 100,
+            "Choose valid, undisputed questions for practice.",
+        )
         a = Attempt.objects.create(summary=qs.first().summary, mode="practice")
         for q in qs:
             Item.objects.create(question=q, attempt=a)
@@ -198,6 +254,8 @@ def write(o, d):
     if k == "bookmark":
         q = locked(Question, d)
         q.saved = bool(d["saved"])
+        if len(d.get("collection", "")) > 120:
+            raise ValidationError("Use at most 120 characters for the collection.")
         if q.saved and not q.bookmarked:
             q.bookmarked = now()
         q.note = d.get("note", q.note)
@@ -220,9 +278,14 @@ def write(o, d):
             ),
             "Enter an answer.",
         )
-        if q.options:
+        if q.kind == "matching":
+            require(
+                len(response) == len(q.options) and set(response) == set(q.solution),
+                "Match each label exactly once.",
+            )
+        elif q.options:
             require(set(response) <= set(q.options), "Select valid options.")
-        if q.kind != "multi":
+        if q.kind not in ("multi", "matching"):
             require(len(response) == 1, "Select one answer.")
         item.answered = now()
         item.response = response
@@ -239,12 +302,32 @@ def write(o, d):
                 if q.kind == "blank"
                 else 100 * int(set(response) == set(q.solution))
             )
+            if q.kind == "matching":
+                score = round(
+                    100
+                    * sum(a == b for a, b in zip(response, q.solution, strict=True))
+                    / len(q.solution)
+                )
             Grade.objects.create(
                 item=item, points=score, reason=q.explanation, origin="Exact v1"
             )
         if not item.attempt.item_set.filter(answered=None).exists():
             a = item.attempt
             a.finished = now()
+            a.study_date = personal_date(o, a.finished)
+            batch = a.item_set.filter(batch=item.batch)
+            started = batch.first().created
+            a.rounds.append(
+                dict(
+                    number=item.batch,
+                    finished=a.finished.isoformat(),
+                    date=str(a.study_date),
+                    seconds=round((a.finished - started).total_seconds()),
+                    minutes=a.minutes,
+                )
+            )
+            a.zone = o.zone
+            a.boundary = o.boundary
             a.version += 1
             a.save()
         return
@@ -276,6 +359,10 @@ def write(o, d):
 
 
 def snapshot():
+    from core.models import Owner
+
+    prefs = Owner.objects.values_list("preferences", flat=True).first() or {}
+    intervals = [int(x) for x in prefs.get("intervals", "1,3,7,14,30").split(",")]
     items = rows(Item)
     questions = {q["id"]: q for q in rows(Question)}
     attempts = rows(Attempt.objects.order_by("-created"))
@@ -288,6 +375,8 @@ def snapshot():
     by_attempt = {}
     for i in items:
         q = questions[i["question_id"]].copy()
+        if q["kind"] == "matching":
+            q["choices"] = sorted(q["solution"], key=str.casefold)
         if not i["answered"]:
             for key in ["solution", "explanation", "detail", "note", "collection"]:
                 q.pop(key)
@@ -298,22 +387,69 @@ def snapshot():
         )
         by_attempt.setdefault(i["attempt_id"], []).append(i)
     for a in attempts:
+        a["part_id"] = parts[a["summary_id"]]
         batch = a["items"] = by_attempt.get(a["id"], [])
-        scores = [i["points"] for i in batch if i["points"] is not None]
+        # While an extension is in progress, keep the previously completed
+        # evidence in reports. Unfinished items do not change the recorded score.
+        a["last_finished"] = a["finished"]
+        last_batch = None
+        if not a["finished"] and a["rounds"]:
+            last_batch = a["rounds"][-1]["number"]
+            a["last_finished"] = datetime.fromisoformat(a["rounds"][-1]["finished"])
+        scores = [
+            i["points"]
+            for i in batch
+            if i["points"] is not None
+            and (last_batch is None or i["batch"] <= last_batch)
+        ]
         a["score"] = round(mean(scores)) if scores else None
-        if a["finished"] and a["mode"] != "practice" and scores:
+        if a["last_finished"] and a["mode"] != "practice" and scores:
             evidence.setdefault(parts[a["summary_id"]], []).append(a)
     topics = rows(Part.objects.filter(archived=False, subject__archived=False))
+    from knowledge.models import Subject
+
+    subjects = dict(Subject.objects.values_list("pk", "title"))
+    for topic in topics:
+        topic["subject"] = subjects[topic["subject_id"]]
     for p in topics:
-        samples = evidence.get(p["id"], [])
+        samples = sorted(
+            evidence.get(p["id"], []), key=lambda a: a["last_finished"], reverse=True
+        )
+        history = []
+        for index, sample in enumerate(samples):
+            sample["mastery"] = round(
+                mean(a["score"] for a in samples[index : index + 5])
+            )
+            prior = samples[index + 1 : index + 6]
+            sample["prior_mastery"] = (
+                round(mean(a["score"] for a in prior)) if prior else None
+            )
+            history.append(
+                dict(
+                    id=sample["id"],
+                    date=sample["study_date"] or sample["last_finished"].date(),
+                    score=sample["score"],
+                    mastery=sample["mastery"],
+                    mode=sample["mode"],
+                    difficulty=sample["items"][0]["question"]["difficulty"],
+                    seconds=sum(r.get("seconds", 0) for r in sample["rounds"]),
+                    misses=sum(
+                        i["points"] is not None and i["points"] < 100
+                        for i in sample["items"]
+                        if sample["finished"]
+                        or i["batch"] <= sample["rounds"][-1]["number"]
+                    ),
+                )
+            )
+        p["history"] = history
         recall = [a["score"] for a in samples if a["mode"] == "recall"]
         mastery = round(mean(a["score"] for a in samples[:5])) if samples else None
         due = (
-            samples[0]["finished"]
+            samples[0]["last_finished"]
             + timedelta(
                 days=(
-                    [1, 3, 7, 14, 30][min(4, len(samples) - 1)]
-                    if samples[0]["score"] >= 80
+                    intervals[min(len(intervals) - 1, len(samples) - 1)]
+                    if samples[0]["score"] >= 80 and (not recall or recall[0] >= 80)
                     else 1
                 )
             )

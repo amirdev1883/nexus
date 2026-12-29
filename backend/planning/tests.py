@@ -34,3 +34,46 @@ class Planner(TestCase):
         write(o, dict(kind="goal", title="One"))
         write(o, dict(kind="goal", title="Two", main=True))
         self.assertEqual(Goal.objects.get(main=True).title, "Two")
+
+    def test_rewards_follow_corrections(self):
+        from core.insights import aggregate
+
+        o = Owner.objects.create(username="synthetic", boundary=time(4))
+        t = write(o, dict(kind="task", title="Practice"))
+        a = write(o, dict(kind="report", task=t["id"]))
+        self.assertEqual(aggregate(o)["xp"], 10)
+        self.assertEqual(aggregate(o)["xp"], 10)
+        write(o, dict(kind="correct", id=a["id"], version=1))
+        self.assertEqual(aggregate(o)["xp"], 0)
+
+    def test_import_reminder_and_protected_steps(self):
+        from unittest.mock import patch
+        from zoneinfo import ZoneInfo
+
+        from rest_framework.exceptions import ValidationError
+
+        from core.insights import aggregate
+
+        from .models import Step
+        from .service import today
+
+        owner = Owner.objects.create(username="demo", boundary=time(4))
+        day = today(owner)
+        g = write(owner, dict(kind="goal", title="Reading"))
+        write(
+            owner,
+            dict(kind="roadmap", id=g["id"], version=1, lines="Outline\nFirst chapter"),
+        )
+        first, second = Step.objects.order_by("position")
+        write(owner, dict(kind="step", id=second.pk, version=1, prerequisite=first.pk))
+        with self.assertRaises(ValidationError):
+            write(owner, dict(kind="step", id=first.pk, version=1, archived=True))
+        self.assertTrue(snapshot(owner)["steps"][1]["blocked"])
+        write(owner, dict(kind="report", step=first.pk))
+        self.assertEqual(snapshot(owner)["goals"][0]["progress"], 50)
+        write(owner, dict(kind="task", title="Read", reminder=30, deadline="18:00"))
+        with patch(
+            "core.insights.now",
+            return_value=datetime.combine(day.date, time(17, 35), ZoneInfo(owner.zone)),
+        ):
+            self.assertIn("Due 18:00 · Read", aggregate(owner)["reminders"])

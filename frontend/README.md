@@ -9,8 +9,7 @@ action per view. Prioritize today's decisions over cumulative statistics.
 Support keyboard navigation, narrower laptop windows and zoom. Add destinations
 only as their workflows become available.
 
-Keep fetched records in a query cache backed by the server. Use URLs for
-filters and component state for temporary interaction. Persist owner settings
+Use the shared data hook for server snapshots, URL hashes for pages and component state for temporary filters. Persist owner settings
 through the [API](../docs/API.md). Show a conflict if another tab has updated
 a record. Never invent progress while loading.
 

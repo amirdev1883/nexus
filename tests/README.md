@@ -45,3 +45,23 @@ the disposable test environment before each browser run. The fixture adds
 an unanswered synthetic assessment. The tests run a loopback server and
 use the built assets. CI starts the isolated Compose stack instead. Tests
 depend on an unauthenticated browser context and a fresh test database.
+
+## Repeatable isolated checks
+
+Use a clean checkout. The following commands select a new test root. They never share owner files or use the default installation. The Compose test command validates migrations and OpenAPI before running the backend suite.
+
+```bash
+export NEXUS_ROOT="$(mktemp -d)/installation" NEXUS_ENV=test NEXUS_PORT=18947
+./nexus install
+./nexus test
+export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
+export NEXUS_RELEASE=$(cat "$NEXUS_ROOT/release")
+export COMPOSE_PROJECT_NAME="nexus-$(printf %s "$NEXUS_ROOT" | sha256sum | cut -c1-12)"
+docker compose run --rm -T web python manage.py shell < tests/browser_fixture.py
+./nexus start
+./nexus health
+(cd frontend && npm ci --ignore-scripts && npx playwright install chromium && NEXUS_TEST_COMPOSE=true npm run e2e)
+./nexus stop
+```
+
+Run the browser suite once per fresh fixture. Each journey makes real changes to the disposable installation. For the separate year-long data drill follow the history and restore step in the [workflow](../.github/workflows/repository.yml). The synthetic loader requires an empty test installation. Recovery verification reads a restored copy and checks linked records and original bytes. Never use the scripts for real owner data.

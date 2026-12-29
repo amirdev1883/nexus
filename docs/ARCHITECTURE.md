@@ -1,15 +1,13 @@
 # Architecture
 
-This document records accepted boundaries and the reasons for them. Phase 0
-defines the design. Follow the [roadmap](ROADMAP.md) for when each capability
-becomes executable.
+This document records accepted boundaries and the reasons for them. See the [delivery status](DEVELOPMENT_STATUS.md) and [test results](TEST_RESULTS.md) for current evidence.
 
 ## System boundary
 
 One installation serves one owner on one Ubuntu laptop. The browser accesses
 a loopback origin. Compose runs one application backend and PostgreSQL.
-The production web entry point will serve the built React application and
-route API requests to Django. A development Vite server must also stay local.
+The production web entry point serves the built React application and
+routes API requests to Django. A development Vite server must also stay local.
 
 | Layer | Responsibility | Reason |
 | --- | --- | --- |
@@ -18,11 +16,11 @@ route API requests to Django. A development Vite server must also stay local.
 | PostgreSQL | Authoritative records, history, relationships and job outcomes | Preserve meaning across sessions and releases |
 | Private persistent file storage | Original uploads and preserved file versions | Keep originals independent of generated summaries and images |
 | Docker Compose | Isolated services and explicit storage attachments | Recreate the application without replacing data |
-| Optional workers | Slow extraction, AI and scheduled work | Introduce only once needed, sharing backend code |
+| Worker and backup | Queue consumption, reporting, public feeds and independent daily backups | One codebase and private database, separate recovery key |
 
 Do not introduce microservices, a separate AI server, a plugin runtime or a
 vector database without a concrete limitation and a documented decision.
-The initial release has no dependency on a hosted control plane. Future
+The initial release has no dependency on a hosted control plane. All
 outbound provider calls must pass the [AI policy](AI_INTEGRATION.md).
 Remote hosting and mobile access are outside the current scope.
 
@@ -84,3 +82,21 @@ recovery implications of architectural changes. Keep the [database](DATABASE.md)
 [API](API.md), [design guide](../frontend/README.md) and
 [deployment guide](DEPLOYMENT.md) consistent. Use the [data policy](DATA_POLICY.md)
 as the acceptance test for replacing a component.
+
+
+## Runtime decisions
+
+Gunicorn and WhiteNoise serve the compiled UI and session API. A single
+Django worker claims PostgreSQL job rows using row locks. It checks missed
+periods at minute intervals. No broker is needed for the current workload.
+The backup process uses the same image but has its own encryption key mount
+via environment configuration. The web and worker containers cannot mount
+backup storage. PDF and DOCX text extraction runs in a time and memory bounded
+subprocess, synchronously during source registration.
+
+Hash routes, React state, native dialogs, custom CSS and SVG keep the basic
+client small. The browser loads React Three Fiber and Three.js only for
+visible, enabled 3D scenes. Motion, search and scheduling use browser or
+Django facilities. The optional libraries in section 4 of the specification
+are candidates, not dependency requirements. Sidebar visibility is a
+presentation preference. Disabling subscriptions and external AI is separate.

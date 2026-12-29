@@ -48,3 +48,27 @@ jobs:
           npm ci --ignore-scripts --no-fund --no-audit
           npx playwright install --with-deps chromium
           NEXUS_TEST_COMPOSE=true npm run e2e
+      - name: Rehearse encrypted recovery with isolated historical records
+        env:
+          NEXUS_ROOT: ${{ runner.temp }}/nexus-history
+          NEXUS_ENV: test
+          NEXUS_PORT: 18948
+        run: |
+          verify_history() {
+            export LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
+            export NEXUS_RELEASE=$(cat "$NEXUS_ROOT/release")
+            export COMPOSE_PROJECT_NAME="nexus-$(printf %s "$NEXUS_ROOT" | sha256sum | cut -c1-12)"
+            docker compose run --rm -T web python manage.py shell < tests/recovery_fixture.py
+          }
+          ./nexus install
+          verify_history
+          name=$(./nexus backup | tail -n 1)
+          ./nexus verify "$name"
+          ./nexus stop
+          source_root=$NEXUS_ROOT
+          export NEXUS_ROOT="$RUNNER_TEMP/nexus-drill"
+          ./nexus restore "$source_root/backups/$name" "$source_root/recovery.env"
+          ./nexus start
+          ./nexus health
+          verify_history
+          ./nexus stop
