@@ -448,7 +448,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Allow me to manually override recommendations.
 - [x] By default, quiz questions must come specifically from the part I have just reviewed.
 - [x] For delayed recall evidence, offer a separate optional recall check before displaying the summary. Record this separately from post-review performance.
-- [ ] Only combine multiple subjects when I explicitly request a comprehensive multi-subject revision session.
+- [x] Only combine multiple subjects when I explicitly request a comprehensive multi-subject revision session.
 
 ## 17. Dynamic AI Quiz Generation
 - [x] Generate fresh quizzes dynamically whenever I start a new quiz attempt.

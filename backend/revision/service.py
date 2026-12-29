@@ -47,9 +47,27 @@ def generate(job):
     args = job.args
     summary = Summary.objects.get(pk=args["summary"])
     count = args["count"]
-    source = Source.objects.filter(id__in=summary.sources, part=summary.part)
-    history = Question.objects.filter(summary__part=summary.part)
+    scope = {str(summary.pk): summary}
+    for other in Summary.objects.filter(pk__in=args.get("additional", [])):
+        scope[str(other.pk)] = other
+    combined = len(scope) > 1
+    history = Question.objects.filter(
+        summary__part_id__in=[s.part_id for s in scope.values()]
+    )
+    materials = [
+        dict(
+            version=key,
+            review=s.text,
+            material=list(
+                Source.objects.filter(id__in=s.sources, part=s.part).values_list(
+                    "text", flat=True
+                )
+            ),
+        )
+        for key, s in scope.items()
+    ]
     schema = ai.obj(
+        **({"version": {"enum": list(scope)}} if combined else {}),
         prompt=ai.text,
         kind={"enum": args["types"]},
         options={"type": "array", "items": ai.text, "maxItems": 10},
@@ -63,10 +81,14 @@ def generate(job):
     )
     data = ai.generate(
         job,
-        "Create fresh questions grounded in these materials. Use exact option strings for answers to single, multi, scenario or boolean. Empty options for blank (acceptable strings) and open (rubric and reference). For matching provide unique left labels in options and the corresponding unique right labels in solution in exactly the same order. Use two options for boolean. Check clarity, relevance and ambiguity. Avoid paraphrases. If insufficient evidence return an empty list.",
+        "Create fresh questions grounded in these materials. Use exact option strings for answers to single, multi, scenario or boolean. Empty options for blank (acceptable strings) and open (rubric and reference). For matching provide unique left labels in options and the corresponding unique right labels in solution in exactly the same order. Use two options for boolean. Check clarity, relevance and ambiguity. Avoid paraphrases. If insufficient evidence return an empty list."
+        + (
+            " Include every supplied version at least once. Identify the exact version for each question."
+            if combined
+            else ""
+        ),
         dict(
-            material=list(source.values_list("text", flat=True)),
-            review=summary.text,
+            materials=materials,
             previous=list(
                 history.order_by("-created").values_list("prompt", flat=True)[:40]
             ),
@@ -76,6 +98,10 @@ def generate(job):
         ),
         ai.obj(questions={"type": "array", "items": schema, "maxItems": count}),
     )
+    if combined and {q["version"] for q in data["questions"]} != set(scope):
+        raise ai.Unavailable(
+            "The generated quiz missed a selected part. No partial questions were added."
+        )
     if len(data["questions"]) != count:
         raise ai.Unavailable("Insufficient material for this many fresh questions.")
     with transaction.atomic():
@@ -83,13 +109,15 @@ def generate(job):
         seen = set(map(unique, history.values_list("prompt", flat=True)))
         batch = (attempt.item_set.aggregate(Max("batch"))["batch__max"] or 0) + 1
         for q in data["questions"]:
+            q = q.copy()
+            target = scope[q.pop("version")] if combined else summary
             validate(q)
             key = unique(q["prompt"])
             if key in seen:
                 raise ai.Unavailable("Question repeated. Try a smaller batch.")
             seen.add(key)
             question = Question.objects.create(
-                summary=summary, difficulty=args["difficulty"], **q
+                summary=target, difficulty=args["difficulty"], **q
             )
             Item.objects.create(attempt=attempt, question=question, batch=batch)
         if attempt.finished and not attempt.rounds:
@@ -176,9 +204,53 @@ def analyze(job):
 
 def write(o, d):
     k = d["kind"]
-    if k in ("quiz", "more", "recall"):
+    if k == "author":
+        summary = Summary.objects.get(pk=d["summary"])
+        options = [
+            s.strip() for s in d.get("alternatives", "").splitlines() if s.strip()
+        ]
+        answer = d["answer"].strip()
+        question = dict(
+            prompt=d["prompt"].strip(),
+            kind="single" if options else "blank",
+            options=options,
+            solution=[answer],
+            explanation=d["explanation"].strip(),
+        )
+        require(
+            all(
+                0 < len(s) <= 5000
+                for s in [answer, question["prompt"], question["explanation"], *options]
+            )
+            and len(options) <= 10,
+            "Enter a question, answer and explanation. Supply up to ten options.",
+        )
+        validate(question)
+        q = Question.objects.create(summary=summary, difficulty="Owner", **question)
+        a = Attempt.objects.create(summary=summary, mode="practice")
+        Item.objects.create(question=q, attempt=a)
+        return {"id": a.pk}
+    if k in ("quiz", "more", "recall", "combined"):
         summary = Summary.objects.get(pk=d["summary"])
         count = int(d["count"])
+        additional = []
+        if k == "combined":
+            selected = d["additional"]
+            require(
+                isinstance(selected, list) and 1 <= len(selected) <= 4,
+                "Select two to five reviewed parts.",
+            )
+            others = list(
+                Summary.objects.filter(
+                    pk__in=selected, part__archived=False, part__subject__archived=False
+                )
+            )
+            require(
+                len(others) == len(selected)
+                and len({s.part_id for s in [summary, *others]}) == 1 + len(others),
+                "Choose one version per part.",
+            )
+            additional = [str(s.id) for s in others]
         minutes = int(d.get("minutes") or 0)
         require(0 <= minutes <= 180, "Set a target of up to 180 minutes.")
         if d["difficulty"] == "Adaptive":
@@ -205,7 +277,17 @@ def write(o, d):
             types.remove("open")
         if k == "more":
             a = locked(Attempt, d)
-            require(a.summary == summary and a.finished, "Finish this round first.")
+            require(
+                a.summary == summary and a.finished and a.mode != "practice",
+                "Finish this round first.",
+            )
+            additional = sorted(
+                {
+                    str(x)
+                    for x in a.item_set.values_list("question__summary_id", flat=True)
+                }
+                - {str(summary.id)}
+            )
             require(
                 not Job.objects.filter(
                     kind="quiz",
@@ -229,10 +311,15 @@ def write(o, d):
                     "Wait at least 24 hours after a completed session.",
                 )
             a = Attempt.objects.create(
-                summary=summary, mode="recall" if k == "recall" else "review"
+                summary=summary, mode=k if k in ("recall", "combined") else "review"
             )
+        require(
+            count >= len(additional) + 1,
+            "Request at least one question per selected part.",
+        )
         return ai.queue(
             "quiz",
+            additional=additional,
             attempt=str(a.id),
             summary=str(summary.id),
             count=count,
@@ -407,7 +494,28 @@ def snapshot(*, outline=False):
         ]
         a["score"] = round(mean(scores)) if scores else None
         if a["last_finished"] and a["mode"] != "practice" and scores:
-            evidence.setdefault(parts[a["summary_id"]], []).append(a)
+            if a["mode"] == "combined":
+                groups = {}
+                for item in batch:
+                    if last_batch is None or item["batch"] <= last_batch:
+                        groups.setdefault(
+                            parts[item["question"]["summary_id"]], []
+                        ).append(item)
+                for part_id, group in groups.items():
+                    marks = [
+                        row["points"] for row in group if row["points"] is not None
+                    ]
+                    if marks:
+                        evidence.setdefault(part_id, []).append(
+                            {
+                                **a,
+                                "part_id": part_id,
+                                "items": group,
+                                "score": round(mean(marks)),
+                            }
+                        )
+            else:
+                evidence.setdefault(parts[a["summary_id"]], []).append(a)
     topics = rows(Part.objects.filter(archived=False, subject__archived=False))
     from knowledge.models import Subject
 

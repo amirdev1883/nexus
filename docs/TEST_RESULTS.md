@@ -52,3 +52,5 @@ PR #9 CI passed. Built client and verified keyboard palette, visible WebGL mento
 ## Follow-up on PR #12
 
 Library outline, original access and version tests passed. The outline for a synthetic two-million-character source and a 30,000-character summary stayed below 2 KB. Chromium opened the original, edited the summary and recovered the previous version. The disabled-provider privacy journey passed as well.
+
+All 22 backend tests passed after combined revision and offline practice. Three focused browser journeys passed for offline authoring, quizzes and privacy. Tested rejection of incomplete part coverage and separate evidence per part.

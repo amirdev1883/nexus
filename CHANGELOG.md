@@ -49,3 +49,5 @@ is included in this phase.
 ## Phase 9
 
 Added a repeatable historical recovery exercise, owner and storage safeguards, budget and transport tests, accessibility checks and browser workflows. Extended personal dashboard layout, inline mentor discussions, review scheduling, matching and adaptive quizzes, roadmap imports, deadlines and assessment history. Reviewed the [requirement ledger](docs/TASKS.md) and documented [release acceptance](docs/ACCEPTANCE.md).
+
+- Added private practice authoring and opt-in combined revision with version-specific grading.

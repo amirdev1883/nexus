@@ -72,12 +72,19 @@ source. A queued generation returns its durable job identifier.
 ## Revision
 
 GET revision/history returns per-part scores, due times and attempts. POST
-revision/change with kind quiz, recall, answer, bookmark, more, practice,
+revision/change with kind quiz, combined, author, recall, answer, bookmark, more, practice,
 grade, dispute, resolve, explain or analysis. Objective grades use exact
 sets, with normalized accepted text for blanks. Mastery is the mean of up
 to five recent graded non-practice attempts. Retention uses recall sessions
 after a 24 hour interval. Both exclude unresolved questions. These are
 preliminary estimates. Grades are retained as revisions.
+
+Use combined with a summary and an additional list of one to four explicit
+summary IDs from distinct parts. Extra rounds reuse that selection. Every
+part must occur in the returned batch. Only its own grades contribute to
+each part's mastery. Use author with summary, prompt, answer, explanation
+and optional newline-separated alternatives including the correct answer
+for a private offline practice item. Practice cannot earn mastery or XP.
 
 GET coaching/workspace returns the private chat, memory, period results,
 proposals and usage. POST coaching/change accepts ask, memory, forget,

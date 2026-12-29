@@ -180,3 +180,116 @@ class Learning(TestCase):
             write(o, dict(kind="practice", questions=[str(q.pk)]))
             self.assertEqual(snapshot()["attempts"][0]["mode"], "practice")
             self.assertEqual(snapshot()["parts"][0]["count"], 1)
+
+    @patch.dict(os.environ, fixture)
+    def test_comprehensive_session_has_separate_evidence(self):
+        from rest_framework.exceptions import ValidationError
+
+        from .models import Attempt
+
+        o = Owner.objects.create(username="student")
+
+        def topic(title):
+            return Summary.objects.create(
+                part=Part.objects.create(
+                    subject=Subject.objects.create(title=title), title="Lesson"
+                ),
+                text=title,
+                origin="Owner",
+            )
+
+        first, second, excluded = map(topic, ["Arithmetic", "English", "Private notes"])
+        data = dict(
+            kind="combined",
+            summary=str(first.id),
+            additional=[str(second.id)],
+            count=2,
+            type="single",
+            difficulty="Medium",
+        )
+        with self.assertRaises(ValidationError):
+            write(o, {**data, "additional": [str(first.id)]})
+        questions = [
+            dict(
+                version=str(s.id),
+                kind="single",
+                options=["a", "b"],
+                solution=["a"],
+                prompt=s.text,
+                explanation="Example",
+            )
+            for s in (first, second)
+        ]
+        with patch(
+            "knowledge.ai.adapter", return_value=({"questions": questions}, usage)
+        ) as provider:
+            write(o, data)
+            run_one()
+            self.assertNotIn(excluded.text, str(provider.call_args))
+            self.assertEqual(Item.objects.count(), 2)
+            for item in Item.objects.select_related("question"):
+                write(
+                    o,
+                    dict(
+                        kind="answer",
+                        id=item.id,
+                        version=item.version,
+                        response=["a" if item.question.summary_id == first.pk else "b"],
+                    ),
+                )
+            study = snapshot()
+            self.assertEqual(study["attempts"][0]["score"], 50)
+            mastery = {p["subject"]: p["mastery"] for p in study["parts"]}
+            self.assertEqual(
+                mastery, {"Arithmetic": 100, "English": 0, "Private notes": None}
+            )
+            attempt = Attempt.objects.get()
+            provider.return_value = (
+                {
+                    "questions": [
+                        dict(q, prompt=q["prompt"] + " again", version=str(first.id))
+                        for q in questions
+                    ]
+                },
+                usage,
+            )
+            write(
+                o,
+                {
+                    **data,
+                    "kind": "more",
+                    "id": str(attempt.pk),
+                    "version": attempt.version,
+                },
+            )
+            run_one()
+            self.assertEqual(Job.objects.last().state, "failed")
+            self.assertEqual(Item.objects.count(), 2)
+            self.assertEqual(snapshot()["attempts"][0]["score"], 50)
+
+    def test_local_question_is_practice_only(self):
+        o = Owner.objects.create(username="reader")
+        s = Summary.objects.create(
+            part=Part.objects.create(
+                subject=Subject.objects.create(title="Math"), title="Numbers"
+            ),
+            text="Sets",
+            origin="Owner",
+        )
+        write(
+            o,
+            dict(
+                kind="author",
+                summary=str(s.pk),
+                prompt="What is one plus one?",
+                answer="two",
+                explanation="Count twice.",
+            ),
+        )
+        item = Item.objects.get()
+        write(
+            o, dict(kind="answer", id=item.id, version=item.version, response=[" TWO "])
+        )
+        self.assertEqual(snapshot()["attempts"][0]["score"], 100)
+        self.assertIsNone(snapshot()["parts"][0]["mastery"])
+        self.assertFalse(Job.objects.exists())

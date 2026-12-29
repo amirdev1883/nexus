@@ -18,7 +18,7 @@ feature/phase-3-knowledge · Source library, immutable summary versions, diagram
 
 ## Phase 4
 
-feature/phase-4-revision · Scoped quizzes, versioned answers, practice, grading review, recall evidence and scheduling.
+feature/phase-4-revision · Single-part and explicit combined quizzes, offline question authoring, versioned answers, practice, grading review, recall evidence and scheduling.
 
 ## Phase 5
 

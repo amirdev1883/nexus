@@ -55,6 +55,7 @@ export function Revision({ page }: { page: string }) {
   const [review, read] = useState(""),
     [focus, open] = useState(""),
     [inspect, show] = useState(""),
+    [included, include] = useState<string[]>([]),
     [filter, search] = useState(""),
     [selected, choose] = useState<string[]>([]);
   useEffect(() => {
@@ -85,11 +86,12 @@ export function Revision({ page }: { page: string }) {
         const ok = await submit({
           kind: k,
           summary: s.id,
+          ...(k === "combined" ? { additional: included.slice(1) } : {}),
           ...v,
           ...(a ? refOf(a) : {}),
         });
         if (ok) {
-          open("");
+          open(a?.id ?? "");
           show("");
           location.hash = "Quizzes";
         }
@@ -306,6 +308,45 @@ export function Revision({ page }: { page: string }) {
             Choose a part to review. For a delayed recall check, start before
             reopening the summary.
           </p>
+          {parts.length > 1 && (
+            <details className="panel">
+              <summary>Combined revision</summary>
+              <p>
+                Choose two to five parts you have reviewed. This request
+                includes only the selected summary versions and their sources.
+                Scores contribute to each part separately.
+              </p>
+              {parts.map((p) => {
+                const s = summaries.find((s) => s.part_id === p.id);
+                return (
+                  s && (
+                    <label key={s.id} className="line">
+                      <input
+                        style={{ width: "auto" }}
+                        type="checkbox"
+                        checked={included.includes(s.id)}
+                        onChange={(e) =>
+                          include(
+                            e.target.checked
+                              ? [...included, s.id]
+                              : included.filter((id) => id !== s.id),
+                          )
+                        }
+                      />
+                      {p.subject} · {p.title}
+                    </label>
+                  )
+                );
+              })}
+              {included.length >= 2 &&
+                included.length <= 5 &&
+                generation(
+                  { id: included[0] } as Row,
+                  "combined",
+                  "Generate combined quiz",
+                )}
+            </details>
+          )}
           {parts.map((p) => {
             const s = summaries.find((x) => x.part_id === p.id);
             return (
@@ -314,7 +355,9 @@ export function Revision({ page }: { page: string }) {
                   <h2>
                     {p.subject} · {p.title}
                   </h2>
-                  <span className="chip">{p.count} sessions</span>
+                  <span className="chip">
+                    {p.count} {p.count === 1 ? "session" : "sessions"}
+                  </span>
                   {p.due && (
                     <span>Next · {new Date(p.due).toLocaleDateString()}</span>
                   )}
@@ -329,6 +372,37 @@ export function Revision({ page }: { page: string }) {
                   <>
                     <Version id={s.id} />
                     {generation(s, "quiz", "Finish review and generate quiz")}
+                    <Form
+                      button="Write a practice question"
+                      fields={[
+                        ["prompt", "Question", "textarea!"],
+                        [
+                          "alternatives",
+                          "Options · one per line, leave empty for text",
+                          "textarea",
+                        ],
+                        ["answer", "Accepted answer", "text!"],
+                        ["explanation", "Explanation", "textarea!"],
+                      ]}
+                      submit={async (values) => {
+                        const ok = await submit({
+                          kind: "author",
+                          summary: s.id,
+                          ...values,
+                        });
+                        if (ok) {
+                          open("");
+                          show("");
+                          location.hash = "Quizzes";
+                        }
+                        return ok;
+                      }}
+                    >
+                      <p>
+                        Author a local exercise without a provider. Practice is
+                        excluded from mastery and assessment XP.
+                      </p>
+                    </Form>
                   </>
                 ) : (
                   <div className="row">
