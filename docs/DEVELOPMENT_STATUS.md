@@ -12,3 +12,7 @@ feature/phase-1-foundation · Owner sessions, preferences, private uploads, Reac
 ## Phase 2
 
 feature/phase-2-productivity · Daily dashboard, weighted planner, schedules, nested roadmaps and correction history.
+
+## Phase 3
+
+feature/phase-3-knowledge · Source library, immutable summary versions, diagrams and budgeted worker.

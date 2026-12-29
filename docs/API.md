@@ -67,3 +67,10 @@ completion history. POST `planning/change` with kind task, routine, apply,
 rest, goal, step, report or correct. Include today, and id and version when
 editing a record. Repeating weekday digits start at 1 for Monday. In a
 routine line, prefix optional titles with ? and append |minutes.
+
+## Library
+
+GET knowledge/library returns subjects, parts, material, revision snapshots
+and recent AI job metadata. POST knowledge/change with kind subject, part,
+source, summary or edit. POST uploads as multipart file before adding a file
+source. A queued generation returns its durable job identifier.
