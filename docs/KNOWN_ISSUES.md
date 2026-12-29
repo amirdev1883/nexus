@@ -28,3 +28,7 @@ Provider streaming and usage have no live verification. Mentor memory removal cl
 ## Phase 6
 
 Full history aggregation needs profiling at larger sizes. Weekly missions and custom reward rules remain pending.
+
+## Phase 7
+
+Calendar reminders are in-app. No external calendar integration. Article filtering and deduplication use metadata, AI context requires configuration.

@@ -14,6 +14,8 @@ from .http import private
 
 
 def aggregate(owner):
+    from extras.service import reminders
+
     plan = planning(owner)
     study = learning()
     daily = {
@@ -70,6 +72,7 @@ def aggregate(owner):
         ]
     ]
     return dict(
+        reminders=reminders(owner),
         days=sorted(daily.values(), key=lambda d: d["date"]),
         parts=parts,
         mastery=round(mean(values)) if values else None,

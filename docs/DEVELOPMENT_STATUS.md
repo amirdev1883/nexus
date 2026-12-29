@@ -28,3 +28,7 @@ feature/phase-5-coaching · Mentor threads, editable memory, scheduled measured 
 ## Phase 6
 
 feature/phase-6-insights · Evidence charts, mastery ring, heatmap, study timer, XP, levels, awards and streaks.
+
+## Phase 7
+
+feature/phase-7-modules · Calendar views, recurrence, reminders, external challenge records and opt-in RSS.

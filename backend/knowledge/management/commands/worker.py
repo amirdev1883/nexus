@@ -18,6 +18,9 @@ class Command(BaseCommand):
             close_old_connections()
             if time.monotonic() - last > 60:
                 tick()
+                from extras.service import refresh
+
+                refresh()
                 last = time.monotonic()
             if not run_one():
                 time.sleep(3)

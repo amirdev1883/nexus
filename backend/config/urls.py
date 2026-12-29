@@ -5,6 +5,7 @@ from core import views as v
 from core.insights import insights
 
 api = [
+    path("extras/", include("extras.urls")),
     path("insights", insights),
     path("coaching/", include("coaching.urls")),
     path("revision/", include("revision.urls")),

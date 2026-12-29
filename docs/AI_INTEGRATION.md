@@ -97,3 +97,5 @@ text during execution. The coach scope transmits only the report totals.
 Scheduled interpretation is off by default. One worker reconciles missed
 daily, weekly and monthly periods. Catch-up AI is limited to the most recent
 eligible date. Reports remain available locally without interpretation.
+
+The news scope sends a public headline and excerpt for on-demand explanation.

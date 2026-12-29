@@ -37,3 +37,7 @@ is included in this phase.
 ## Phase 6
 
 ### Evidence charts, mastery ring, heatmap, study timer, XP, levels, awards and streaks.
+
+## Phase 7
+
+### Calendar views, recurrence, reminders, external challenge records and opt-in RSS.
