@@ -4,6 +4,7 @@ from drf_spectacular.views import SpectacularAPIView
 from core import views as v
 
 api = [
+    path("planning/", include("planning.urls")),
     path("auth/session", v.session),
     path("auth/login", v.sign_in),
     path("auth/logout", v.sign_out),

@@ -20,7 +20,7 @@ repository access.
 
 These checks cannot determine whether a guide preserves all requirements
 or identify every possible disclosure. Review content, links, staged files
-and public commit metadata manually. CI also builds Compose and runs Django tests. The browser suite requires a disposable installation at 127.0.0.1:18948 with the synthetic demo account from frontend/tests. Run npm run e2e in frontend after installing Playwright Chromium.
+and public commit metadata manually. CI also builds Compose and runs Django tests. The browser suite requires a disposable installation at 127.0.0.1:18947 with the synthetic demo account from frontend/tests. Run npm run e2e in frontend after installing Playwright Chromium.
 
 ## Add tests with the owning workflow
 

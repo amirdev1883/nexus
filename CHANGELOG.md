@@ -17,3 +17,7 @@ is included in this phase.
 ## Phase 1
 
 ### Owner sessions, preferences, private uploads, React shell, Compose, versioned import and encrypted recovery.
+
+## Phase 2
+
+### Daily dashboard, weighted planner, schedules, nested roadmaps and correction history.

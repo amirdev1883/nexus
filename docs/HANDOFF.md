@@ -9,3 +9,7 @@ Read the [status](DEVELOPMENT_STATUS.md), [issues](KNOWN_ISSUES.md),
 ## Phase 1
 
 feature/phase-1-foundation on e55a4db. Review after PR #2. Next migrate dated plans, activities and goals.
+
+## Phase 2
+
+feature/phase-2-productivity on 570023b. Next add versioned sources and provider controls after this branch.

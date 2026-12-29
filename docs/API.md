@@ -59,3 +59,11 @@ results independently of client connectivity.
 Prefer additive contract changes. Test current callers, document deprecations
 and version incompatible changes. See [database invariants](DATABASE.md)
 and [AI failure handling](AI_INTEGRATION.md).
+
+## Planning
+
+GET `planning/dashboard` returns dated progress, roadmap steps, routines and
+completion history. POST `planning/change` with kind task, routine, apply,
+rest, goal, step, report or correct. Include today, and id and version when
+editing a record. Repeating weekday digits start at 1 for Monday. In a
+routine line, prefix optional titles with ? and append |minutes.
