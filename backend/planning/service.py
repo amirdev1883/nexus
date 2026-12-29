@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
@@ -15,7 +15,7 @@ def personal_date(owner, instant=None):
     t = instant or now()
     z = ZoneInfo(owner.zone)
     date = t.astimezone(z).date()
-    boundary = datetime.combine(date, owner.boundary)
+    boundary = datetime.combine(date, time.fromisoformat(str(owner.boundary)))
     # Advance across a spring gap and use the first fold in autumn.
     while True:
         utc = boundary.replace(tzinfo=z, fold=0).astimezone(UTC)
@@ -67,8 +67,11 @@ def snapshot(o):
     done = {a["task_id"] or a["step_id"]: a for a in acts if not a["corrected"]}
     tasks = rows(Task)
     days = rows(Day.objects.order_by("-date"))
+    by_day = {}
+    for task in tasks:
+        by_day.setdefault(task["day_id"], []).append(task)
     for day in days:
-        day["progress"] = progress((t for t in tasks if t["day_id"] == day["id"]), done)
+        day["progress"] = progress(by_day.get(day["id"], []), done)
     steps = rows(Step.objects.order_by("position", "created"))
     for t in tasks + steps:
         t["completion"] = done.get(t["id"], {}).get("id")

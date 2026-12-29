@@ -10,6 +10,7 @@ from core.domain import require, rows
 from core.http import locked
 from knowledge import ai
 from knowledge.models import Job, Part, Source, Summary
+from planning.service import personal_date
 
 from .models import Attempt, Dispute, Grade, Item, Question
 
@@ -245,6 +246,9 @@ def write(o, d):
         if not item.attempt.item_set.filter(answered=None).exists():
             a = item.attempt
             a.finished = now()
+            a.study_date = personal_date(o, a.finished)
+            a.zone = o.zone
+            a.boundary = o.boundary
             a.version += 1
             a.save()
         return
@@ -298,6 +302,7 @@ def snapshot():
         )
         by_attempt.setdefault(i["attempt_id"], []).append(i)
     for a in attempts:
+        a["part_id"] = parts[a["summary_id"]]
         batch = a["items"] = by_attempt.get(a["id"], [])
         scores = [i["points"] for i in batch if i["points"] is not None]
         a["score"] = round(mean(scores)) if scores else None
@@ -305,7 +310,9 @@ def snapshot():
             evidence.setdefault(parts[a["summary_id"]], []).append(a)
     topics = rows(Part.objects.filter(archived=False, subject__archived=False))
     for p in topics:
-        samples = evidence.get(p["id"], [])
+        samples = sorted(
+            evidence.get(p["id"], []), key=lambda a: a["finished"], reverse=True
+        )
         recall = [a["score"] for a in samples if a["mode"] == "recall"]
         mastery = round(mean(a["score"] for a in samples[:5])) if samples else None
         due = (

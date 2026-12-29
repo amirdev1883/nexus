@@ -21,21 +21,22 @@ def aggregate(owner):
     daily = {
         d["date"]: {**d, "work": [], "scores": [], "awards": []} for d in plan["days"]
     }
+    by_id = {d["id"]: d for d in daily.values()}
     for a in plan["activities"]:
         if not a["corrected"]:
-            day = next(d for d in daily.values() if d["id"] == a["day_id"])
+            day = by_id[a["day_id"]]
             day["work"].append(a)
     earned = set()
     for a in reversed(study["attempts"]):
         if not a["finished"] or a["score"] is None:
             continue
-        date = personal_date(owner, a["finished"])
+        date = a["study_date"] or personal_date(owner, a["finished"])
         d = daily.setdefault(
             date,
             dict(date=date, rest=False, progress=None, work=[], scores=[], awards=[]),
         )
         d["scores"].append(a["score"])
-        key = (date, a["summary_id"])
+        key = (date, a["part_id"])
         if key not in earned and a["mode"] != "practice":
             earned.add(key)
             points = 10 + int(a["score"] >= 80) * 5 + int(a["mode"] == "recall") * 5
@@ -72,6 +73,7 @@ def aggregate(owner):
         ]
     ]
     return dict(
+        algorithm="insights-v1",
         reminders=reminders(owner),
         days=sorted(daily.values(), key=lambda d: d["date"]),
         parts=parts,

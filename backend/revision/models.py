@@ -8,6 +8,9 @@ class Attempt(Record):
     summary = m.ForeignKey(Summary, on_delete=m.PROTECT)
     mode = m.CharField(max_length=20, default="review")
     finished = m.DateTimeField(null=True)
+    study_date = m.DateField(null=True)
+    zone = m.CharField(max_length=100, null=True)
+    boundary = m.TimeField(null=True)
     feedback = m.TextField(blank=True)
 
 

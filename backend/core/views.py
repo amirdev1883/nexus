@@ -1,5 +1,5 @@
 import hashlib
-from datetime import time
+from datetime import time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
@@ -7,13 +7,13 @@ from django.contrib.auth import authenticate, login, logout
 from django.db import connection, transaction
 from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404
+from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from drf_spectacular.utils import OpenApiTypes, extend_schema
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle
 
 from .http import Conflict, operation, private
 from .models import Audit, Upload
@@ -31,10 +31,6 @@ def index(request):
     return private(
         FileResponse((settings.WEB / "index.html").open("rb"), content_type="text/html")
     )
-
-
-class Limit(AnonRateThrottle):
-    rate = "6/min"
 
 
 def profile(o):
@@ -58,9 +54,22 @@ def session(r):
 @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
 @api_view(["POST"])
 @permission_classes([AllowAny])
-@throttle_classes([Limit])
+@transaction.atomic
 @csrf_protect
 def sign_in(r):
+    # One owner on one laptop. Serialize attempts across Gunicorn processes.
+    from .models import Owner
+
+    Owner.objects.select_for_update().first()
+    failures = Audit.objects.filter(
+        action="failed_login", created__gt=now() - timedelta(minutes=1)
+    )
+    if failures.count() >= 6:
+        return Response(
+            {"detail": "Too many unsuccessful attempts. Retry in one minute."},
+            429,
+            headers={"Retry-After": "60"},
+        )
     user = authenticate(
         r, username=r.data.get("username"), password=r.data.get("password")
     )
@@ -93,7 +102,9 @@ def preferences(o, d):
         raise ValueError
     p = d["preferences"]
     if "reportTime" in p:
-        time.fromisoformat(p["reportTime"])
+        when = time.fromisoformat(p["reportTime"])
+        if when.tzinfo or when.second or when.microsecond:
+            raise ValueError
     if not isinstance(p, dict) or len(str(p)) > 12000:
         raise ValueError
     o.preferences = p

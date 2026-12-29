@@ -17,6 +17,17 @@ class Access(TestCase):
         self.user = Owner.objects.create_user("demo", password="isolated-test-value")
         self.client = Client(enforce_csrf_checks=True)
 
+    def test_failed_login_limit(self):
+        c = self.client
+        c.get("/api/v1/auth/session")
+        for expected in [403] * 6 + [429]:
+            r = c.post(
+                "/api/v1/auth/login",
+                dict(username="demo", password="incorrect"),
+                HTTP_X_CSRFTOKEN=c.cookies["nexus_csrf"].value,
+            )
+            self.assertEqual(r.status_code, expected)
+
     def test_access(self):
         c = self.client
         self.assertEqual(c.get("/api/v1/uploads/" + str(uuid.uuid4())).status_code, 403)
@@ -39,6 +50,9 @@ class Access(TestCase):
                 HTTP_IDEMPOTENCY_KEY=str(key),
             )
 
+        data["preferences"] = {"reportTime": "11:00+04:00"}
+        self.assertEqual(send(uuid.uuid4()).status_code, 400)
+        data["preferences"] = {}
         key = uuid.uuid4()
         self.assertEqual(send(key).status_code, 200)
         self.assertEqual(send(key).status_code, 200)

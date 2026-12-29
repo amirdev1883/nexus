@@ -10,6 +10,8 @@ if [[ -f "$NEXUS_ROOT/release" ]]; then NEXUS_RELEASE=$(cat "$NEXUS_ROOT/release
 export COMPOSE_PROJECT_NAME="nexus-$(printf %s "$NEXUS_ROOT" | sha256sum | cut -c1-12)"
 [[ "$NEXUS_ROOT/" != "$PWD/"* && "$NEXUS_ROOT" != / ]] || exit 1
 root=$NEXUS_ROOT
+port=${NEXUS_PORT:-8787}
+[[ "$port" =~ ^[1-9][0-9]{0,4}$ && "$port" -le 65535 ]] || { echo "Invalid port"; exit 1; }
 compose() { docker compose -f compose.yaml "$@"; }
 manage() { compose run --rm -T web python manage.py "$@"; }
 vault() { compose run --rm -T backup python manage.py archive "$@"; }
@@ -23,15 +25,18 @@ from pathlib import Path
 import secrets,sys
 p=Path(sys.argv[1])
 db='POSTGRES_PASSWORD='+secrets.token_hex(32)+'\n'
-(p/'db.env').write_text(db+'POSTGRES_USER=nexus\nPOSTGRES_DB=nexus\n')
+(p/'db.env').write_text('POSTGRES_PASSWORD='+secrets.token_hex(32)+'\nNEXUS_APP_'+db+'POSTGRES_USER=postgres\nPOSTGRES_DB=nexus\nNEXUS_TEST_CLUSTER='+str(sys.argv[2]=='test')+'\n')
 (p/'app.env').write_text(db+'DJANGO_SECRET_KEY='+secrets.token_hex(48)+'\nNEXUS_ENV='+sys.argv[2]+'\nNEXUS_MEDIA_STORAGE=/media\nNEXUS_BACKUP_STORAGE=/backups\nNEXUS_AI_SPENDING_ENABLED=false\nNEXUS_AI_EXTERNAL_SHARING_ENABLED=false\n')
 import base64
 (p/'recovery.env').write_text('NEXUS_RECOVERY_KEY='+base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()+'\n')
 PY
     compose build web
+    NEXUS_PROVISION=yes compose up -d --wait db
+    compose up -d --wait db
     manage migrate --noinput
     echo "$NEXUS_RELEASE" > "$root/release"
-    touch "$root/installed" "$root/media/.storage"
+    touch "$root/media/.storage"
+    if [[ "$1" != recovery ]]; then touch "$root/installed"; fi
 }
 cmd=${1:-help}
 case "$cmd" in
@@ -42,13 +47,16 @@ case "$cmd" in
     init recovery
     cp -r "$src" "$root/backups/recovered"
     if [[ "$cmd" == restore ]]; then
-      cp "$3" "$root/recovery.env"
+      pattern='^NEXUS_RECOVERY_KEY=[A-Za-z0-9_-]{43}=$'
+      grep -Eq "$pattern" "$3"
+      grep -E "$pattern" "$3" > "$root/recovery.env"
       vault restore recovered
     else
       compose run --rm web python manage.py owner
       vault preview recovered
       vault import recovered
     fi
+    touch "$root/installed"
     echo "Recovery target ready for inspection with ./nexus start"
     exit ;;
   help) echo "install | owner | start | stop | restart | health | backup | verify NAME | export NAME | restore PATH KEYFILE | import PATH | update | test | password USER"; exit ;;
@@ -68,7 +76,19 @@ case "$cmd" in
   start) start ;;
   stop) compose stop ;;
   restart) compose stop; start ;;
-  health) curl -fsS "http://127.0.0.1:${NEXUS_PORT:-8787}/health"; compose ps ;;
+  health)
+    curl --retry 8 --retry-delay 1 --retry-connrefused -fsS "http://127.0.0.1:$port/health"
+    compose ps
+    python3 - "$root" <<'PY'
+from pathlib import Path
+import sys, time, shutil
+root=Path(sys.argv[1])
+last=max((d.stat().st_mtime for d in (root/"backups").glob("????????-??????-????????") if (d/"manifest").is_file()),default=0)
+print("Latest backup age (hours)", round((time.time()-last)/3600,1) if last else "none")
+if not last or time.time()-last>90000: print("WARNING · Verify scheduled backups before recording personal data")
+if shutil.disk_usage(root).free < 2*1024**3: print("WARNING · Less than 2 GiB of free space")
+PY
+    ;;
   backup) vault backup ;;
   verify|export) vault "$cmd" "$2" ;;
   test) grep -q "^NEXUS_ENV=test$" "$root/app.env" || exit 1; manage makemigrations --check --dry-run; manage spectacular --validate --file /tmp/schema.yml; manage test --noinput ;;

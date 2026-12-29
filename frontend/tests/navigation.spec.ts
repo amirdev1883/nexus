@@ -1,6 +1,7 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 test("workspace navigation and evidence", async ({ page }) => {
-  test.setTimeout(45000);
+  test.setTimeout(120000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("response", (r) => {
@@ -21,6 +22,20 @@ test("workspace navigation and evidence", async ({ page }) => {
     );
     if (name === "Analytics")
       await page.locator(".bars button").first().click();
+    const scan = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    for (const rule of scan.violations)
+      errors.push(
+        name +
+          " " +
+          rule.id +
+          " " +
+          rule.nodes
+            .map((n) => n.target.join(" "))
+            .slice(0, 3)
+            .join(", "),
+      );
     await page.screenshot({
       path: "/tmp/nexus-qa/" + name.replaceAll(" ", "-") + ".png",
     });

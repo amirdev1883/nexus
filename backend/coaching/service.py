@@ -33,7 +33,7 @@ def metrics(owner, start, end):
         a["score"]
         for a in study()["attempts"]
         if a["finished"]
-        and start <= personal_date(owner, a["finished"]) <= end
+        and start <= (a["study_date"] or personal_date(owner, a["finished"])) <= end
         and a["score"] is not None
     ]
     return {
