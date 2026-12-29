@@ -64,7 +64,8 @@ export function Library() {
   const versions = summaries.filter((s) => s.part_id === part?.id);
   function edit(kind: string, item?: Row, subject?: string) {
     const fields: Field[] = [title, note, ["position", "Order", "number!"]];
-    if (kind === "subject") fields.push(["color", "Color", "color"]);
+    if (kind === "subject")
+      fields.push(["color", "Color", "color"], ["icon", "Symbol or emoji"]);
     if (item) fields.push(["archived", "Archive", "checkbox"]);
     return (
       <Form
@@ -116,7 +117,7 @@ export function Library() {
                     paddingLeft: 10,
                   }}
                 >
-                  {s.title}
+                  {s.icon} {s.title}
                 </h2>
                 <p>{s.note}</p>
                 {parts

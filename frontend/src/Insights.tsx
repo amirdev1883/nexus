@@ -21,6 +21,7 @@ interface Trends {
   next: Row | null;
   proposals: string[];
   reminders: string[];
+  deadlines: string[];
   headlines: { title: string; category: string }[];
 }
 const Snapshot = createContext<Trends | undefined>(undefined);
@@ -317,6 +318,7 @@ export function Insights({ page }: { page: string }) {
                 ))}
               </select>
             </label>
+            <LearningCharts topics={topics} dates={days.map((d) => d.date)} />
             {sorted.length >= 2 && (
               <p>
                 Strongest · {sorted.at(-1)?.title}　Lowest · {sorted[0].title}
@@ -413,6 +415,11 @@ export function Suggestions({
           {r}
         </a>
       ))}
+      {data.deadlines.map((t, i) => (
+        <a href="#Calendar" key={i}>
+          {t}
+        </a>
+      ))}
       {data.next ? (
         <a href="#Revision">
           Review {data.next.title} ·{" "}
@@ -427,5 +434,154 @@ export function Suggestions({
         </a>
       ))}
     </section>
+  );
+}
+
+function LearningCharts({ topics, dates }: { topics: Row[]; dates: string[] }) {
+  const [part, select] = useState(""),
+    [difficulty, setDifficulty] = useState(""),
+    [mode, choose] = useState("");
+  const range = new Set(dates);
+  const selected =
+    topics.find((p) => p.id === part) ??
+    topics.find((p) => p.count) ??
+    topics[0];
+  const history: Row[] = (selected?.history ?? [])
+    .filter(
+      (h: Row) =>
+        range.has(h.date) &&
+        (!difficulty || h.difficulty === difficulty) &&
+        (!mode || h.mode === mode),
+    )
+    .reverse();
+  const dimensions = topics.filter((p) => p.count).slice(0, 8);
+  function polygon(max = false) {
+    return dimensions
+      .map((p, i) => {
+        const angle = (2 * Math.PI * i) / dimensions.length - Math.PI / 2,
+          r = max ? 100 : p.mastery;
+        return [120 + Math.cos(angle) * r, 120 + Math.sin(angle) * r].join(",");
+      })
+      .join(" ");
+  }
+  return (
+    <>
+      {dimensions.length >= 3 && (
+        <div className="grid">
+          <svg
+            viewBox="0 0 240 240"
+            role="img"
+            aria-label="Mastery by assessed part clockwise from the top"
+            style={{ width: "100%", maxWidth: 260 }}
+          >
+            <polygon
+              points={polygon(true)}
+              fill="none"
+              stroke="var(--line)"
+              strokeWidth={2}
+            />
+            <polygon
+              points={polygon()}
+              fill="var(--aqua)"
+              fillOpacity=".21"
+              stroke="var(--aqua)"
+              strokeWidth={2}
+            />
+          </svg>
+          <div>
+            <h3>Mastery · clockwise from top</h3>
+            {dimensions.map((p) => (
+              <p key={p.id}>
+                {p.title} · {p.mastery}%
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+      {!!selected && (
+        <>
+          <div className="grid">
+            <label>
+              Part
+              <select
+                onChange={(e) => select(e.target.value)}
+                value={selected.id}
+              >
+                {topics.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Difficulty
+              <select
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value)}
+              >
+                <option value="">Any difficulty</option>
+                {["Easy", "Medium", "Hard"].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Assessment type
+              <select value={mode} onChange={(e) => choose(e.target.value)}>
+                <option value="">All assessments</option>
+                <option value="recall">Delayed recall</option>
+                <option value="review">Review</option>
+              </select>
+            </label>
+          </div>
+          {history.length > 1 && (
+            <svg
+              viewBox="0 0 800 115"
+              role="img"
+              aria-label="Rolling mastery across selected assessments, from zero to one hundred percent"
+            >
+              {[0, 50, 100].map((v) => (
+                <line
+                  key={v}
+                  x1={10}
+                  x2={790}
+                  y1={v + 7}
+                  y2={v + 7}
+                  stroke="var(--line)"
+                />
+              ))}
+              <polyline
+                fill="none"
+                stroke="var(--aqua)"
+                strokeWidth={3}
+                points={history
+                  .map(
+                    (h, i) =>
+                      10 +
+                      (i * 780) / (history.length - 1) +
+                      "," +
+                      (107 - h.mastery),
+                  )
+                  .join(" ")}
+              />
+            </svg>
+          )}
+          <details>
+            <summary>
+              {history.length} graded assessments ·{" "}
+              {history.reduce((n, h) => n + h.misses, 0)} incorrect or partial
+              answers
+            </summary>
+            {history.map((h) => (
+              <p key={h.id}>
+                {h.date} · {h.difficulty} · {h.mode} · Score {h.score}% ·
+                Rolling mastery {h.mastery}% · {h.seconds} s elapsed
+              </p>
+            ))}
+          </details>
+        </>
+      )}
+    </>
   );
 }

@@ -29,9 +29,10 @@ def metrics(owner, start, end):
     activities = [
         a for a in p["activities"] if not a["corrected"] and a["day_id"] in ids
     ]
+    state = study()
     attempts = [
         a["score"]
-        for a in study()["attempts"]
+        for a in state["attempts"]
         if a["finished"]
         and start <= (a["study_date"] or personal_date(owner, a["finished"])) <= end
         and a["score"] is not None
@@ -49,6 +50,23 @@ def metrics(owner, start, end):
             date__range=(start, end), archived=False
         ).count(),
         "Below 80%": sum(score < 80 for score in attempts),
+        "Incorrect or partial answers": sum(
+            h["misses"]
+            for p in state["parts"]
+            for h in p["history"]
+            if start <= h["date"] <= end
+        ),
+        "Reviewed parts": sum(
+            any(start <= h["date"] <= end for h in part["history"])
+            for part in state["parts"]
+        ),
+        "Recalled parts": sum(
+            any(
+                start <= h["date"] <= end and h["mode"] == "recall"
+                for h in part["history"]
+            )
+            for part in state["parts"]
+        ),
         "Recorded days": len(days),
         "Required %": round(sum(scores) / len(scores)) if scores else None,
         "Activities": len(activities),
@@ -166,6 +184,14 @@ def mentor(job):
             for i in a["items"]
             if i["points"] is not None and i["points"] < 100
         ][:8]
+        context["recent_scores"] = [
+            a["score"] for a in state["attempts"] if a["finished"]
+        ][:8]
+        context["due"] = [
+            dict(title=p["title"], due=p["due"].isoformat())
+            for p in state["parts"]
+            if p["due"]
+        ][:20]
     if owner.preferences.get("shareGoals") is True:
         from extras.models import Challenge
         from planning.models import Goal

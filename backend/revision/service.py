@@ -393,6 +393,31 @@ def snapshot():
         samples = sorted(
             evidence.get(p["id"], []), key=lambda a: a["finished"], reverse=True
         )
+        history = []
+        for index, sample in enumerate(samples):
+            sample["mastery"] = round(
+                mean(a["score"] for a in samples[index : index + 5])
+            )
+            prior = samples[index + 1 : index + 6]
+            sample["prior_mastery"] = (
+                round(mean(a["score"] for a in prior)) if prior else None
+            )
+            history.append(
+                dict(
+                    id=sample["id"],
+                    date=sample["study_date"] or sample["finished"].date(),
+                    score=sample["score"],
+                    mastery=sample["mastery"],
+                    mode=sample["mode"],
+                    difficulty=sample["items"][0]["question"]["difficulty"],
+                    seconds=sum(r.get("seconds", 0) for r in sample["rounds"]),
+                    misses=sum(
+                        i["points"] is not None and i["points"] < 100
+                        for i in sample["items"]
+                    ),
+                )
+            )
+        p["history"] = history
         recall = [a["score"] for a in samples if a["mode"] == "recall"]
         mastery = round(mean(a["score"] for a in samples[:5])) if samples else None
         due = (
@@ -400,7 +425,7 @@ def snapshot():
             + timedelta(
                 days=(
                     intervals[min(len(intervals) - 1, len(samples) - 1)]
-                    if samples[0]["score"] >= 80
+                    if samples[0]["score"] >= 80 and (not recall or recall[0] >= 80)
                     else 1
                 )
             )

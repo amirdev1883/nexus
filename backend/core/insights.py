@@ -1,6 +1,8 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from statistics import mean
+from zoneinfo import ZoneInfo
 
+from django.utils.timezone import now
 from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -65,6 +67,34 @@ def aggregate(owner):
     values = [p["mastery"] for p in parts if p["count"]]
     due = sorted([p for p in parts if p["due"]], key=lambda p: p["due"])
     today = personal_date(owner)
+    local = now().astimezone(ZoneInfo(owner.zone))
+    alerts = reminders(owner)
+    for task in plan["tasks"]:
+        if (
+            task["day_id"] != plan["today"]
+            or task["completion"]
+            or task["archived"]
+            or not task["deadline"]
+        ):
+            continue
+        deadline = datetime.combine(today, task["deadline"], local.tzinfo)
+        if task["deadline"] < time.fromisoformat(str(owner.boundary)):
+            deadline += timedelta(days=1)
+        if task["reminder"] is not None and local >= deadline - timedelta(
+            minutes=task["reminder"]
+        ):
+            alerts.append(f"Due {deadline:%H:%M} · {task['title']}")
+    upcoming = sorted(
+        [
+            s
+            for s in plan["steps"] + plan["goals"]
+            if not s["archived"]
+            and not s.get("completion")
+            and s["target"]
+            and s["target"] >= today
+        ],
+        key=lambda s: s["target"],
+    )
     recent = [d for d in daily.values() if 0 <= (today - d["date"]).days < 7]
     awards = [
         dict(
@@ -96,7 +126,8 @@ def aggregate(owner):
             .order_by("-created")
             .values("title", "category")[:2]
         ],
-        reminders=reminders(owner),
+        reminders=alerts,
+        deadlines=[str(s["target"]) + " · " + s["title"] for s in upcoming[:4]],
         goals=[
             dict(id=g["id"], title=g["title"], progress=g["progress"])
             for g in plan["goals"]

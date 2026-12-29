@@ -53,3 +53,14 @@ class Reports(TestCase):
             run_one()
             self.assertNotIn("private context", str(stream.call_args))
             self.assertEqual(Message.objects.last().text, "Synthetic response")
+
+    def test_long_sleep_is_bounded(self):
+        Owner.objects.create(
+            username="sample", date_joined=datetime.fromisoformat("2026-09-20T14:00Z")
+        )
+        end = datetime.fromisoformat("2026-11-01T15:00Z")
+        tick(end)
+        self.assertEqual(Report.objects.filter(period="Daily").count(), 31)
+        tick(end)
+        self.assertEqual(Report.objects.filter(period="Daily").count(), 42)
+        self.assertEqual(Report.objects.filter(period="Monthly").count(), 2)

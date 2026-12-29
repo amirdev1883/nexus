@@ -100,3 +100,23 @@ class Recovery(TransactionTestCase):
             with self.assertRaises(InvalidToken):
                 load(root / "backup", key, "verify")
             self.assertTrue(Upload.objects.exists())
+
+
+class Bootstrap(TestCase):
+    def test_owner_setup(self):
+        import secrets
+        from unittest.mock import patch
+
+        from django.core.management import call_command
+
+        with (
+            patch("builtins.input", return_value="synthetic"),
+            patch(
+                "core.management.commands.owner.getpass",
+                return_value=secrets.token_hex(),
+            ),
+        ):
+            call_command("owner")
+            with self.assertRaises(CommandError):
+                call_command("owner")
+        self.assertEqual(Owner.objects.count(), 1)

@@ -118,7 +118,7 @@ def write(o, d):
         return save(
             Task,
             d,
-            common + " optional weight minutes priority category deadline",
+            common + " optional weight minutes priority category deadline reminder",
             day=day,
         )
     if kind == "routine":
@@ -169,11 +169,34 @@ def write(o, d):
             )
             d["main"] = True
         return save(Goal, d, common + " main target manual")
+    if kind == "roadmap":
+        goal = locked(Goal, d)
+        require(not goal.archived, "Restore the goal first.")
+        titles = [line.strip() for line in d["lines"].splitlines() if line.strip()]
+        require(
+            0 < len(titles) <= 200 and all(len(x) <= 180 for x in titles),
+            "Choose 1–200 titles up to 180 characters.",
+        )
+        offset = max(goal.step_set.values_list("position", flat=True), default=0)
+        Step.objects.bulk_create(
+            [
+                Step(goal=goal, title=name, position=offset + i)
+                for i, name in enumerate(titles, 1)
+            ]
+        )
+        goal.save()
+        return
     if kind == "step":
         if d.get("archived"):
             require(
                 not Step.objects.filter(parent_id=d["id"], archived=False).exists(),
                 "Archive children first.",
+            )
+            require(
+                not Step.objects.filter(
+                    prerequisite_id=d["id"], archived=False
+                ).exists(),
+                "Change dependent prerequisites first.",
             )
         return save(
             Step,
@@ -199,6 +222,7 @@ def write(o, d):
         if d.get("step")
         else None
     )
+    require(not (task and step), "Choose either a task or a roadmap step.")
     if step and step.prerequisite_id:
         require(
             Activity.objects.filter(step=step.prerequisite, corrected=None).exists(),

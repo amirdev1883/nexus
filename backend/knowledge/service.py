@@ -39,7 +39,7 @@ def extract(f):
 def write(o, d):
     k = d["kind"]
     if k == "subject":
-        return save(Subject, d, "title note archived color position")
+        return save(Subject, d, "title note archived color position icon")
     if k == "part":
         return save(
             Part,

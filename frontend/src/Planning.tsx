@@ -115,6 +115,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
     ["priority", "Priority", "text!", ["High", "Normal", "Low"]],
     ["category", "Category"],
     ["deadline", "Deadline", "time"],
+    ["reminder", "Remind before deadline (minutes)", "number"],
     ["weight", "Weight", "number!"],
     ["optional", "Optional", "checkbox"],
     note,
@@ -155,7 +156,16 @@ export function Planning({ page, name }: { page: string; name: string }) {
           </h3>
           <p>
             {[
-              t.blocked ? "Prerequisite pending" : "",
+              t.blocked
+                ? "Prerequisite pending"
+                : kind === "step" && !a
+                  ? roadmap.find(
+                      (s) =>
+                        s.goal_id === t.goal_id && !s.completion && !s.blocked,
+                    )?.id === t.id
+                    ? "Next milestone"
+                    : "Upcoming"
+                  : "",
               t.optional ? "Optional" : "",
               t.category,
               t.deadline?.slice(0, 5),
@@ -582,7 +592,21 @@ export function Planning({ page, name }: { page: string; name: string }) {
                           </p>
                         ))}
                     </details>
-                    {stepForm(g)}
+                    <div className="row">
+                      {stepForm(g)}
+                      <Form
+                        button="Import steps"
+                        fields={[
+                          ["lines", "One step title per line", "textarea!"],
+                        ]}
+                        submit={(v) => send("roadmap", v, g)}
+                      >
+                        <p>
+                          Append up to 200 steps. Existing progress stays in
+                          place.
+                        </p>
+                      </Form>
+                    </div>
                   </>
                 )}
               </section>

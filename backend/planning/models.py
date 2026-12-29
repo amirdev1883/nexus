@@ -33,6 +33,7 @@ class Task(Entry):
     minutes = m.PositiveIntegerField(default=0)
     priority = m.CharField(max_length=16, default="Normal")
     category = m.CharField(max_length=80, blank=True)
+    reminder = m.PositiveSmallIntegerField(null=True, blank=True)
     deadline = m.TimeField(blank=True, null=True)
 
     def clean(self):

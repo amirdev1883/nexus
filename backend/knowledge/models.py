@@ -6,6 +6,7 @@ from core.models import Record, Upload
 class Subject(Record):
     title = m.CharField(max_length=180)
     note = m.TextField(blank=True)
+    icon = m.CharField(max_length=12, blank=True, default="")
     color = m.CharField(max_length=12, default="#608cff")
     position = m.PositiveIntegerField(default=1)
     archived = m.BooleanField(default=False)

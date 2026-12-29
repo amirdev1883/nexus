@@ -384,8 +384,9 @@ export function Revision({ page }: { page: string }) {
                   {q.prompt}
                 </label>
                 <p>
-                  {topic(q.summary_id)} · {q.difficulty} · Saved{" "}
-                  {q.bookmarked?.slice(0, 10)} · {q.collection} {q.note}
+                  Created {q.created.slice(0, 10)} · {topic(q.summary_id)} ·{" "}
+                  {q.difficulty} · Saved {q.bookmarked?.slice(0, 10)} ·{" "}
+                  {q.collection} {q.note}
                 </p>
                 <div className="row">
                   {bookmark(q)}
@@ -420,6 +421,17 @@ export function Revision({ page }: { page: string }) {
             {attempt.finished && (
               <section className="panel stack">
                 <h2>Results · {score(attempt.score)}</h2>
+                {attempt.mastery != null && (
+                  <p>
+                    Mastery · {score(attempt.mastery)}{" "}
+                    {attempt.prior_mastery != null
+                      ? " · previously " + score(attempt.prior_mastery)
+                      : " · first evidence"}
+                  </p>
+                )}
+                <a href="#Achievements">
+                  See XP and daily cap in reward history →
+                </a>
                 {attempt.rounds.map((r: Row) => {
                   const scores = questions.filter(
                     (i) => i.batch === r.number && i.points !== null,
