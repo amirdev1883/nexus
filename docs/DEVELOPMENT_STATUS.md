@@ -20,3 +20,7 @@ feature/phase-3-knowledge · Source library, immutable summary versions, diagram
 ## Phase 4
 
 feature/phase-4-revision · Scoped quizzes, versioned answers, practice, grading review, recall evidence and scheduling.
+
+## Phase 5
+
+feature/phase-5-coaching · Mentor threads, editable memory, scheduled measured reports and approved proposals.

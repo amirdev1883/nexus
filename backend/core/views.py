@@ -92,6 +92,8 @@ def preferences(o, d):
     if o.boundary.tzinfo or o.boundary.second or o.boundary.microsecond:
         raise ValueError
     p = d["preferences"]
+    if "reportTime" in p:
+        time.fromisoformat(p["reportTime"])
     if not isinstance(p, dict) or len(str(p)) > 12000:
         raise ValueError
     o.preferences = p

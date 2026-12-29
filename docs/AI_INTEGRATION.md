@@ -89,3 +89,11 @@ The quiz scope transmits selected source texts, review and recent prompts.
 The explanation scope includes question, solution and review. The grade
 scope includes the response and rubric. Analysis uses completed answers.
 The exact scope names are quiz, explanation, grade and analysis.
+
+The mentor scope sends the latest 12 messages in the selected conversation.
+Memory and daily plan context require separate owner settings. The adapter
+requests streamed chat with usage reporting and the browser polls partial
+text during execution. The coach scope transmits only the report totals.
+Scheduled interpretation is off by default. One worker reconciles missed
+daily, weekly and monthly periods. Catch-up AI is limited to the most recent
+eligible date. Reports remain available locally without interpretation.

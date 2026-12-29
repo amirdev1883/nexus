@@ -20,3 +20,7 @@ No paid usage. Live compatibility unverified. Text transcripts required for imag
 ## Phase 4
 
 Live generation and grading unverified. Matching, time limits, adaptive difficulty, semantic duplicate checks and deeper assessment analytics remain open.
+
+## Phase 5
+
+Provider streaming and usage have no live verification. Mentor memory removal clears active memory only. Historical reports preserve measurements at issue time.

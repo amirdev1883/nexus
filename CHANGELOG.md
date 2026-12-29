@@ -29,3 +29,7 @@ is included in this phase.
 ## Phase 4
 
 ### Scoped quizzes, versioned answers, practice, grading review, recall evidence and scheduling.
+
+## Phase 5
+
+### Mentor threads, editable memory, scheduled measured reports and approved proposals.

@@ -84,3 +84,7 @@ sets, with normalized accepted text for blanks. Mastery is the mean of up
 to five recent graded non-practice attempts. Retention uses recall sessions
 after a 24 hour interval. Both exclude unresolved questions. These are
 preliminary estimates. Grades are retained as revisions.
+
+GET coaching/workspace returns the private chat, memory, period results,
+proposals and usage. POST coaching/change accepts ask, memory, forget,
+coach and decision. Accepting creates one optional task for today.
