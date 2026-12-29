@@ -87,7 +87,7 @@ before resubmitting. Workers do not automatically retry uncertain calls.
 
 The quiz scope transmits selected source texts, review and recent prompts.
 The explanation scope includes question, solution and review. The grade
-scope includes the response and rubric. Analysis uses completed answers.
+scope includes the response and rubric. Analysis uses completed graded answers and skips disputed questions. An interpretation request requires evidence and is deduplicated per attempt version.
 The exact scope names are quiz, explanation, grade and analysis.
 
 The mentor scope sends the latest 12 messages in the selected conversation.

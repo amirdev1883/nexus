@@ -436,7 +436,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Answer the questions.
 - [x] Receive immediate feedback.
 - [x] Review mistakes.
-- [ ] Receive AI performance analysis.
+- [x] Receive AI performance analysis.
 - [x] Update mastery and revision scheduling.
 - [x] Previous mistakes
 - [x] Time since last revision
@@ -544,7 +544,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Saved questions must remain available even when learning materials, generated summaries or AI providers change.
 
 ## 21. End-of-Quiz Experience
-- [ ] After completing a quiz, display a comprehensive results page.
+- [x] After completing a quiz, display a comprehensive results page.
 - [x] Score out of 100
 - [x] Correct answers
 - [x] Incorrect answers
@@ -557,7 +557,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Mastery changes
 - [x] Identified weaknesses
 - [x] Recommended revision topics
-- [ ] AI-generated performance feedback
+- [x] AI-generated performance feedback
 - [x] Generate More Questions
 - [x] Retry Incorrect Questions
 - [x] Review All Answers

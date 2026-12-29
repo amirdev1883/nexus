@@ -14,6 +14,8 @@ test("private owner session", async ({ page }) => {
   await expect(page.getByLabel(/Available study minutes/)).toHaveValue("25");
   await expect(page.getByLabel("Daily reset")).toHaveValue("05:15");
   await page.screenshot({ path: "/tmp/nexus-qa/settings.png" });
+  await page.goto("http://127.0.0.1:18947/#%zz");
+  await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
   await page.getByTitle("Sign out").click();
   await expect(page.getByLabel("Username")).toBeVisible();
 });

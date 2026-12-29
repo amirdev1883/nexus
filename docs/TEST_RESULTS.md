@@ -62,3 +62,18 @@ Validated provider responses against source numbers, rejected unsupported event 
 The combined backend suite passed 25 tests, including the subject rename and correction regression. OpenAPI validation and the migration drift check passed.
 
 Three React render tests passed for text equivalents, external image suppression and subject options. A populated Phase 9 test installation upgraded to 1b62de9 through extras 0002 and planning 0003. Checked 1,464 tasks, previous unassigned activities, upload references, grade, bookmark, summary versions and mastery. Browser workflows passed for the subject report and its analytics breakdown.
+
+The fresh f4ae7fd Compose build passed all 25 then-current backend tests
+and 11 Chromium journeys, including automated accessibility checks on 16
+sidebar destinations. Restart retained the grade, bookmark, memory and
+challenge. Verified an encrypted archive and restored to an unused
+installation in 31.9 seconds excluding final startup and inspection.
+The 366-day fixture retained original file bytes, permissions, 1,464 tasks,
+subject attribution, a linked news brief, two versions, saved grade, event,
+memory and corrected activity. Aggregation took 91.9 ms before and 100.8 ms
+after. Separately imported a portable export under a new synthetic owner and
+checked the uploaded bytes and linked task, subject, article and grade data.
+
+Follow-up checks passed 26 Django tests including delayed recall eligibility
+for secondary subjects, practice exclusion and analysis with isolated responses.
+Eleven Chromium journeys passed including opening an assessment from Analytics.

@@ -395,10 +395,9 @@ export function Extras({ page }: { page: string }) {
           <section className="panel stack">
             <h2>Reading brief</h2>
             <p>
-              Filter by topic or source with commas. A brief sends the first{" "}
-              {Math.min(20, articles.length)} matching public headlines, dates
-              and excerpts to your configured AI provider. Allow roughly two
-              minutes per story.
+              Separate topics or sources with commas. Requesting a brief sends
+              the headlines, dates and excerpts of up to 20 matching articles to
+              your AI provider. Allow roughly two minutes per story.
             </p>
             <button
               disabled={

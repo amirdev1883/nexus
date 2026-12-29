@@ -52,11 +52,11 @@ function ReadVersion({
   const { data, message } = useData<Row>("knowledge/summaries/" + id);
   if (!data) return <>{message}Loading summary…</>;
   return (
-    <>
+    <div className="stack">
       {message}
       <Summary row={data} />
       {edit?.(data)}
-    </>
+    </div>
   );
 }
 export function Version({ id }: { id: string }) {

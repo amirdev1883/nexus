@@ -66,7 +66,10 @@ export function Revision({ page }: { page: string }) {
     "revision/history?view=outline",
   );
   const [review, read] = useState(""),
-    [focus, open] = useState(""),
+    [focus, open] = useState(
+      () =>
+        new URLSearchParams(location.hash.split("?")[1]).get("attempt") ?? "",
+    ),
     [inspect, show] = useState(""),
     [included, include] = useState<string[]>([]),
     [filter, search] = useState(""),
@@ -421,7 +424,15 @@ export function Revision({ page }: { page: string }) {
                 ) : (
                   <div className="row">
                     <button onClick={() => read(p.id)}>Review summary</button>
-                    {p.count > 0 && generation(s, "recall", "Recall check")}
+                    {p.recall_after &&
+                      (Date.parse(p.recall_after) <= Date.now() ? (
+                        generation(s, "recall", "Recall check")
+                      ) : (
+                        <small>
+                          Recall available{" "}
+                          {new Date(p.recall_after).toLocaleString()}
+                        </small>
+                      ))}
                   </div>
                 )}
               </section>

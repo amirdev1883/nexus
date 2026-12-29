@@ -59,3 +59,5 @@ Added a repeatable historical recovery exercise, owner and storage safeguards, b
 - Added optional study subjects to activity reports and a time breakdown with original records. Planning migration 0003 preserves earlier activities as unassigned.
 
 - Added a readable progress ring label and isolated component checks in CI.
+
+- Fixed delayed recall eligibility on combined assessments and added direct assessment links from Analytics.

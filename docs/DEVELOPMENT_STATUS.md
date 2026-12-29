@@ -1,6 +1,6 @@
 # Development status
 
-**Post-readiness verification · feature/learning-and-coaching-evidence.** The source now includes working paths across phases 1–9. Original Phase 0 merged at 267a3ef. The replacement checkout passed GitHub Actions. Remote main at 7389e02 includes Phases 1–9 after PR #12. The follow-up covers assessment dates, combined and offline practice, coaching evidence, sourced study guides and optional reading briefs. See [handoff](HANDOFF.md) for order and commit IDs.
+**Post-readiness verification · feature/learning-and-coaching-evidence.** The source now includes working paths across phases 1–9. Original Phase 0 merged at 267a3ef. The replacement checkout passed GitHub Actions. Remote main at 7389e02 includes Phases 1–9 after PR #12. The follow-up covers assessment dates, combined and offline practice, per-part recall checks, coaching evidence, subject time, sourced study guides and optional reading briefs. See [handoff](HANDOFF.md) for order and commit IDs.
 
 The local workflows operate without an AI account. AI behavior has isolated adapter tests. Live calls remain disabled. [Acceptance](ACCEPTANCE.md) is pending. The [ledger](TASKS.md) includes partial features, optional technology candidates, live checks and deferred device scope. [Known issues](KNOWN_ISSUES.md) summarizes gaps.
 

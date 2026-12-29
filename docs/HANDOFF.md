@@ -4,7 +4,7 @@ Current branch `feature/learning-and-coaching-evidence`. The verified first read
 
 ## Current review order
 
-Remote main at 7389e02 includes [PR #12](https://github.com/amirdev1883/nexus/pull/12) and matches the Phase 9 checkpoint. Review only the follow-up branch against main. The first follow-up commits cover on-demand documents (a4f1069), combined and offline revision (e9a5be0) and dated evidence and coaching (53bceac). No previous PR needs to be reopened or merged again. Check the current remote base and CI before manual review. Deployment is separate.
+Remote main at 7389e02 includes [PR #12](https://github.com/amirdev1883/nexus/pull/12) and matches the Phase 9 checkpoint. Review only the follow-up branch against main. The first follow-up commits cover on-demand documents (a4f1069), combined and offline revision (e9a5be0), dated evidence and coaching (53bceac), study guides and reading briefs (9180c13), subject minutes (1b62de9) and component checks (f4ae7fd). No previous PR needs to be reopened or merged again. Check the current remote base and CI before manual review. Deployment is separate.
 
 ## Historical branch dependencies
 

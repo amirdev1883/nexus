@@ -575,6 +575,7 @@ function LearningCharts({ topics, dates }: { topics: Row[]; dates: string[] }) {
                 <option value="">All assessments</option>
                 <option value="recall">Delayed recall</option>
                 <option value="review">Review</option>
+                <option value="combined">Combined</option>
               </select>
             </label>
           </div>
@@ -612,14 +613,16 @@ function LearningCharts({ topics, dates }: { topics: Row[]; dates: string[] }) {
           )}
           <details>
             <summary>
-              {history.length} graded assessments ·{" "}
+              {history.length} graded{" "}
+              {history.length === 1 ? "assessment" : "assessments"} ·{" "}
               {history.reduce((n, h) => n + h.misses, 0)} incorrect or partial
               answers
             </summary>
             {history.map((h) => (
               <p key={h.id}>
                 {h.date} · {h.difficulty} · {h.mode} · Score {h.score}% ·
-                Rolling mastery {h.mastery}% · {h.seconds} s elapsed
+                Rolling mastery {h.mastery}% · {h.seconds} s elapsed{" "}
+                <a href={"#Quizzes?attempt=" + h.id}>Open assessment →</a>
               </p>
             ))}
           </details>

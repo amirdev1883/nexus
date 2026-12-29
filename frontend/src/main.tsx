@@ -400,15 +400,22 @@ function SettingsPage({
     </>
   );
 }
+function currentPage() {
+  try {
+    return (
+      decodeURIComponent(location.hash.slice(1).split("?")[0]) || "Dashboard"
+    );
+  } catch {
+    return "Dashboard";
+  }
+}
 function App() {
   const [owner, setOwner] = useState<Profile>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [compact, collapse] = useState(false);
-  const [page, navigate] = useState(
-    decodeURIComponent(location.hash.slice(1)) || "Dashboard",
-  );
+  const [page, navigate] = useState(currentPage);
   async function act(task: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -427,7 +434,7 @@ function App() {
   useEffect(() => {
     void act(refresh);
     window.onhashchange = () => {
-      navigate(decodeURIComponent(location.hash.slice(1)));
+      navigate(currentPage());
       setNotice("");
       setError("");
     };

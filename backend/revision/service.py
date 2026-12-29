@@ -183,9 +183,11 @@ def evaluate(job):
 
 def analyze(job):
     a = Attempt.objects.get(pk=job.args["attempt"])
+    if a.feedback or not a.finished or a.version != job.args.get("version", a.version):
+        return
     data = ai.generate(
         job,
-        "Explain measured performance and recommend topics to revise.",
+        "Explain measured performance and recommend topics to revise. Separate demonstrated skills from errors, support every claim with the supplied evidence and explain what to practice next.",
         [
             dict(
                 prompt=i.question.prompt,
@@ -199,8 +201,12 @@ def analyze(job):
         ],
         ai.obj(text=ai.text),
     )
-    a.feedback = data["text"]
-    a.save(update_fields=["feedback"])
+    if not Attempt.objects.filter(
+        id=a.id, version=a.version, finished=a.finished, feedback=""
+    ).update(feedback=data["text"]):
+        raise ai.Unavailable(
+            "This session changed during interpretation. Reopen results."
+        )
 
 
 def write(o, d):
@@ -254,10 +260,16 @@ def write(o, d):
             additional = [str(s.id) for s in others]
         minutes = int(d.get("minutes") or 0)
         require(0 <= minutes <= 180, "Set a target of up to 180 minutes.")
-        if d["difficulty"] == "Adaptive":
+        if d["difficulty"] == "Adaptive" or k == "recall":
             evidence = next(
-                (p for p in snapshot()["parts"] if p["id"] == summary.part_id), {}
+                (
+                    p
+                    for p in snapshot(outline=True)["parts"]
+                    if p["id"] == summary.part_id
+                ),
+                {},
             )
+        if d["difficulty"] == "Adaptive":
             baseline = evidence.get("mastery")
             d["difficulty"] = (
                 "Medium"
@@ -300,16 +312,10 @@ def write(o, d):
             a.save()
         else:
             if k == "recall":
-                previous = (
-                    Attempt.objects.filter(
-                        summary__part=summary.part, finished__isnull=False
-                    )
-                    .order_by("-finished")
-                    .first()
-                )
+                eligible = evidence.get("recall_after")
                 require(
-                    previous and previous.finished <= now() - timedelta(days=1),
-                    "Wait at least 24 hours after a completed session.",
+                    eligible and eligible <= now(),
+                    "Wait at least 24 hours after a graded assessment of this part.",
                 )
             a = Attempt.objects.create(
                 summary=summary, mode=k if k in ("recall", "combined") else "review"
@@ -352,7 +358,12 @@ def write(o, d):
         return
     if k == "analysis":
         a = Attempt.objects.get(pk=d["attempt"], finished__isnull=False)
-        return ai.queue("analysis", attempt=str(a.pk))
+        require(not a.feedback, "This assessment already has feedback.")
+        require(
+            a.item_set.filter(grade__isnull=False, question__disputed=False).exists(),
+            "Wait for a grade before requesting analysis.",
+        )
+        return ai.queue("analysis", attempt=str(a.pk), version=a.version)
     item = locked(Item, d)
     q = item.question
     if k == "answer":
@@ -572,6 +583,9 @@ def snapshot(*, outline=False):
             mastery=mastery,
             retention=round(mean(recall)) if recall else None,
             due=due,
+            recall_after=samples[0]["last_finished"] + timedelta(days=1)
+            if samples
+            else None,
             count=len(samples),
         )
     return dict(
