@@ -16,3 +16,7 @@ PR #3 CI passed. Four backend checks including DST transitions, template snapsho
 ## Phase 3
 
 Five backend tests including mock provider failures and spending denial. Built frontend and verified library through Chromium. PR #4 CI passed.
+
+## Phase 4
+
+Six backend tests passed including question redaction, rejected duplicate, evidence changes and retained grades. Browser verified submission, bookmark, reload and score. PR #5 CI green.

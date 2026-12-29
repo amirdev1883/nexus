@@ -16,3 +16,7 @@ One prerequisite per step. Calendar integration, layout customization and advanc
 ## Phase 3
 
 No paid usage. Live compatibility unverified. Text transcripts required for images and scanned PDFs. Large file processing and web ingestion need further work.
+
+## Phase 4
+
+Live generation and grading unverified. Matching, time limits, adaptive difficulty, semantic duplicate checks and deeper assessment analytics remain open.

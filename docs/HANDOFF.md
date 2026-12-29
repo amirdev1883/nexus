@@ -17,3 +17,7 @@ feature/phase-2-productivity on 570023b. Next add versioned sources and provider
 ## Phase 3
 
 feature/phase-3-knowledge on 5305a1b. Next add attempts and evidence linked to reviewed versions.
+
+## Phase 4
+
+feature/phase-4-revision on 058e46a. Next implement periodic reports and scoped coaching.

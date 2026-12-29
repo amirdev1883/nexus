@@ -1,0 +1,334 @@
+from datetime import timedelta
+from statistics import mean
+
+from django.db import transaction
+from django.db.models import Max
+from django.utils.timezone import now
+from rest_framework.exceptions import ValidationError
+
+from core.domain import require, rows
+from core.http import locked
+from knowledge import ai
+from knowledge.models import Job, Part, Source, Summary
+
+from .models import Attempt, Dispute, Grade, Item, Question
+
+
+def unique(s):
+    return " ".join(s.casefold().split())
+
+
+def validate(q):
+    options = q["options"]
+    answers = q["solution"]
+    if q["kind"] in ("single", "multi", "boolean", "scenario"):
+        require(
+            len(options) >= 2
+            and len(set(map(unique, options))) == len(options)
+            and set(answers) <= set(options),
+            "Invalid options",
+        )
+        if q["kind"] != "multi":
+            require(len(answers) == 1, "Expected one correct answer")
+    else:
+        require(not options, "Unexpected options")
+
+
+def generate(job):
+    args = job.args
+    summary = Summary.objects.get(pk=args["summary"])
+    count = args["count"]
+    source = Source.objects.filter(id__in=summary.sources, part=summary.part)
+    history = Question.objects.filter(summary__part=summary.part)
+    schema = ai.obj(
+        prompt=ai.text,
+        kind={"enum": args["types"]},
+        options={"type": "array", "items": ai.text, "maxItems": 10},
+        solution={
+            "type": "array",
+            "items": ai.text,
+            "minItems": 1,
+            "uniqueItems": True,
+        },
+        explanation=ai.text,
+    )
+    data = ai.generate(
+        job,
+        "Create fresh questions grounded in these materials. Use exact option strings for answers to single, multi, scenario or boolean. Empty options for blank (acceptable strings) and open (rubric and reference). If insufficient evidence return an empty list.",
+        dict(
+            material=list(source.values_list("text", flat=True)),
+            review=summary.text,
+            previous=list(
+                history.order_by("-created").values_list("prompt", flat=True)[:40]
+            ),
+            difficulty=args["difficulty"],
+            count=count,
+        ),
+        ai.obj(questions={"type": "array", "items": schema, "maxItems": count}),
+    )
+    if len(data["questions"]) != count:
+        raise ai.Unavailable("Insufficient material for this many fresh questions.")
+    with transaction.atomic():
+        attempt = Attempt.objects.select_for_update().get(pk=args["attempt"])
+        seen = set(map(unique, history.values_list("prompt", flat=True)))
+        batch = (attempt.item_set.aggregate(Max("batch"))["batch__max"] or 0) + 1
+        for q in data["questions"]:
+            validate(q)
+            key = unique(q["prompt"])
+            if key in seen:
+                raise ai.Unavailable("Question repeated. Try a smaller batch.")
+            seen.add(key)
+            question = Question.objects.create(
+                summary=summary, difficulty=args["difficulty"], **q
+            )
+            Item.objects.create(attempt=attempt, question=question, batch=batch)
+        attempt.finished = None
+        attempt.feedback = ""
+        attempt.version += 1
+        attempt.save()
+
+
+def detail(job):
+    question = Question.objects.get(id=job.args["question"])
+    if question.detail:
+        return
+    data = ai.generate(
+        job,
+        "Explain the answer and distractors with examples and references.",
+        dict(
+            question=question.prompt,
+            answers=question.solution,
+            options=question.options,
+            source=question.summary.text,
+        ),
+        ai.obj(text=ai.text),
+    )
+    question.detail = data["text"]
+    question.save(update_fields=["detail"])
+
+
+def evaluate(job):
+    item = Item.objects.get(pk=job.args["item"])
+    if item.grade_set.exists():
+        return
+    result = ai.generate(
+        job,
+        "Assess only against rubric. Give partial credit and explain.",
+        dict(
+            question=item.question.prompt,
+            rubric=item.question.solution,
+            response=item.response,
+        ),
+        ai.obj(
+            points={"type": "integer", "minimum": 0, "maximum": 100}, reason=ai.text
+        ),
+    )
+    with transaction.atomic():
+        item = Item.objects.select_for_update().get(pk=item.pk)
+        if not item.grade_set.exists():
+            Grade.objects.create(item=item, origin="AI rubric", **result)
+
+
+def analyze(job):
+    a = Attempt.objects.get(pk=job.args["attempt"])
+    data = ai.generate(
+        job,
+        "Explain measured performance and recommend topics to revise.",
+        list(
+            a.item_set.filter(question__disputed=False).values(
+                "question__prompt", "response", "grade__points"
+            )
+        ),
+        ai.obj(text=ai.text),
+    )
+    a.feedback = data["text"]
+    a.save(update_fields=["feedback"])
+
+
+def write(o, d):
+    k = d["kind"]
+    if k in ("quiz", "more", "recall"):
+        summary = Summary.objects.get(pk=d["summary"])
+        count = int(d["count"])
+        require(
+            1 <= count <= 20 and d["difficulty"] in ("Easy", "Medium", "Hard"),
+            "Choose 1–20 questions and a difficulty.",
+        )
+        types = ["single", "multi", "boolean", "blank", "scenario", "open"]
+        if d["type"] != "mixed":
+            require(d["type"] in types, "Unsupported type")
+            types = [d["type"]]
+        else:
+            types.remove("open")
+        if k == "more":
+            a = locked(Attempt, d)
+            require(a.summary == summary and a.finished, "Finish this round first.")
+            a.save()
+        else:
+            if k == "recall":
+                previous = (
+                    Attempt.objects.filter(
+                        summary__part=summary.part, finished__isnull=False
+                    )
+                    .order_by("-finished")
+                    .first()
+                )
+                require(
+                    previous and previous.finished <= now() - timedelta(days=1),
+                    "Wait at least 24 hours after a completed session.",
+                )
+            a = Attempt.objects.create(
+                summary=summary, mode="recall" if k == "recall" else "review"
+            )
+        return ai.queue(
+            "quiz",
+            attempt=str(a.id),
+            summary=str(summary.id),
+            count=count,
+            difficulty=d["difficulty"],
+            types=types,
+        )
+    if k == "practice":
+        qs = Question.objects.filter(pk__in=d["questions"], disputed=False).distinct()
+        require(0 < qs.count() <= 100, "Choose valid questions for practice.")
+        a = Attempt.objects.create(summary=qs.first().summary, mode="practice")
+        for q in qs:
+            Item.objects.create(question=q, attempt=a)
+        return {"id": a.id}
+    if k == "bookmark":
+        q = locked(Question, d)
+        q.saved = bool(d["saved"])
+        if q.saved and not q.bookmarked:
+            q.bookmarked = now()
+        q.note = d.get("note", q.note)
+        q.collection = d.get("collection", q.collection)
+        q.save()
+        return
+    if k == "analysis":
+        a = Attempt.objects.get(pk=d["attempt"], finished__isnull=False)
+        return ai.queue("analysis", attempt=str(a.pk))
+    item = locked(Item, d)
+    q = item.question
+    if k == "answer":
+        require(item.answered is None, "Already answered.")
+        response = d["response"]
+        require(
+            isinstance(response, list)
+            and 1 <= len(response) <= 10
+            and all(
+                isinstance(x, str) and 0 < len(x.strip()) <= 5000 for x in response
+            ),
+            "Enter an answer.",
+        )
+        if q.options:
+            require(set(response) <= set(q.options), "Select valid options.")
+        if q.kind != "multi":
+            require(len(response) == 1, "Select one answer.")
+        item.answered = now()
+        item.response = response
+        item.save()
+        if q.kind == "open":
+            try:
+                ai.queue("grade", item=str(item.pk))
+            except ValidationError:
+                # Keep the answer when grading is unavailable. The owner can retry.
+                pass
+        else:
+            score = (
+                100 * int(unique(response[0]) in map(unique, q.solution))
+                if q.kind == "blank"
+                else 100 * int(set(response) == set(q.solution))
+            )
+            Grade.objects.create(
+                item=item, points=score, reason=q.explanation, origin="Exact v1"
+            )
+        if not item.attempt.item_set.filter(answered=None).exists():
+            a = item.attempt
+            a.finished = now()
+            a.version += 1
+            a.save()
+        return
+    require(item.answered, "Submit an answer first.")
+    if k == "explain" and not q.detail:
+        return ai.queue("explanation", question=str(q.id))
+    if k == "grade" and not item.grade_set.exists():
+        return ai.queue("grade", item=str(item.id))
+    if k == "dispute":
+        Dispute.objects.create(item=item, reason=d["reason"])
+        q.disputed = True
+    elif k == "resolve":
+        require(
+            item.dispute_set.filter(resolved=None).exists(),
+            "Resolve the originally disputed item.",
+        )
+        points = int(d["points"])
+        require(0 <= points <= 100, "Grade out of 100")
+        Grade.objects.create(
+            item=item, points=points, reason=d["reason"], origin="Owner review"
+        )
+        item.dispute_set.filter(resolved=None).update(resolved=now())
+        q.disputed = Dispute.objects.filter(item__question=q, resolved=None).exists()
+    else:
+        require(False, "Unavailable action.")
+    q.version += 1
+    q.save()
+    item.save()
+
+
+def snapshot():
+    items = rows(Item)
+    questions = {q["id"]: q for q in rows(Question)}
+    attempts = rows(Attempt.objects.order_by("-created"))
+    grades = {}
+    for g in rows(Grade):
+        grades.setdefault(g["item_id"], []).append(g)
+    summaries = rows(Summary.objects.order_by("-created"))
+    parts = {s["id"]: s["part_id"] for s in summaries}
+    evidence = {}
+    by_attempt = {}
+    for i in items:
+        q = questions[i["question_id"]].copy()
+        if not i["answered"]:
+            for key in ["solution", "explanation", "detail", "note", "collection"]:
+                q.pop(key)
+        i["question"] = q
+        i["grades"] = grades.get(i["id"], [])
+        i["points"] = (
+            i["grades"][-1]["points"] if i["grades"] and not q["disputed"] else None
+        )
+        by_attempt.setdefault(i["attempt_id"], []).append(i)
+    for a in attempts:
+        batch = a["items"] = by_attempt.get(a["id"], [])
+        scores = [i["points"] for i in batch if i["points"] is not None]
+        a["score"] = round(mean(scores)) if scores else None
+        if a["finished"] and a["mode"] != "practice" and scores:
+            evidence.setdefault(parts[a["summary_id"]], []).append(a)
+    topics = rows(Part.objects.filter(archived=False, subject__archived=False))
+    for p in topics:
+        samples = evidence.get(p["id"], [])
+        recall = [a["score"] for a in samples if a["mode"] == "recall"]
+        mastery = round(mean(a["score"] for a in samples[:5])) if samples else None
+        due = (
+            samples[0]["finished"]
+            + timedelta(
+                days=(
+                    [1, 3, 7, 14, 30][min(4, len(samples) - 1)]
+                    if samples[0]["score"] >= 80
+                    else 1
+                )
+            )
+            if samples
+            else None
+        )
+        p.update(
+            mastery=mastery,
+            retention=round(mean(recall)) if recall else None,
+            due=due,
+            count=len(samples),
+        )
+    return dict(
+        parts=topics,
+        summaries=summaries,
+        attempts=[a for a in attempts if a["items"]],
+        jobs=rows(Job.objects.order_by("-created")[:10], "args"),
+    )
