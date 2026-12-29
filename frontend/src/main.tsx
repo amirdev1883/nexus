@@ -1,3 +1,5 @@
+import { Revision } from "./Revision";
+import { BookOpen, Bookmark, Brain } from "lucide-react";
 import { Library } from "./Library";
 import { LibraryBig } from "lucide-react";
 import { Planning } from "./Planning";
@@ -240,6 +242,9 @@ function App() {
     ["Main Goal", Flag],
     ["Side Goals", Layers],
     ["Subjects", LibraryBig],
+    ["Revision", BookOpen],
+    ["Quizzes", Brain],
+    ["Saved Questions", Bookmark],
     ["History", History],
     ["Settings", Settings],
   ] as const;
@@ -301,7 +306,9 @@ function App() {
         <div className="content">
           {message}
           <fieldset disabled={busy} aria-busy={busy}>
-            {page === "Subjects" ? (
+            {["Revision", "Quizzes", "Saved Questions"].includes(page) ? (
+              <Revision page={page} />
+            ) : page === "Subjects" ? (
               <Library />
             ) : page === "Settings" ? (
               <SettingsPage

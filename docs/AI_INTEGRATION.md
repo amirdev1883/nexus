@@ -84,3 +84,8 @@ applicable NEXUS_AI_INPUT_PER_M and NEXUS_AI_OUTPUT_PER_M in cents per
 million tokens. Set a hard cap at the provider too. The UI displays estimated
 USD amounts. Interrupted calls retain their reservation. Check actual charges
 before resubmitting. Workers do not automatically retry uncertain calls.
+
+The quiz scope transmits selected source texts, review and recent prompts.
+The explanation scope includes question, solution and review. The grade
+scope includes the response and rubric. Analysis uses completed answers.
+The exact scope names are quiz, explanation, grade and analysis.

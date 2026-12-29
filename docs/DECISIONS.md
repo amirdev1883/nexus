@@ -17,3 +17,7 @@ A dated plan is materialized on first access. Unmapped reports log effort withou
 ## Phase 3
 
 Keep original file bytes and extract supported text. One PostgreSQL queue and Compose worker for generation.
+
+## Phase 4
+
+Exclude practice and disputed items from mastery. Recall requires a delay. Grade revisions are append-only.

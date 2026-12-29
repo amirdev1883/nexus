@@ -167,6 +167,10 @@ def run_one():
         from .service import summarize
 
         handlers = {"summary": summarize}
+        from revision.service import analyze, detail, evaluate
+        from revision.service import generate as quiz
+
+        handlers.update(quiz=quiz, explanation=detail, grade=evaluate, analysis=analyze)
         handlers[job.kind](job)
         job.state = "complete"
     except Unavailable as e:

@@ -16,8 +16,8 @@ def library(request):
     return private(
         Response(
             dict(
-                subjects=rows(Subject.objects.order_by("position","created")),
-                parts=rows(Part.objects.order_by("position","created")),
+                subjects=rows(Subject.objects.order_by("position", "created")),
+                parts=rows(Part.objects.order_by("position", "created")),
                 sources=rows(Source),
                 summaries=rows(Summary.objects.order_by("-created")),
                 jobs=rows(Job.objects.order_by("-created")[:50], "args"),

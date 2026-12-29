@@ -39,3 +39,9 @@ Use synthetic data, private temporary storage and fake providers. Never use
 production credentials, uploads, database copies or a runner on the owner's
 production host for public CI. Follow the [data policy](../docs/DATA_POLICY.md)
 for owner-controlled recovery drills.
+
+Run `python backend/manage.py shell < tests/browser_fixture.py` once in
+the disposable test environment before each browser run. The fixture adds
+an unanswered synthetic assessment. The tests run a loopback server and
+use the built assets. CI starts the isolated Compose stack instead. Tests
+depend on an unauthenticated browser context and a fresh test database.

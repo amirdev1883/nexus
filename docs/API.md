@@ -74,3 +74,13 @@ GET knowledge/library returns subjects, parts, material, revision snapshots
 and recent AI job metadata. POST knowledge/change with kind subject, part,
 source, summary or edit. POST uploads as multipart file before adding a file
 source. A queued generation returns its durable job identifier.
+
+## Revision
+
+GET revision/history returns per-part scores, due times and attempts. POST
+revision/change with kind quiz, recall, answer, bookmark, more, practice,
+grade, dispute, resolve, explain or analysis. Objective grades use exact
+sets, with normalized accepted text for blanks. Mastery is the mean of up
+to five recent graded non-practice attempts. Retention uses recall sessions
+after a 24 hour interval. Both exclude unresolved questions. These are
+preliminary estimates. Grades are retained as revisions.

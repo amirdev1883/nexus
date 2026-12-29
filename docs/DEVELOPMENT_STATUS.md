@@ -16,3 +16,7 @@ feature/phase-2-productivity · Daily dashboard, weighted planner, schedules, ne
 ## Phase 3
 
 feature/phase-3-knowledge · Source library, immutable summary versions, diagrams and budgeted worker.
+
+## Phase 4
+
+feature/phase-4-revision · Scoped quizzes, versioned answers, practice, grading review, recall evidence and scheduling.
