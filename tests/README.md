@@ -1,0 +1,41 @@
+# Verification
+
+From the repository root run `python3 tests/check_repository.py` with
+Python 3.10+ and Git. No installation, credentials, network or services
+are required. The [CI workflow](../.github/workflows/repository.yml) runs
+the same checks on pull requests and pushes to main using read-only
+repository access.
+
+## Current scope
+
+- Required guides have titles and their simple inline relative file links
+  resolve inside the checkout. External URLs and heading anchors are outside
+  the check.
+- The specification retains its ordered sections 1 through 41.
+- The environment example uses reviewed defaults and blank private values.
+  Each key is mentioned in the deployment guide.
+- Representative private and generated paths are ignored, while the root
+  example, documentation, migrations and lockfiles can be tracked.
+- No indexed paths match the repository's own ignore rules.
+
+These checks cannot determine whether a guide preserves all requirements
+or identify every possible disclosure. Review content, links, staged files
+and public commit metadata manually. CI has no application tests in Phase 0.
+
+## Add tests with the owning workflow
+
+Keep local unit and component tests with their modules. Reserve this directory
+for repository-wide checks, integration scenarios and end-to-end journeys.
+
+| Feature | Evidence required as it ships |
+| --- | --- |
+| Foundation | Owner authentication and access denial, CSRF, preferences, laptop layout, fresh and upgraded PostgreSQL, export/import, isolated restore of records and files |
+| Planning | Personal-day boundaries, both daylight saving transitions, empty days, optional weights, corrections, duplicate requests and conflicting tabs |
+| Knowledge and AI | Safe uploads, preserved versions, denied consent, budget limits, malformed output and provider failure |
+| Assessment | No early answer disclosure, persisted attempts, scoring, disputes, retained bookmarks and delayed recall |
+| Scheduled work | Missed periods, concurrent retries, duplicate prevention and bounded catch-up |
+
+Use synthetic data, private temporary storage and fake providers. Never use
+production credentials, uploads, database copies or a runner on the owner's
+production host for public CI. Follow the [data policy](../docs/DATA_POLICY.md)
+for owner-controlled recovery drills.
