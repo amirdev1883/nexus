@@ -1,5 +1,10 @@
 # Test results
 
+## Long-history checkpoint
+
+One synthetic subject with 1,000 finished, single-question assessments returned 2,669,601 bytes for the existing revision outline. With unchanged grades and mastery the quiz projection returned 7,149 bytes, the review projection 709 bytes, and the saved view 21,387 bytes for ten questions. A 27-attempt automated regression covers crossing the page boundary, exact ID lookup, a bookmark on the oldest attempt, previous score, reward lookup and the prior outline contract. PostgreSQL 18 ran 37 tests. Full server aggregation and all saved questions can still grow with history.
+
+
 ## Desktop checkpoint · 2026-12-30
 
 - 36 Django tests on PostgreSQL 18, four React render checks and a production build passed. The original 13 browser journeys passed with the new desktop. The expanded run found an ambiguous Edit locator in the new test. Targeting the actual button fixed it. Both new journeys and both integrity journeys passed on rerun.

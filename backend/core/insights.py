@@ -222,6 +222,15 @@ def aggregate(owner):
 @api_view(["GET"])
 def insights(r):
     result = aggregate(r.user)
+    if r.query_params.get("view") == "reward":
+        target = r.query_params.get("attempt")
+        points = sum(
+            award["points"]
+            for d in result["days"]
+            for award in d["awards"]
+            if str(award["source"]) == target and "part" in award
+        )
+        return private(Response({"points": points}))
     if r.query_params.get("view") == "week":
         today = personal_date(r.user)
         result["latest_score"] = next(

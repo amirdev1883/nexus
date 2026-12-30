@@ -467,3 +467,91 @@ class Learning(TestCase):
             with self.assertRaises(ValidationError):
                 write(owner, request)
             self.assertEqual(Job.objects.count(), 1)
+
+
+class ScaledHistory(TestCase):
+    def test_window_keeps_original_and_previous_evidence(self):
+        from datetime import timedelta
+
+        from django.utils.timezone import now
+
+        from .models import Attempt, Question
+
+        o = Owner.objects.create(username="sample")
+        self.client.force_login(o)
+        part = Part.objects.create(
+            title="Study", subject=Subject.objects.create(title="Subject")
+        )
+        s = Summary.objects.create(part=part, text="Example", origin="Owner")
+        end = now()
+        attempts = Attempt.objects.bulk_create(
+            [
+                Attempt(
+                    summary=s,
+                    finished=end - timedelta(seconds=26 - index),
+                    study_date=end.date(),
+                )
+                for index in range(27)
+            ]
+        )
+        questions = Question.objects.bulk_create(
+            [
+                Question(
+                    summary=s,
+                    kind="blank",
+                    difficulty="Easy",
+                    solution=["A"],
+                    prompt=str(i),
+                    saved=i == 0,
+                    explanation="Reason " * 300,
+                )
+                for i in range(27)
+            ]
+        )
+        items = Item.objects.bulk_create(
+            [
+                Item(
+                    question=q,
+                    attempt=a,
+                    response=["A"],
+                    answered=a.finished - timedelta(seconds=5),
+                )
+                for a, q in zip(attempts, questions, strict=True)
+            ]
+        )
+        Grade.objects.bulk_create(
+            [Grade(item=i, points=100, origin="Exact v1") for i in items]
+        )
+        url = "/api/v1/revision/history?view="
+
+        def read(view):
+            response = self.client.get(url + view)
+            self.assertEqual(response.status_code, 200)
+            data = response.json()
+            self.assertEqual(data["parts"][0]["mastery"], 100)
+            self.assertEqual(data["parts"][0]["count"], 27)
+            return data
+
+        initial = read("quiz")
+        self.assertEqual(len(initial["index"]), 25)
+        self.assertEqual(len(initial["attempts"]), 1)
+        self.assertEqual(initial["previous"], 100)
+        self.assertTrue(initial["more"])
+        older = read("quiz&offset=25")
+        self.assertEqual(len(older["index"]), 2)
+        self.assertFalse(older["more"])
+        exact = read("quiz&attempt=" + str(attempts[0].id))
+        self.assertEqual(exact["attempts"][0]["id"], str(attempts[0].pk))
+        self.assertEqual(read("saved")["saved"][0]["question"]["prompt"], "0")
+        self.assertEqual(read("review")["attempts"], [])
+        self.assertEqual(len(read("outline")["attempts"]), 27)
+        self.assertLess(
+            len(self.client.get(url + "quiz").content),
+            len(self.client.get(url + "outline").content) // 3,
+        )
+        self.assertEqual(
+            self.client.get(
+                "/api/v1/insights?view=reward&attempt=" + str(attempts[0].id)
+            ).json()["points"],
+            15,
+        )

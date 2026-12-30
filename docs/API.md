@@ -1,5 +1,10 @@
 # API design
 
+## Revision projections
+
+Authenticated GET revision/history keeps the full response and existing outline view. The browser uses three smaller projections. With view=review, return part metrics and summary metadata without attempts. With view=quiz, return one attempt, its previous comparable score, and an index window of up to 25 attempts. Use offset for the window and attempt for an exact ID, including older records outside it. With view=saved, return the latest answered instance of each bookmarked question across all attempts. These projections omit per-part chart history. Mastery is calculated before projection. GET insights?view=reward&attempt=ID returns the sum of that attempt’s awarded points under the existing per-day cap.
+
+
 ## Desktop evidence and worker controls
 
 Daily insights include links to dated assessments and their actual scores. The best day is selected by logged minutes, newest on ties. Correcting an activity removes its contribution. Corrections, hard assessments and recall gains are badges only. Weekly views keep only counts and aggregates. Preferences accept quality (Eco, Balanced, High) and booleans pauseAI, pauseFeeds and pauseReports. All three default to false. Installation-wide sharing and spending gates still apply.
