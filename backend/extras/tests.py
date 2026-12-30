@@ -19,6 +19,14 @@ class Extras(TestCase):
         )
         self.assertFalse(reminders(o, datetime.fromisoformat("2026-12-09T14:55Z")))
 
+    def test_date_coverage(self):
+        from .service import evidenced_date
+
+        for text in ("On 12 January 2026", "January 12, 2026", "2026-01-12"):
+            self.assertTrue(evidenced_date("2026-01-12", text))
+        for text in ("1/12/26", "2026-01-121", "January 2026"):
+            self.assertFalse(evidenced_date("2026-01-12", text))
+
     def test_news(self):
         feed = Feed.objects.create(title="The Verge")
         payload = b'<rss version="2.0"><channel><item><title>Example</title><link>https://example.org/item</link></item><item><title>Missing</title></item></channel></rss>'

@@ -132,6 +132,19 @@ def refresh():
         Feed.objects.filter(pk=feed.pk).update(checked=now(), status=status)
 
 
+def evidenced_date(value: str, passage: str) -> bool:
+    import re
+
+    day = datetime.strptime(value, "%Y-%m-%d")
+    forms = [value]
+    for month in [day.strftime("%b"), day.strftime("%B")]:
+        for n in {str(day.day), day.strftime("%d")}:
+            forms.extend([f"{month} {n}, {day.year}", f"{n} {month} {day.year}"])
+    return any(
+        re.search(r"\b" + re.escape(form) + r"\b", passage, re.I) for form in forms
+    )
+
+
 def brief(job):
     articles = list(Article.objects.filter(pk__in=job.args["articles"]).order_by("id"))
     source = {
@@ -163,7 +176,7 @@ def brief(job):
         job,
         "Select only important developments from these public news excerpts. Combine duplicate coverage into one story, cite its numbered sources and use each source at most once. "
         "Exclude clickbait and unsupported claims. Return an empty list if needed. Explain significance and uncertainty. "
-        "Give the event date only when explicitly stated as YYYY-MM-DD in a title or excerpt, otherwise null. Publication dates do not establish event dates.",
+        "Give the event date in ISO format only when explicitly stated as YYYY-MM-DD or with an English month name, day and year in a title or excerpt, otherwise null. Publication dates do not establish event dates.",
         source,
         ai.obj(
             stories={"type": "array", "items": story, "maxItems": job.args["limit"]}
@@ -180,9 +193,9 @@ def brief(job):
         seen.update(refs)
         if item["event_date"]:
             value = item["event_date"]
-            datetime.strptime(value, "%Y-%m-%d")
             if not any(
-                value in source[i]["title"] or value in source[i]["excerpt"]
+                evidenced_date(value, source[i]["title"])
+                or evidenced_date(value, source[i]["excerpt"])
                 for i in refs
             ):
                 raise ai.Unavailable(

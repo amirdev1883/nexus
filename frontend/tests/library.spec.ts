@@ -20,10 +20,16 @@ test("versioned material", async ({ page }) => {
   await form
     .getByLabel("Text or transcript")
     .fill("Half equals one of two equal portions.");
+  await form
+    .getByLabel("Optional HTTPS source")
+    .fill("https://example.org/halves");
   await form.getByText("Save", { exact: true }).click();
   await expect(page.getByText("Example · ready")).toBeVisible();
   await page.getByRole("button", { name: "Write summary" }).click();
-  await form.getByLabel("Summary").fill("Two equal parts");
+  await form
+    .getByLabel("Summary")
+    .fill("Two equal parts\n\n|Fraction|Decimal|\n|---|---|\n|1/2|0.5|");
+  await form.getByLabel("Diagram").fill("Whole -> Half\nWhole -> Other half");
   await form.getByText("Save", { exact: true }).click();
   await expect(
     page.getByRole("article").filter({ hasText: "Two equal parts" }),
@@ -34,6 +40,10 @@ test("versioned material", async ({ page }) => {
   ).toBeVisible();
   await page.getByText("Material 1 · Example").click();
   await page.getByText("Example · ready").click();
+  await expect(page.getByRole("link", { name: /Open source/ })).toHaveAttribute(
+    "href",
+    "https://example.org/halves",
+  );
   await expect(
     page.getByText("Half equals one of two equal portions."),
   ).toBeVisible();
@@ -47,5 +57,23 @@ test("versioned material", async ({ page }) => {
   await expect(
     page.getByRole("article").filter({ hasText: "Two equal parts" }),
   ).toBeVisible();
+  await expect(page.getByRole("table")).toBeVisible();
+  await expect(page.getByText("Other half", { exact: true })).toHaveCount(2);
   await page.screenshot({ path: "/tmp/nexus-qa/library.png" });
+  await page.getByRole("button", { name: "Edit part" }).click();
+  await form.getByLabel("Archive").check();
+  await form.getByText("Save", { exact: true }).click();
+  await expect(page.getByRole("button", { name: title })).toHaveCount(0);
+  await page.getByLabel("Include archived").check();
+  await page.getByRole("button", { name: title }).click();
+  await expect(page.getByText(/Archived. Restore/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add material" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Edit part" }).click();
+  await form.getByLabel("Archive").uncheck();
+  await form.getByText("Save", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Add material" }),
+  ).toBeVisible();
 });

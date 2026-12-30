@@ -1,5 +1,10 @@
 # Database design
 
+## Additive learning evidence migrations
+
+`knowledge.0003_job_progress` and `revision.0004_answer_assistance` each add one nullable field. No backfill, default credit, or record replacement. Older rows retain NULL. Apply through the reviewed update workflow with a verified pre-upgrade backup. Keep the old release and its archive together. Restoration and portable import compare migration sets exactly. For rollback, recover the matching release into a separate unused root. Never reverse these columns on a populated installation. Preserve newer writes for reconciliation.
+
+
 PostgreSQL is the authoritative database. The migration history in each Django module is authoritative. The following logical model groups related concepts. Follow the [data policy](DATA_POLICY.md) before any change.
 
 ## Entities and relationships

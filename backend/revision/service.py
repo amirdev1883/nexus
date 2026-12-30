@@ -1,3 +1,5 @@
+import re
+from collections import Counter
 from datetime import datetime, timedelta
 from statistics import mean
 
@@ -19,13 +21,37 @@ def unique(s):
     return " ".join(s.casefold().split())
 
 
+def signature(text: str) -> tuple[str, ...]:
+    # Ignore cosmetic punctuation but preserve operators, numbers and order.
+    return tuple(re.findall(r"\w+|[^\w\s?!,;:]", text.casefold().strip().rstrip(".")))
+
+
+def repeats(key: tuple[str, ...], seen: set[tuple[str, ...]]) -> bool:
+    if key in seen:
+        return True
+    if len(key) < 9:
+        return False
+    words = set(key)
+    return any(
+        len(words.intersection(other)) >= 0.9 * len(words.union(other))
+        for other in seen
+        if abs(len(other) - len(key)) <= 2
+    )
+
+
 def validate(q):
     options = q["options"]
     answers = q["solution"]
+    require(
+        bool(answers)
+        and all(s.strip() for s in [q["prompt"], q["explanation"], *options, *answers])
+        and len(set(map(unique, answers))) == len(answers),
+        "Give distinct, non-empty answers and readable feedback.",
+    )
     if q["kind"] == "matching":
         require(
             2 <= len(options) == len(answers) <= 8
-            and len(set(options)) == len(options),
+            and len(set(map(unique, options))) == len(options),
             "Give one pair per label.",
         )
     elif q["kind"] in ("single", "multi", "boolean", "scenario"):
@@ -106,14 +132,14 @@ def generate(job):
         raise ai.Unavailable("Insufficient material for this many fresh questions.")
     with transaction.atomic():
         attempt = Attempt.objects.select_for_update().get(pk=args["attempt"])
-        seen = set(map(unique, history.values_list("prompt", flat=True)))
+        seen = set(map(signature, history.values_list("prompt", flat=True)))
         batch = (attempt.item_set.aggregate(Max("batch"))["batch__max"] or 0) + 1
         for q in data["questions"]:
             q = q.copy()
             target = scope[q.pop("version")] if combined else summary
             validate(q)
-            key = unique(q["prompt"])
-            if key in seen:
+            key = signature(q["prompt"])
+            if not key or repeats(key, seen):
                 raise ai.Unavailable("Question repeated. Try a smaller batch.")
             seen.add(key)
             question = Question.objects.create(
@@ -140,6 +166,17 @@ def generate(job):
         attempt.save()
 
 
+EXPLANATION = {
+    "concept": "Core concept",
+    "correct": "Why the answer works",
+    "alternatives": "Alternatives and why they fail",
+    "example": "Worked example",
+    "misconceptions": "Common pitfalls",
+    "reference": "Where to look in the review",
+    "related": "What to review next",
+}
+
+
 def detail(job):
     question = Question.objects.get(id=job.args["question"])
     if question.detail:
@@ -153,9 +190,19 @@ def detail(job):
             options=question.options,
             source=question.summary.text,
         ),
-        ai.obj(text=ai.text),
+        ai.obj(
+            **dict.fromkeys(EXPLANATION, {**ai.text, "pattern": r"\S"}),
+            diagram={"type": "string", "maxLength": 1200},
+        ),
     )
-    question.detail = data["text"]
+    blocks = [f"### {title}\n\n{data[field]}" for field, title in EXPLANATION.items()]
+    if data["diagram"].strip():
+        blocks.append(
+            "### Diagram\n\n\u0060\u0060\u0060text\n"
+            + data["diagram"]
+            + "\n\u0060\u0060\u0060"
+        )
+    question.detail = "\n\n".join(blocks)
     question.save(update_fields=["detail"])
 
 
@@ -386,6 +433,12 @@ def write(o, d):
             require(set(response) <= set(q.options), "Select valid options.")
         if q.kind not in ("multi", "matching"):
             require(len(response) == 1, "Select one answer.")
+        require(len(set(response)) == len(response), "Select each answer once.")
+        item.assistance = d.get("assistance") or None
+        require(
+            item.assistance in (None, "Independent", "Hints", "Guided"),
+            "Select a valid assistance level.",
+        )
         item.answered = now()
         item.response = response
         item.save()
@@ -461,6 +514,7 @@ def snapshot(*, outline=False):
     from core.models import Owner
 
     prefs = Owner.objects.values_list("preferences", flat=True).first() or {}
+    window = prefs.get("masteryWindow", 5)
     intervals = [int(x) for x in prefs.get("intervals", "1,3,7,14,30").split(",")]
     items = rows(Item)
     questions = {q["id"]: q for q in rows(Question)}
@@ -541,9 +595,9 @@ def snapshot(*, outline=False):
         history = []
         for index, sample in enumerate(samples):
             sample["mastery"] = round(
-                mean(a["score"] for a in samples[index : index + 5])
+                mean(a["score"] for a in samples[index : index + window])
             )
-            prior = samples[index + 1 : index + 6]
+            prior = samples[index + 1 : index + window + 1]
             sample["prior_mastery"] = (
                 round(mean(a["score"] for a in prior)) if prior else None
             )
@@ -565,8 +619,35 @@ def snapshot(*, outline=False):
                 )
             )
         p["history"] = history
+        marks = [
+            item
+            for sample in samples
+            for item in sample["items"]
+            if item["points"] is not None
+            and (sample["finished"] or item["batch"] <= sample["rounds"][-1]["number"])
+        ]
+        # Show context separately. Assistance and difficulty are never unearned credit.
+        levels = Counter(i["question"]["difficulty"] for i in marks)
+        support = Counter(i["assistance"] or "Unknown" for i in marks)
+        p["signals"] = dict(
+            window=window,
+            levels=levels,
+            assistance=support,
+            missed_sessions=sum(h["misses"] > 0 for h in history),
+            consistent=sum(h["score"] >= 80 for h in history[:window]),
+            observed=min(len(samples), window),
+            band="Unassessed"
+            if not samples
+            else "Building"
+            if samples[0]["mastery"] < 60
+            else "Developing"
+            if samples[0]["mastery"] < 80
+            else "Proficient"
+            if samples[0]["mastery"] < 95
+            else "Strong",
+        )
         recall = [a["score"] for a in samples if a["mode"] == "recall"]
-        mastery = round(mean(a["score"] for a in samples[:5])) if samples else None
+        mastery = round(mean(a["score"] for a in samples[:window])) if samples else None
         due = (
             samples[0]["last_finished"]
             + timedelta(

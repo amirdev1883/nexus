@@ -1,5 +1,10 @@
 # Decisions
 
+## Learning evidence · 2026-12-30
+
+A configurable rolling average remains distinct from the raw grade and delayed recall. Report help, difficulty, missed sessions, coverage and consistency alongside mastery so a self-report never changes credit. Preserve original versions and measured period totals. Do not infer an owner's availability from a personal profile. Mentor calendar and material disclosure are separately opt-in. Use plain text and local markup for educational diagrams. No executable diagram interpreter or external image fetch.
+
+
 - Fetch the public event ref into a repository matching the digest length.
   Check the resulting revision against the event before executing source.
   The original checkout treated the 64-character pull revision as an unknown ref.

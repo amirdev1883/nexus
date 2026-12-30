@@ -30,14 +30,24 @@ export function Summary({ row }: { row: Row }) {
       )}
       <Discuss key={row.id} excerpt={row.text} />
       {row.diagram.length > 0 && (
-        <div className="row">
-          {row.diagram.map((text: string, i: number) => (
-            <div key={i} className="row">
-              {i > 0 && <ArrowRight />}
-              <div className="panel">{text}</div>
-            </div>
-          ))}
-        </div>
+        <figure className="flow">
+          <figcaption>Concept flow</figcaption>
+          <ol>
+            {row.diagram.map((text: string, i: number) => {
+              const nodes = text.split(/\s+(?:->|→)\s+/);
+              return (
+                <li key={i}>
+                  {nodes.map((node, j) => (
+                    <span key={j}>
+                      {j > 0 && <ArrowRight aria-label="leads to" />}
+                      <b>{node}</b>
+                    </span>
+                  ))}
+                </li>
+              );
+            })}
+          </ol>
+        </figure>
       )}
     </>
   );
@@ -64,10 +74,16 @@ export function Version({ id }: { id: string }) {
 }
 function Original({ id }: { id: string }) {
   const { data, message } = useData<Row>("knowledge/sources/" + id);
+  const link = data?.text?.match(/^Source · (https:\/\/[^\s]+)$/m)?.[1];
   return (
     <>
       {message}
       <article>{data?.text ?? "Loading material…"}</article>
+      {link && (
+        <a href={link} target="_blank" rel="noreferrer">
+          Open source · {link}
+        </a>
+      )}
     </>
   );
 }
@@ -92,14 +108,52 @@ function Expand({
     </details>
   );
 }
-export function Jobs({ jobs }: { jobs: Row[] }) {
+export function Jobs({
+  jobs,
+  refresh,
+}: {
+  jobs: Row[];
+  refresh?: () => Promise<boolean>;
+}) {
+  const [waiting, set] = useState(false),
+    [error, fail] = useState("");
+  async function retry(job: Row) {
+    set(true);
+    fail("");
+    try {
+      await api("knowledge/change", { kind: "retry", id: job.id });
+      await refresh?.();
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      set(false);
+    }
+  }
   return (
     <details open={jobs[0]?.state === "failed"}>
       <summary>AI activity · {jobs[0]?.state || "No requests"}</summary>
+      {error && <p role="alert">{error}</p>}
       {jobs.map((j) => (
         <div className="line" key={j.id}>
           {j.kind} · {j.state} {j.error} {j.model} · {j.tokens} tokens · $
           {(j.micros / 1000000).toFixed(5)}
+          {j.state === "running" && j.progress != null && (
+            <progress
+              aria-label="Processing sections"
+              max={100}
+              value={j.progress}
+            />
+          )}
+          {refresh &&
+            j.state === "failed" &&
+            !j.tokens &&
+            !j.micros &&
+            !j.model &&
+            ["summary", "grade", "explanation", "coach"].includes(j.kind) && (
+              <button disabled={waiting} onClick={() => retry(j)}>
+                Retry {j.kind} · may incur cost
+              </button>
+            )}
         </div>
       ))}
     </details>
@@ -120,8 +174,20 @@ export function Library() {
   }, [data]);
   if (!data) return <>{message}Loading library…</>;
   const { subjects, parts, sources, summaries, jobs } = data;
-  const part =
-    parts.find((x) => x.id === pid) ?? parts.find((p) => !p.archived);
+  const visibleParts = parts.filter((p) => {
+    const s = subjects.find((x) => x.id === p.subject_id);
+    return (
+      s &&
+      (archived || (!p.archived && !s.archived)) &&
+      [p.title, s.title, p.note, s.note]
+        .join(" ")
+        .toLowerCase()
+        .includes(q.trim().toLowerCase())
+    );
+  });
+  const part = visibleParts.find((x) => x.id === pid) ?? visibleParts[0];
+  const locked =
+    part?.archived || subjects.find((s) => s.id === part?.subject_id)?.archived;
   const versions = summaries.filter((s) => s.part_id === part?.id);
   function author(version?: Row) {
     if (!part) return null;
@@ -130,7 +196,11 @@ export function Library() {
         button={version ? "Edit summary" : "Write summary"}
         fields={[
           ["text", "Summary", "textarea!"],
-          ["diagram", "Diagram · one step per line", "textarea"],
+          [
+            "diagram",
+            "Diagram · one step or condition -> result per line",
+            "textarea",
+          ],
         ]}
         initial={{ text: version?.text, diagram: version?.diagram.join("\n") }}
         submit={(v) =>
@@ -195,17 +265,11 @@ export function Library() {
                   }}
                 >
                   {s.icon} {s.title}
+                  {s.archived && " · Archived"}
                 </h2>
                 <p>{s.note}</p>
-                {parts
-                  .filter(
-                    (p) =>
-                      p.subject_id === s.id &&
-                      (archived || !p.archived) &&
-                      (p.title + s.title)
-                        .toLowerCase()
-                        .includes(q.toLowerCase()),
-                  )
+                {visibleParts
+                  .filter((p) => p.subject_id === s.id)
                   .map((p) => (
                     <button
                       key={p.id}
@@ -213,10 +277,11 @@ export function Library() {
                       onClick={() => select(p.id)}
                     >
                       {p.title}
+                      {p.archived && " · Archived"}
                     </button>
                   ))}
                 <div className="row">
-                  {edit("part", undefined, s.id)}
+                  {!s.archived && edit("part", undefined, s.id)}
                   {edit("subject", s)}
                 </div>
               </section>
@@ -231,61 +296,68 @@ export function Library() {
                   {edit("part", part)}
                 </div>
                 <p>{part.note}</p>
-                <div className="row">
-                  <Form
-                    primary
-                    button="Add material"
-                    fields={[
-                      title,
-                      ["text", "Text or transcript", "textarea"],
-                      ["reference", "Optional HTTPS source", "url"],
-                      ["file", "Optional original", "file"],
-                    ]}
-                    submit={async (d) => {
-                      const { file, ...values } = d as {
-                        file: File;
-                        text: string;
-                        title: string;
-                      };
-                      let upload;
-                      if (file?.size) {
-                        const fd = new FormData();
-                        fd.append("file", file);
-                        upload = (await api<Row>("uploads", fd)).id;
+                {locked ? (
+                  <p>
+                    Archived. Restore the subject and part before adding
+                    materials or versions.
+                  </p>
+                ) : (
+                  <div className="row">
+                    <Form
+                      primary
+                      button="Add material"
+                      fields={[
+                        title,
+                        ["text", "Text or transcript", "textarea"],
+                        ["reference", "Optional HTTPS source", "url"],
+                        ["file", "Optional original", "file"],
+                      ]}
+                      submit={async (d) => {
+                        const { file, ...values } = d as {
+                          file: File;
+                          text: string;
+                          title: string;
+                        };
+                        let upload;
+                        if (file?.size) {
+                          const fd = new FormData();
+                          fd.append("file", file);
+                          upload = (await api<Row>("uploads", fd)).id;
+                        }
+                        return submit({
+                          kind: "source",
+                          part: part.id,
+                          upload,
+                          ...values,
+                        });
+                      }}
+                    />
+                    <button
+                      onClick={() => submit({ kind: "summary", part: part.id })}
+                    >
+                      Generate AI summary
+                    </button>
+                    <Form
+                      button="Refine with AI"
+                      fields={[
+                        [
+                          "focus",
+                          "Section to expand, simplify or illustrate with examples",
+                          "textarea!",
+                        ],
+                      ]}
+                      submit={(values) =>
+                        submit({ kind: "summary", part: part.id, ...values })
                       }
-                      return submit({
-                        kind: "source",
-                        part: part.id,
-                        upload,
-                        ...values,
-                      });
-                    }}
-                  />
-                  <button
-                    onClick={() => submit({ kind: "summary", part: part.id })}
-                  >
-                    Generate AI summary
-                  </button>
-                  <Form
-                    button="Refine with AI"
-                    fields={[
-                      [
-                        "focus",
-                        "Section to expand, simplify or illustrate with examples",
-                        "textarea!",
-                      ],
-                    ]}
-                    submit={(values) =>
-                      submit({ kind: "summary", part: part.id, ...values })
-                    }
-                  >
-                    <p>
-                      Creates a new summary from this part’s readable materials.
-                      All previous versions are kept.
-                    </p>
-                  </Form>
-                  {!versions.length && author()}
-                </div>
+                    >
+                      <p>
+                        Creates a new summary from this part’s readable
+                        materials. All previous versions are kept.
+                      </p>
+                    </Form>
+                    {!versions.length && author()}
+                  </div>
+                )}
                 {sources
                   .filter((s) => s.part_id === part.id)
                   .map((s) => (
@@ -306,17 +378,21 @@ export function Library() {
                   label={"Summary v" + (versions.length - i)}
                   initial={!i}
                 >
-                  <ReadVersion id={s.id} edit={!i ? author : undefined} />
+                  <ReadVersion
+                    id={s.id}
+                    edit={!i && !locked ? author : undefined}
+                  />
                 </Expand>
               ))}
             </>
           ) : (
             <p className="panel">
-              Create a subject and add its first part to start collecting
-              material.
+              {q.trim()
+                ? "No matching parts. Clear your search or include archived materials."
+                : "Create a subject and add its first part to start collecting material."}
             </p>
           )}
-          <Jobs jobs={jobs} />
+          <Jobs jobs={jobs} refresh={refresh} />
         </section>
       </div>
     </div>

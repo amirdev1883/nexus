@@ -145,6 +145,21 @@ def tick(instant=None):
         date += timedelta(days=1)
 
 
+REPORT_SECTIONS = {
+    "accomplishments": "Accomplishments",
+    "meaning": "Significance of the evidence",
+    "strengths": "Strengths",
+    "weaknesses": "Weaknesses",
+    "neglected": "Neglected subjects",
+    "gaps": "Knowledge gaps",
+    "revision": "Revision topics",
+    "priorities": "Priorities",
+    "duration": "Suggested minutes",
+    "tomorrow": "Tomorrow’s plan",
+    "strategy": "Strategy adjustments",
+}
+
+
 def coach(job):
     r = Report.objects.get(id=job.args["report"])
     if r.interpretation:
@@ -154,20 +169,31 @@ def coach(job):
         "Analyze only these measurements. Separate current context from the measured period. "
         "Distinguish absent data from missed work. Explain accomplishments, strengths, gaps and any evidence of neglected work. "
         "Suggest revision priorities, realistic next-day actions within available minutes and strategy changes with reasons. "
-        "Do not invent topics, claim causation or assume readiness. Acknowledge missing evidence.",
+        "Do not invent topics, claim causation or assume readiness. Say insufficient evidence explicitly for every unsupported section. Give minutes only if a budget is known.",
         r.metrics,
         ai.obj(
-            text=ai.text,
+            **dict.fromkeys(
+                REPORT_SECTIONS, {**ai.text, "maxLength": 2200, "pattern": r"\S"}
+            ),
             tasks={
                 "type": "array",
-                "items": {"type": "string", "minLength": 1, "maxLength": 180},
+                "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 180,
+                    "pattern": r"\S",
+                },
+                "uniqueItems": True,
                 "maxItems": 5,
             },
         ),
     )
     with transaction.atomic():
         if Report.objects.filter(id=r.pk, interpretation="").update(
-            interpretation=result["text"]
+            interpretation="\n\n".join(
+                f"### {label}\n\n{result[key]}"
+                for key, label in REPORT_SECTIONS.items()
+            )
         ):
             for title in result["tasks"]:
                 Recommendation.objects.create(report=r, title=title)
@@ -219,6 +245,40 @@ def mentor(job):
             for p in state["parts"]
             if p["due"]
         ][:20]
+        context["missed_sessions"] = [
+            dict(part=p["title"], sessions=p["signals"]["missed_sessions"])
+            for p in state["parts"]
+            if p["signals"]["missed_sessions"] > 1
+        ][:12]
+    if owner.preferences.get("shareSchedule") is True:
+        from extras.models import Event
+        from extras.service import occurs
+
+        first = now().astimezone(ZoneInfo(owner.zone)).date()
+        events = list(
+            Event.objects.filter(
+                archived=False, date__lte=first + timedelta(days=6)
+            ).order_by("clock", "id")
+        )
+        context["commitments"] = [
+            dict(date=str(day), time=str(event.clock), title=event.title)
+            for day in (first + timedelta(days=i) for i in range(7))
+            for event in events
+            if occurs(event, day)
+        ][:12]
+    if owner.preferences.get("shareMaterials") is True:
+        from django.db.models.functions import Substr
+
+        from knowledge.models import Source
+
+        ai.policy("materials")
+        context["materials"] = list(
+            Source.objects.filter(part__archived=False, part__subject__archived=False)
+            .exclude(text="")
+            .order_by("-created")
+            .annotate(excerpt=Substr("text", 1, 500))
+            .values("title", "excerpt")[:3]
+        )
     if owner.preferences.get("shareGoals") is True:
         from extras.models import Challenge
         from planning.models import Goal
@@ -245,7 +305,7 @@ def mentor(job):
         job,
         "Teaching style: "
         + str(owner.preferences.get("tone", "Balanced"))
-        + ". You are a rigorous, supportive CS and defensive security mentor. Explain tradeoffs, challenge assumptions, correct misunderstandings and give achievable next steps. Distinguish effort from demonstrated skill. Celebrate specific evidence without flattery or career promises. Suggest independent exercises and state uncertainties. Never claim changes were made or invent progress.",
+        + ". You are a rigorous, supportive CS and defensive security mentor. Explain tradeoffs, challenge assumptions, correct misunderstandings and give achievable next steps. Distinguish effort from demonstrated skill. Celebrate specific evidence without flattery or career promises. Ask a focused follow-up only if it changes the advice. Cite supplied titles when drawing on materials. Explain recurring mistakes and the evidence behind career recommendations. Suggest independent exercises and state uncertainties. Never claim changes were made or invent progress.",
         context,
         ai.obj(text=ai.text),
         partial=partial,

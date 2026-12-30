@@ -207,6 +207,7 @@ def run_one():
         handlers.update(news=news)
         handlers[job.kind](job)
         job.state = "complete"
+        job.progress = 100
     except Unavailable as e:
         job.state = "failed"
         job.error = str(e)
@@ -217,7 +218,7 @@ def run_one():
             + type(e).__name__
             + "). Check inputs and provider usage before retry."
         )
-    job.save(update_fields=["state", "error"])
+    job.save(update_fields=["state", "error", "progress"])
     return True
 
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · learning evidence
+
+- Preserve original sources through archived views, show multi-section processing progress, validate structured explanations and reports, and limit retry to safe dispatch failures.
+- Add opt-in calendar and material context, quiz assistance, a configurable mastery window and more explicit news dates. Two nullable migrations are required. See [database notes](docs/DATABASE.md).
+
+
 ## Unreleased · local workflow refinements
 
 - Smaller dashboard responses and paginated history. Correct stale task submissions, archived routine conflicts and near-complete weights. Recover archived tasks, goal steps, events and challenges. Keep the timer across navigation in the same tab.

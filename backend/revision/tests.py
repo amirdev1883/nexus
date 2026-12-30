@@ -10,10 +10,78 @@ from knowledge.models import Job, Part, Subject, Summary
 from knowledge.tests import fixture, usage
 
 from .models import Grade, Item
-from .service import snapshot, write
+from .service import EXPLANATION, repeats, signature, snapshot, validate, write
 
 
 class Learning(TestCase):
+    def test_configurable_evidence_window(self):
+        from datetime import timedelta
+
+        from django.utils.timezone import now
+
+        from .models import Attempt, Question
+
+        o = Owner.objects.create(username="local", preferences={"masteryWindow": 3})
+        p = Part.objects.create(
+            title="Practice", subject=Subject.objects.create(title="Math")
+        )
+        s = Summary.objects.create(part=p, text="Example", origin="Owner")
+        for index in range(4):
+            end = now() - timedelta(days=4 - index)
+            a = Attempt.objects.create(summary=s, finished=end, study_date=end.date())
+            q = Question.objects.create(
+                summary=s,
+                kind="blank",
+                solution=["A"],
+                difficulty="Hard",
+                prompt=str(index),
+            )
+            item = Item.objects.create(
+                question=q,
+                attempt=a,
+                response=["A"],
+                answered=end,
+                assistance="Independent" if index else None,
+            )
+            Grade.objects.create(item=item, points=100 if index else 0, origin="Test")
+        part = snapshot()["parts"][0]
+        self.assertEqual(part["mastery"], 100)
+        self.assertEqual(part["signals"]["consistent"], 3)
+        self.assertEqual(
+            part["signals"]["assistance"], {"Unknown": 1, "Independent": 3}
+        )
+        o.preferences = {}
+        o.save()
+        self.assertEqual(snapshot()["parts"][0]["mastery"], 75)
+        self.assertEqual(Grade.objects.count(), 4)
+
+    def test_question_quality(self):
+        from rest_framework.exceptions import ValidationError
+
+        seen = {
+            signature("Which variable would you use to store the sum of two values?")
+        }
+        self.assertTrue(
+            repeats(
+                signature(
+                    "Which variable would you use to store the sum of two values!"
+                ),
+                seen,
+            )
+        )
+        self.assertFalse(repeats(signature("2 + 3"), {signature("2 - 3")}))
+        for answers in (["A", "a"], ["A", "  "]):
+            with self.assertRaises(ValidationError):
+                validate(
+                    dict(
+                        prompt="Pair",
+                        explanation="Because",
+                        kind="matching",
+                        options=["x", "y"],
+                        solution=answers,
+                    )
+                )
+
     @patch.dict(os.environ, fixture)
     def test_assessment(self):
         o = Owner.objects.create(username="demo")
@@ -43,8 +111,11 @@ class Learning(TestCase):
             self.assertEqual(Job.objects.last().state, "failed")
         self.assertNotIn("solution", snapshot()["attempts"][0]["items"][0]["question"])
         i = Item.objects.get()
-        answer = dict(kind="answer", id=i.id, version=1, response=["one"])
+        answer = dict(
+            kind="answer", id=i.id, version=1, response=["one"], assistance="Hints"
+        )
         write(o, answer)
+        self.assertEqual(snapshot()["parts"][0]["signals"]["assistance"], {"Hints": 1})
         with self.assertRaises(Conflict):
             write(o, answer)
         self.assertEqual(snapshot()["parts"][0]["mastery"], 100)
@@ -182,13 +253,21 @@ class Learning(TestCase):
         ) as provider:
             run_one()
             self.assertEqual(snapshot()["attempts"][0]["score"], 50)
-            provider.return_value = ({"text": "Explain both steps."}, usage)
+            provider.return_value = (
+                {
+                    **dict.fromkeys(EXPLANATION, "Explain both steps."),
+                    "diagram": "Base -> Step",
+                },
+                usage,
+            )
             for _ in range(2):
                 write(o, dict(kind="explain", id=i.pk, version=2))
             run_one()
             self.assertEqual(provider.call_count, 2)
             q.refresh_from_db()
-            self.assertTrue(q.detail)
+            self.assertIn("Base -> Step", q.detail)
+            for label in EXPLANATION.values():
+                self.assertIn(label, q.detail)
             write(o, dict(kind="bookmark", id=q.pk, version=q.version, saved=True))
             write(o, dict(kind="practice", questions=[str(q.pk)]))
             self.assertEqual(snapshot()["attempts"][0]["mode"], "practice")

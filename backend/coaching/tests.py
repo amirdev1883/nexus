@@ -7,7 +7,7 @@ from core.models import Owner
 from planning.models import Task
 
 from .models import Recommendation, Report
-from .service import tick, write
+from .service import REPORT_SECTIONS, tick, write
 
 
 class Reports(TestCase):
@@ -42,6 +42,27 @@ class Reports(TestCase):
 
         o = Owner.objects.create(username="demo")
         Memory.objects.create(text="private context")
+        from datetime import time, timedelta
+
+        from extras.models import Event
+        from knowledge.models import Part, Source, Subject
+        from planning.service import personal_date
+
+        p = Part.objects.create(
+            subject=Subject.objects.create(title="Math"), title="Test"
+        )
+        Source.objects.create(
+            part=p,
+            title="Local guide",
+            text="Synthetic source" + "x" * 500 + "hidden tail",
+        )
+        Event.objects.create(
+            title="Class commitment",
+            date=personal_date(o) - timedelta(days=1),
+            clock=time(10),
+            repeat="Daily",
+            note="Private notes",
+        )
         with (
             patch.dict(os.environ, fixture),
             patch(
@@ -53,6 +74,20 @@ class Reports(TestCase):
             run_one()
             self.assertNotIn("private context", str(stream.call_args))
             self.assertEqual(Message.objects.last().text, "Synthetic response")
+            self.assertNotIn("Class commitment", str(stream.call_args))
+            self.assertNotIn("Synthetic source", str(stream.call_args))
+            o.preferences = {"shareSchedule": True, "shareMaterials": True}
+            o.save()
+            write(o, dict(kind="ask", text="Check"))
+            run_one()
+            self.assertEqual(stream.call_count, 1)
+            with patch.dict(os.environ, NEXUS_AI_SCOPES="mentor,materials"):
+                write(o, dict(kind="ask", text="Check again"))
+                run_one()
+            self.assertIn("Class commitment", str(stream.call_args))
+            self.assertIn("Synthetic source", str(stream.call_args))
+            for excluded in ("Private notes", "private context", "hidden tail"):
+                self.assertNotIn(excluded, str(stream.call_args))
 
     def test_long_sleep_is_bounded(self):
         Owner.objects.create(
@@ -110,11 +145,17 @@ class Reports(TestCase):
             self.assertFalse(Recommendation.objects.exists())
             self.assertNotIn("Confidential", str(adapter.call_args))
             adapter.return_value = (
-                {"text": "Test interpretation", "tasks": ["Try a review"]},
+                {
+                    **dict.fromkeys(REPORT_SECTIONS, "Insufficient evidence"),
+                    "tasks": ["Try a review"],
+                },
                 usage,
             )
             write(owner, dict(kind="coach", report=str(report.id)))
             run_one()
+        report.refresh_from_db()
+        for label in REPORT_SECTIONS.values():
+            self.assertIn(label, report.interpretation)
         proposal = Recommendation.objects.get()
         write(
             owner, dict(kind="decision", id=proposal.id, version=1, decision="Accept")

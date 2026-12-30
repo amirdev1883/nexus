@@ -46,3 +46,4 @@ class Job(Record):
     tokens = m.PositiveIntegerField(default=0)
     micros = m.BigIntegerField(default=0)
     template = m.PositiveIntegerField(default=1)
+    progress = m.PositiveSmallIntegerField(null=True, blank=True)

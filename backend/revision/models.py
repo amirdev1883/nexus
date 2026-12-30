@@ -38,6 +38,7 @@ class Item(Record):
     batch = m.PositiveIntegerField(default=1)
     response = m.JSONField(null=True)
     answered = m.DateTimeField(null=True)
+    assistance = m.CharField(max_length=12, null=True, blank=True)
 
     class Meta(Record.Meta):
         constraints = [
