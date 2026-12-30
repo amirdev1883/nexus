@@ -1,20 +1,20 @@
 # Engineering handoff
 
-## Learning checkpoint
+## Pre-Phase 10 review order
 
-Review #14 then #15 before the learning changes. Two nullable fields need the [database upgrade procedure](DATABASE.md). Run the historical upgrade and isolated recovery drills with the desktop changes before accepting a release.
+The reviewed baseline is [#13](https://github.com/amirdev1883/nexus/pull/13) at 2d3881a. These reviews are cumulative. After each parent lands, check the next base, diff and checks against main before manual merge. A PR still targeting another development branch can merge into that branch instead of main. Preserve shared history. Check the live PR state before resuming work.
 
+| Review | Branch | Changes | Engineering commits |
+| --- | --- | --- | --- |
+| [#14](https://github.com/amirdev1883/nexus/pull/14) | audit/remaining-requirements | Baseline audit and Phase 10 design boundary | 20a22e4, 3723658 |
+| [#15](https://github.com/amirdev1883/nexus/pull/15) | fix/core-workflows | Planning, restoration controls and smaller reads | 7b34050 |
+| [#16](https://github.com/amirdev1883/nexus/pull/16) | fix/learning-workflows | Learning evidence, mentor context and two nullable additions | 32355dc |
+| [#17](https://github.com/amirdev1883/nexus/pull/17) | improvement/desktop-experience | Desktop views, scenes and interactions | df48fbb |
+| [Final review](https://github.com/amirdev1883/nexus/compare/improvement/desktop-experience...test/comprehensive-acceptance) | test/comprehensive-acceptance | Icon packaging, upgrade and archive checks, assessment paging, submission history and award sources | d99f113, f84ab28, 62f1e52 |
 
-## Core refinement checkpoint
+Read the [audit](REQUIREMENTS_AUDIT.md), [test results](TEST_RESULTS.md), [database changes](DATABASE.md), [limits](KNOWN_ISSUES.md) and [owner review](ACCEPTANCE.md). Use the [existing installation runbook](DEPLOYMENT.md) only after review. Keep the original release and its matching backup. Do not deploy a stack branch, run fixtures against owner data, or activate an external provider.
 
-Review audit #14 before the dependent core workflow changes. No schema change. Test only in disposable roots. The installed copy remains separate. Continue learning evidence and desktop verification using the [audit](REQUIREMENTS_AUDIT.md).
-
-
-Current work starts on `audit/remaining-requirements` at reviewed base 2d3881a. PR #13 is merged. See [audit](REQUIREMENTS_AUDIT.md). The verified first readiness checkpoint is 74c6fe4. Review the [status](DEVELOPMENT_STATUS.md), [decisions](DECISIONS.md), [tests](TEST_RESULTS.md), [issues](KNOWN_ISSUES.md) and [ledger](TASKS.md) together.
-
-## Current review order
-
-The previous main at 7389e02 includes [PR #12](https://github.com/amirdev1883/nexus/pull/12) and matches the Phase 9 checkpoint. That follow-up has since merged in [PR #13](https://github.com/amirdev1883/nexus/pull/13). The first follow-up commits cover on-demand documents (a4f1069), combined and offline revision (e9a5be0), dated evidence and coaching (53bceac), study guides and reading briefs (9180c13), subject minutes (1b62de9), component checks (f4ae7fd) and recall eligibility (a65ca89). No previous PR needs to be reopened or merged again. Check the current remote base and CI before manual review. Deployment is separate.
+The earlier [#12](https://github.com/amirdev1883/nexus/pull/12) at 7389e02 and the subsequent learning evidence follow-up in #13 are already on main. No older branch needs reopening.
 
 ## Historical branch dependencies
 
@@ -35,6 +35,6 @@ The previous main at 7389e02 includes [PR #12](https://github.com/amirdev1883/ne
 
 1. Check Git status, branch tips, open PRs and Actions. Never assume the stack has landed. Branch from the latest reviewed work.
 2. Reproduce with the temporary test instructions in [the test guide](../tests/README.md). Keep the ordinary owner installation untouched. The test fixture is intentionally incapable of populating a production installation.
-3. Start with the outstanding items in [known issues](KNOWN_ISSUES.md). Add a migration regression for any meaning-changing revision to mastery or rewards. Multi-day extensions now preserve daily evidence. Extend the existing regression when changing credit or spacing. For larger histories start with revision/history. Measure the outline against 1,000 synthetic attempts, paginate attempt items separately from aggregate evidence, and preserve access to old bookmarks and exact assessment links. Verify the original payload contract and historical totals under corrections.
+3. The 1,000-attempt measurement and first paging pass are complete. If large histories remain slow, profile server aggregation and the saved collection first. Compare old bookmarks, source versions, dated credits, submission scores, corrections and mastery before changing a query. Add a historical upgrade regression for any change to their meaning. Keep [Phase 10](PHASE_10_READINESS.md) design-only until separately authorized.
 4. Keep external requests disabled until separately configured. A new adapter must pass the cost, usage, permission and response validation suite. Do not assume live provider compatibility.
 5. Repeat the [acceptance review](ACCEPTANCE.md) for the intended release. Record real results, remaining limitations and changed data contracts.

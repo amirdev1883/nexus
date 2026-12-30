@@ -1,5 +1,12 @@
 # Verification
 
+## Refinement coverage
+
+The offline checks cross-reference the [audit](../docs/REQUIREMENTS_AUDIT.md) and ledger by section and original statement. They also verify that the checked and remaining counts match the status guide. Browser tests exercise both state changes and links back to records. The quiz workflow opens XP history and the exact graded attempt. The roadmap test uses keyboard activation, checks WebGL focus when available, and keeps the 2D action available with reduced motion.
+
+CI updates a populated synthetic root and runs the [recovery fixture](recovery_fixture.py) before and after the update and after encrypted restoration. It also compares the published SVG with the source file. See the [verification log](../docs/TEST_RESULTS.md) for the distinct cross-release upgrade, import, zoom, empty workspace and high-volume checks performed outside CI.
+
+
 From the repository root run `python3 tests/check_repository.py` with
 Python 3.10+ and Git. No installation, credentials, network or services
 are required. The [CI workflow](../.github/workflows/repository.yml) runs

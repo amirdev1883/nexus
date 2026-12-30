@@ -6,6 +6,10 @@ This candidate includes code in every delivery phase. Use the [requirement ledge
 
 Use the [desktop comparison](DESKTOP_REVIEW.md) to review every destination without exposing any personal records. Check the [update procedure](DEPLOYMENT.md) before applying reviewed changes. Skip first installation for an installed copy. Personal acceptance stays open until the owner has tried the release.
 
+- [ ] Confirm the running release, matching encrypted backup, separate recovery key and backup verification before updating.
+- [ ] Check account access, an existing plan, an upload, quiz history and the current backup interval after update. Keep private results out of the public repository.
+- [ ] Open a badge and follow its dated evidence. Compare current and submission scores where both exist. Older rounds should have no invented submission score.
+
 ## Historical screens from the test installation
 
 All examples use generated fixture records, including the grade. No paid model produced any of this material.

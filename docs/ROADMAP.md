@@ -1,5 +1,10 @@
 # Delivery roadmap
 
+## Current gate before Phase 10
+
+The [refinement audit](REQUIREMENTS_AUDIT.md) and [isolated tests](TEST_RESULTS.md) cover the Phase 0–9 candidate based on PR #13. Review the [stack](HANDOFF.md), apply the [existing installation procedure](DEPLOYMENT.md) only after approval, and keep personal acceptance and optional provider checks independent. [Phase 10 readiness](PHASE_10_READINESS.md) documents a proposed design. No administrative tool execution is enabled.
+
+
 The [product specification](PROJECT_SPEC.md) preserves the full feature
 inventory. This roadmap sets the delivery order. A phase closes when its
 working outcomes and tests are demonstrated. Verify security, accessibility,

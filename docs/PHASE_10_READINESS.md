@@ -1,5 +1,12 @@
 # Conversational administration readiness
 
+## Current checkpoint
+
+The planning service now checks target versions on task or step completion and routine application. The profile and dated records have independent version boundaries. Historical views accept filters and exact assessment IDs. New round submissions and dated award sources can explain a result without granting authority to change it. A week response is too broad for many model requests and some planning reads create a day. Build explicit, read-only preview projections before connecting tools.
+
+The calendar and materials switches bound the context of existing mentor requests. They grant no permission for tools. Pausing work does not recall a dispatched provider request. The [recovery rehearsal](TEST_RESULTS.md) covers existing data only. A later agent will need its own pending-proposal quarantine and replay tests.
+
+
 Phase 10 is a design boundary only. No assistant can perform administrative actions in this release.
 
 ## What can be reused

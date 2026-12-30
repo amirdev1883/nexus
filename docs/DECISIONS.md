@@ -1,5 +1,13 @@
 # Decisions
 
+## History, graphics and review gates · 2026-12-30
+
+- Compute totals across eligible records before selecting the 25-entry quiz index or 30-day history. Keep exact record links and a separate saved collection. Measure server work separately from transferred bytes. Avoid caching private responses across owner changes.
+- Record the evidence known when a round ended. Later corrections affect current scores. Do not infer missing old submission scores or treat pending marks as zero. Preserve the original grade revisions.
+- Use layered SVG for legible indicators and actual links for statistics. Reserve optional WebGL for spatial navigation and mentor presence. Prefer an interaction-driven map, capped frame rates and complete keyboard workflows. Omit continuous decorative particles and spinning trophies. Review the [measurements](TEST_RESULTS.md).
+- Keep automated checks, subjective [owner acceptance](ACCEPTANCE.md) and live-provider evaluation separate. Stable audit IDs refer to the original baseline regardless of later improvements.
+
+
 ## Learning evidence · 2026-12-30
 
 A configurable rolling average remains distinct from the raw grade and delayed recall. Report help, difficulty, missed sessions, coverage and consistency alongside mastery so a self-report never changes credit. Preserve original versions and measured period totals. Do not infer an owner's availability from a personal profile. Mentor calendar and material disclosure are separately opt-in. Use plain text and local markup for educational diagrams. No executable diagram interpreter or external image fetch.

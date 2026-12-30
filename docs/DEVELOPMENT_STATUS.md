@@ -1,6 +1,8 @@
 # Development status
 
-**Pre-Phase 10 refinement** · [Audit](REQUIREMENTS_AUDIT.md) and [future action boundaries](PHASE_10_READINESS.md). PR #13 merged on main at 2d3881a. The source now includes working paths across phases 1–9. Original Phase 0 merged at 267a3ef. The replacement checkout passed GitHub Actions. The earlier main at 7389e02 includes Phases 1–9 after PR #12. The follow-up covers assessment dates, combined and offline practice, per-part recall checks, coaching evidence, subject time, sourced study guides and optional reading briefs. See [handoff](HANDOFF.md) for order and commit IDs.
+**Pre-Phase 10 candidate** · Baseline [#13](https://github.com/amirdev1883/nexus/pull/13) at 2d3881a. The five [stacked reviews](HANDOFF.md) cover the [audit](REQUIREMENTS_AUDIT.md), planning, learning evidence, [desktop experience](DESKTOP_REVIEW.md) and isolated recovery and acceptance tests. Engineering results belong to these branches. No personal deployment, external provider review or administrative agent is included.
+
+The candidate includes two [nullable additions](DATABASE.md). See [test results](TEST_RESULTS.md) for the populated upgrade and restore drills. Verify the exact checkout, migration set, matching backup and owner acceptance separately. Phase 10 has a [design boundary](PHASE_10_READINESS.md) only.
 
 The local workflows operate without an AI account. AI behavior has isolated adapter tests. Live calls remain disabled. [Acceptance](ACCEPTANCE.md) is pending. The [ledger](TASKS.md) includes partial features, optional technology candidates, live checks and deferred device scope. [Known issues](KNOWN_ISSUES.md) summarizes gaps. The 1,116 ledger entries currently contain 996 checked statements and 120 open statements. These are individual requirements and design decisions with different scopes, not a completion percentage.
 

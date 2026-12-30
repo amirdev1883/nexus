@@ -1,5 +1,16 @@
 # Local deployment design
 
+## Upgrade an existing installation
+
+The owner performs this step only after the complete [review sequence](HANDOFF.md) has landed and checks on the reviewed main revision have passed. Schedule a short maintenance window. Leave the running installation alone during review. Do not run install, owner initialization, tests, imports or fixture scripts against it.
+
+1. Use the original checkout and the same `NEXUS_ROOT` and `NEXUS_PORT` used to start the installation. If you originally used defaults, leave the variables unset. Confirm that the configured private directory and port belong to this installation. Keep a private record of its release file and the corresponding Git revision. Preserve the original image, private configuration and key.
+2. Close editing tabs. On the existing release run `./nexus health`, then `./nexus backup`. Take the completed directory name printed by that command and run `./nexus verify NAME`, replacing NAME with the directory name. Stop on any failure. Copy the encrypted directory to independent storage and store the recovery key separately. Keep a verified recovery path using that exact release.
+3. Check `git status --short` for an empty result. Preserve any local work and resolve divergence separately. Run `git switch main` and `git pull --ff-only origin main`. Compare `git rev-parse HEAD` with the approved release. Inspect the two [nullable additions](DATABASE.md). A checkout change alone does not update the running service.
+4. Run `./nexus update` once. It stops writers, backs up with the previous image, builds, applies pending migrations and starts services. Run `./nexus health`. Check the original localhost address and account, today’s plan, a prior day, a previously saved quiz and an uploaded original where available. Confirm the configured backup interval and provider settings. Make a new backup and verify it by its own name.
+5. On failure stop making changes. Preserve the root, images, keys, failed output and both backup generations. Do not downgrade the populated database or initialize another copy in place. Restore only with a matching migration set to an unused root on a distinct port using the drill below. Check later changes before deciding on recovery. See [data policy](DATA_POLICY.md).
+
+
 ## Backup preferences
 
 Settings → Private profile controls the interval between scheduled encrypted backups (6, 12 or 24 hours, default 24). The dedicated backup service must be running. The export toggle can block new plaintext CLI exports. Existing exports and encrypted archives remain untouched. A portable export contains private records even though credentials are excluded. Keep it in protected storage.
@@ -24,7 +35,7 @@ values consistent across commands. Do not run as root.
    Then run `./nexus test`. Never run tests against personal storage.
 5. `./nexus backup` creates a timestamped encrypted directory in backups.
    `./nexus verify NAME` validates it. The backup service checks every five
-   minutes for a missing daily set. Preserve recovery.env separately offline
+   minutes for a set due under the configured interval. Preserve recovery.env separately offline
    and copy completed archives to independent storage. No automatic pruning.
 6. From the matching release use a fresh target, for example
    `NEXUS_ROOT="$HOME/nexus-drill" NEXUS_PORT=8788 ./nexus restore /absolute/backup/directory /absolute/path/recovery.env`.
@@ -116,7 +127,7 @@ The backup service checks every five minutes. The worker reconciles at most 31 m
 
 Only first installation permits PostgreSQL initialization. New installations use an application database owner without server administration privileges. Only isolated test installations grant database creation for Django's test runner. Existing clusters retain their previous roles. The wrapper checks PostgreSQL 17 and the media marker. Keep `app.env`, `db.env`, `recovery.env` and the installed release identity private. The backup protects records and uploaded files. Keep an independent protected copy of private configuration and the corresponding checkout revision.
 
-For recovery always choose an unused root. In a fresh shell, with the original installation still available, replace NAME below with a completed encrypted set from that installation.
+For recovery always choose an unused root. In a fresh shell, with the original installation still available, replace NAME below with a completed encrypted set from that installation. The example assumes the original root is the default and port 8788 is unused. Substitute your actual source path and a free loopback port.
 
 ```bash
 source_root="$HOME/.local/share/nexus"

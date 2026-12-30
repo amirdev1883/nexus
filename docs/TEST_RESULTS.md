@@ -1,5 +1,26 @@
 # Test results
 
+## Pre-Phase 10 candidate · 2026-12-30
+
+All runs used synthetic accounts and isolated storage. The installed owner service was outside the test scope. Tests with a provider used deterministic responses, with live spending and external sharing disabled.
+
+### Application and browser
+
+- At 62f1e52 a new Compose test project passed migration drift checks, schema validation, 38 Django tests on PostgreSQL 17 and all 15 Chromium journeys in 1.2 minutes. After restart the submission snapshot, grade, saved question, memory and challenge persisted. The health probe retried a transient connection reset at startup and then passed. The served icon matched the original SVG. The container allowlist correction is required in addition to the earlier frontend change.
+- A separate PostgreSQL 18 run passed 38 tests. Seven repository checks, Ruff, Prettier, shell syntax, four React component checks, TypeScript and a Vite production build passed locally. The entry chunk is 290.98 kB minified and 92.33 kB gzip after the evidence links. A separate optional 945.90 kB graphics chunk still produces a size advisory.
+- An extra desktop run caught a missed Ctrl+K after reload. Moving listener registration before paint passed five consecutive focused tests plus the full Compose run. A palette filter, milestone picker, keyboard activation, reduced motion, cross-tab conflicts, a modal accessibility scan and assessment links have repeatable browser regressions. A separate empty workspace passed all 16 destinations with no fabricated ring values. A test-only selector needed to target the accessible Theme combobox. The rerun passed including completion, undo, light theme, WebGL and the 2D fallback.
+- The 16-destination matrix passed all six dimensions below after linking badge sources. The changed quiz, analytics and achievements pages passed a final repeat at each size. Native Chromium zoom at 125%, 150% and 200% passed all 16 pages and dialog bounds. No unexpected page, console or HTTP errors in these sweeps. These checks sample controls and accessibility, without claiming exhaustive interaction or assistive-technology coverage.
+- A populated 366-day dashboard still transferred 7,038 bytes for the two data responses. Three final samples to the weekly widget were 494, 453 and 450 ms. A day rollover produced a second valid workspace with fewer current tasks. A single Compose sample showed web 119.2 MiB, worker 63.82 MiB, database 44.06 MiB and backup 2.625 MiB. No peak or hardware power claim.
+- A 1,000-attempt browser exercise crossed index pages, opened the oldest attempt, reloaded and opened its saved question. The final API repeat confirmed unchanged response sizes below and all 1,000 Scholar sources. The award source view is separate from the compact weekly dashboard. Grade correction tests retained the submission score, timezone, boundary and window. An ungraded response kept its original unknown score after later grading.
+
+### Upgrade, recovery and import
+
+- Upgraded a populated Compose test root from the baseline schema at 3723658 to df48fbb, including knowledge 0003 and revision 0004. Rechecked after restart. A 366-day fixture crossed the reset into a 367th day. The original 1,464 tasks, 916 activities including one correction, four goal steps, two summary versions, saved 100-point assessment, subject attribution, calendar entry, reading brief and memory survived. Original upload bytes, version references, credentials and anonymous access refusal were checked.
+- Created and verified an encrypted set, then restored it to a new recovery root with the matching migration set at d99f113. Restore took about 18.7 seconds excluding subsequent service startup. Health, login, source bytes and linked records passed. The historical aggregation samples were 99.6, 56.2 and 94.5 ms in the upgrade, restart and recovery checks. Tests also rejected a wrong key, a damaged archive, a mismatched migration set and an occupied target.
+- At 62f1e52 a second encrypted round trip from the browser suite into a new recovery project passed startup, synthetic owner login, saved grade, original submission score, Scholar links, memory and challenge checks. All test stacks were stopped after use.
+- Exported a portable plaintext copy to private test storage. Imported into another unused recovery root with a separately initialized owner. Verified the new identity, dated tasks, linked subject, article, saved grade and source bytes. Recovery needs the matching schema. Exports exclude credentials and remain sensitive. No real records, external backups, physical laptop reboot or live AI were tested.
+
+
 ## Long-history checkpoint
 
 One synthetic subject with 1,000 finished, single-question assessments returned 2,669,601 bytes for the existing revision outline. With unchanged grades and mastery the quiz projection returned 7,149 bytes, the review projection 709 bytes, and the saved view 21,387 bytes for ten questions. A 27-attempt automated regression covers crossing the page boundary, exact ID lookup, a bookmark on the oldest attempt, previous score, reward lookup and the prior outline contract. PostgreSQL 18 ran 37 tests. Full server aggregation and all saved questions can still grow with history.

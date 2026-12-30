@@ -42,6 +42,6 @@ preferences through the same roles. Keep reading and quiz surfaces uncluttered.
 - Use accessible 2D progress indicators with text equivalents. Distinguish
   zero, no required tasks, rest and insufficient evidence. Add mastery
   only when assessment evidence exists.
-- Defer advanced 3D to the [later visual phase](../docs/ROADMAP.md).
+- Keep optional 3D scenes lazy. Use interaction-driven rendering for roadmaps and a capped mentor animation. Check the [desktop review](../docs/DESKTOP_REVIEW.md) and maintain keyboard and reduced-motion alternatives.
   Lazy-load optional effects, pause hidden rendering and preserve a fully
   usable 2D path.
