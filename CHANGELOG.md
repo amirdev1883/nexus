@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · desktop and analytics
+
+- Added an interactive dashboard briefing, layered rings, a subject map, evidence links, improved rewards, keyboard-accessible milestone inspection and motion budgets. See [all 16 page comparisons](docs/DESKTOP_REVIEW.md).
+- Search opens the matching record. Pause reporting, news retrieval or AI separately. Older settings and records remain usable.
+
+
 ## Unreleased · learning evidence
 
 - Preserve original sources through archived views, show multi-section processing progress, validate structured explanations and reports, and limit retry to safe dispatch failures.

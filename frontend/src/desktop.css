@@ -1,0 +1,582 @@
+.located {
+  outline: 2px solid var(--aqua);
+  outline-offset: 3px;
+  scroll-margin: 60px;
+}
+/* Desktop hierarchy and keyboard surfaces */
+.shell {
+  --muted: #acbdd6;
+  --gap: clamp(15px, 1.42vw, 23px);
+  --line: #253550;
+  --surface: #101a2c;
+  --bg: #080e1b;
+  background:
+    radial-gradient(ellipse at 85% 0%, #303b853b, transparent 40%),
+    radial-gradient(ellipse at 25% 18%, #04708715, transparent 55%), var(--bg);
+  overflow-wrap: anywhere;
+}
+.shell.light {
+  --aqua: #075c74;
+  --surface: #fff;
+  --bg: #f2f5fb;
+  --line: #d5dfec;
+  --muted: #455771;
+  background: linear-gradient(135deg, #edf3ff, transparent 45%), var(--bg);
+}
+.light .error {
+  color: #961f37;
+}
+.shell.dense {
+  --gap: 12px;
+}
+.shell .bar {
+  height: 60px;
+  background: color-mix(in srgb, var(--bg) 50%, transparent);
+}
+.bar b {
+  color: var(--text);
+}
+.content {
+  padding-top: 22px;
+  animation: enter 0.18s ease-out both;
+}
+@keyframes enter {
+  from {
+    opacity: 0.7;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.content header {
+  margin: 0 0 3px;
+}
+.content h1 {
+  font-size: clamp(26px, 2.25vw, 38px);
+  font-weight: 720;
+}
+aside {
+  background: linear-gradient(
+    174deg,
+    color-mix(in srgb, var(--surface) 75%, var(--bg)),
+    var(--bg)
+  );
+  padding: 14px 12px;
+  gap: 10px;
+}
+.brand {
+  padding: 3px 9px 11px;
+}
+nav a {
+  gap: 13px;
+  padding: 8px 12px;
+}
+nav
+  a:is(
+    [aria-label="Subjects"],
+    [aria-label="AI Mentor"],
+    [aria-label="Analytics"]
+  ) {
+  margin-top: 9px;
+}
+nav a[aria-current] {
+  color: var(--aqua);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--accent) 24%, transparent),
+    color-mix(in srgb, var(--accent) 10%, transparent)
+  );
+  box-shadow: inset 3px 0 var(--aqua);
+}
+nav a[aria-current] span {
+  color: var(--text);
+}
+button.primary {
+  font-weight: 650;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 57%, #00113a),
+    #4f49bd
+  );
+  border: 1px solid #e6efff24;
+}
+button.primary:hover {
+  background: #374caa;
+  box-shadow: 0 0 16px #5574ff42;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+button:disabled {
+  cursor: not-allowed;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--aqua);
+}
+textarea {
+  resize: vertical;
+}
+summary:hover {
+  color: var(--aqua);
+}
+dialog {
+  overscroll-behavior: contain;
+  box-shadow: 0 26px 110px #04091899;
+}
+dialog[open] {
+  animation: enter 0.15s ease-out;
+}
+dialog form > .row:first-child {
+  position: sticky;
+  top: calc(-1 * var(--gap));
+  background: var(--surface);
+  padding-block: 8px;
+  z-index: 2;
+}
+dialog label {
+  display: block;
+}
+.line > div,
+.stack > *,
+.grid > *,
+.split > *,
+.row > *,
+.bar > *,
+.branch {
+  min-width: 0;
+}
+.stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.line {
+  padding: 13px 0;
+}
+.panel {
+  box-shadow:
+    0 9px 24px #02061213,
+    inset 0 1px #e2f2ff05;
+}
+.panel h2 {
+  font-weight: 670;
+}
+.primary,
+button,
+a {
+  max-width: 100%;
+}
+.progress,
+progress {
+  appearance: none;
+  background: var(--line);
+  border: none;
+  border-radius: 100px;
+  height: 7px;
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--accent), var(--aqua));
+  border-radius: 30px;
+  transition: width 0.38s;
+}
+progress::-moz-progress-bar {
+  background: var(--aqua);
+}
+dialog input[type="checkbox"],
+input[type="radio"],
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 2px 8px 2px 0;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+label.line:has(input:checked) {
+  background: color-mix(in srgb, var(--aqua) 8%, transparent);
+  box-shadow: inset 3px 0 var(--aqua);
+}
+label.line {
+  padding: 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  background: var(--bg);
+  font-size: 14px;
+}
+label.line:hover {
+  box-shadow: inset 0 0 0 1px var(--aqua);
+}
+.markdown table {
+  border-collapse: collapse;
+}
+.markdown th {
+  background: var(--line);
+}
+.markdown td,
+.markdown th {
+  text-align: left;
+  padding: 10px 13px;
+}
+.markdown p {
+  max-width: 80ch;
+}
+.branch .branch .branch .branch .branch {
+  padding-left: 5px;
+  margin-left: 0;
+}
+.sceneControls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  position: absolute;
+  bottom: 6px;
+  left: 7px;
+  right: 7px;
+}
+.sceneControls select {
+  margin: 0;
+  width: min(48%, 265px);
+  padding: 7px;
+}
+.sceneControls button {
+  padding: 6px 10px;
+}
+.mentorState:empty {
+  display: none;
+}
+.mentorState {
+  color: var(--aqua);
+  font-weight: 600;
+}
+.knowledgeMap {
+  padding: var(--gap);
+  background: var(--bg);
+  border-radius: 14px;
+}
+.knowledgeMap details > div {
+  border-left: 2px solid var(--line);
+  padding: 4px 16px;
+}
+.knowledgeMap [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--aqua);
+  color: var(--aqua);
+}
+.knowledgeMap a {
+  color: var(--aqua);
+}
+.bars {
+  scrollbar-color: var(--accent) transparent;
+  scrollbar-width: thin;
+  padding: 5px;
+}
+.bars button[aria-pressed="true"],
+.tiles button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--text);
+}
+/* The instrument cards remain SVG only, even when WebGL is available. */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.ringLink {
+  border-radius: 18px;
+  transition: translate 0.2s;
+}
+.ringLink:hover {
+  translate: 0 -2px;
+}
+.ring {
+  position: relative;
+  gap: clamp(12px, 1.4vw, 23px);
+  height: 100%;
+  isolation: isolate;
+  padding: clamp(15px, 1.4vw, 22px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, var(--line));
+  background:
+    radial-gradient(
+      ellipse 74% 124% at 15% 48%,
+      color-mix(in srgb, var(--tone) 13%, transparent),
+      transparent 94%
+    ),
+    linear-gradient(
+      120deg,
+      transparent 60%,
+      color-mix(in srgb, var(--tone) 4%, transparent)
+    ),
+    var(--surface);
+}
+.ring:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    115deg,
+    transparent 0 9px,
+    color-mix(in srgb, var(--tone) 10%, transparent) 9px 10px
+  );
+  mask-image: linear-gradient(145deg, transparent 64%, black);
+  z-index: -1;
+}
+.ringLink:hover .ring {
+  border-color: var(--tone);
+}
+.ring .drill {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  color: var(--muted);
+  width: 16px;
+}
+.ring svg:not(.drill) {
+  width: clamp(100px, 9vw, 144px);
+  height: auto;
+  filter: drop-shadow(
+    0 0 13px color-mix(in srgb, var(--tone) 15%, transparent)
+  );
+}
+.ring small {
+  text-transform: uppercase;
+  color: var(--tone);
+  font-size: 10px;
+  letter-spacing: 1.8px;
+}
+.light .ring small {
+  color: var(--muted);
+}
+.ring h3 {
+  font-size: clamp(16px, 1.32vw, 22px);
+  letter-spacing: -0.5px;
+  margin: 4px 0;
+}
+.ring p {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ring text {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.9px;
+}
+.arc {
+  transition: stroke-dasharray 0.65s ease-out;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tone) 38%, transparent));
+}
+.tip {
+  transform-origin: 55px 55px;
+  transition: transform 0.65s ease-out;
+  animation: rotate-tip 0.65s ease-out;
+}
+@keyframes rotate-tip {
+  from {
+    transform: rotate(0deg);
+  }
+}
+.briefing {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 4px;
+}
+.briefing a {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+  gap: 9px;
+}
+.briefing b {
+  font-weight: 640;
+  color: var(--text);
+}
+.briefing svg {
+  color: var(--aqua);
+}
+.briefing a[href="#Achievements"] svg {
+  color: #e8b96b;
+}
+.dashboard {
+  grid-template-columns: minmax(0, 1.38fr) minmax(345px, 1fr);
+}
+.goalCard {
+  gap: 9px;
+  background:
+    linear-gradient(135deg, #7f67fa13, transparent 85%), var(--surface);
+}
+.goalCard .row {
+  color: var(--muted);
+}
+.goalCard small {
+  color: inherit;
+}
+.goalCard progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #8880fa, #ba96ff);
+}
+.goalCard .line {
+  padding: 9px 0;
+}
+.dashboard .line {
+  transition: background 0.16s;
+}
+.dashboard .line:hover {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.tick:hover {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--aqua) 10%, transparent);
+}
+.done svg {
+  animation: award 0.32s ease-out;
+}
+.weekBars {
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  gap: 5px;
+}
+.weekBars a {
+  padding: 5px;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+}
+.weekBars i {
+  background: linear-gradient(180deg, var(--aqua), var(--accent));
+  width: 65%;
+  max-width: 38px;
+  border-radius: 4px;
+}
+.celebrate {
+  position: fixed;
+  right: 26px;
+  bottom: 32px;
+  background: var(--surface);
+  box-shadow: 0 8px 35px #01051066;
+  z-index: 6;
+  color: var(--green);
+  border: 1px solid;
+  border-radius: 12px;
+  padding: 16px 25px;
+  display: flex;
+  gap: 10px;
+  animation: award 0.5s ease-out;
+}
+@media (max-height: 790px) {
+  aside {
+    gap: 6px;
+    padding-block: 8px;
+  }
+  .brand {
+    padding-bottom: 6px;
+  }
+  nav a {
+    padding-block: 6px;
+  }
+  nav
+    a:is(
+      [aria-label="Subjects"],
+      [aria-label="AI Mentor"],
+      [aria-label="Analytics"]
+    ) {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 1180px) {
+  .metrics {
+    gap: 12px;
+  }
+  .ring {
+    gap: 11px;
+    padding: 13px;
+  }
+  .ring svg:not(.drill) {
+    width: 88px;
+  }
+  .ring p {
+    font-size: 12px;
+  }
+  .ring .drill {
+    right: 8px;
+    top: 8px;
+  }
+}
+@media (max-width: 1020px) {
+  .dashboard,
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ring {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+}
+@media (max-width: 900px) {
+  .shell:not(.collapsed) .bar button[aria-label="Toggle navigation"] {
+    display: none;
+  }
+  .collapsed .bar button[aria-label="Toggle navigation"] {
+    display: none;
+  }
+  .brand {
+    padding-inline: 8px;
+  }
+  .flow {
+    margin: 0;
+  }
+  .briefing a {
+    flex-basis: 42%;
+  }
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+  .ring {
+    display: flex;
+    text-align: left;
+  }
+  .ring svg:not(.drill) {
+    width: 78px;
+  }
+  .content .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .bar {
+    gap: 5px;
+  }
+  .bar kbd {
+    display: none;
+  }
+  .bar button {
+    padding: 7px;
+  }
+  .content header {
+    align-items: flex-start;
+  }
+  .calendar button {
+    padding: 4px;
+    font-size: 11px;
+  }
+  .dashboard {
+    gap: 14px;
+  }
+  .branch {
+    padding-left: 6px;
+    margin-left: 3px;
+  }
+  .weekBars a {
+    padding: 3px;
+  }
+}

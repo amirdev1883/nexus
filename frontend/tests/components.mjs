@@ -59,3 +59,16 @@ test("optional subject picker keeps duplicate titles distinct", () => {
   assert.match(form, /<option value="a">Study/);
   assert.match(form, /<option value="b" selected="">Study/);
 });
+
+test("completed ring stays legible and keyboard-neutral", () => {
+  const html = markup(Ring, {
+    value: 100,
+    label: "Daily progress",
+    color: "teal",
+    detail: "3 required",
+  });
+  assert.match(html, /aria-label="Daily progress · 100%"/);
+  assert.match(html, /stroke-dasharray="100 100"/);
+  assert.match(html, /3 required/);
+  assert.doesNotMatch(html, /tabindex=/i);
+});

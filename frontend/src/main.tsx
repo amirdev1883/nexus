@@ -1,13 +1,9 @@
 import { Experience, Palette } from "./Experience";
-import { Extras } from "./Extras";
 import { CalendarDays, Newspaper, Shield } from "lucide-react";
 import { Insights } from "./Insights";
 import { ChartColumn, Trophy } from "lucide-react";
-import { Coach } from "./Coach";
 import { Orbit } from "lucide-react";
-import { Revision } from "./Revision";
 import { BookOpen, Bookmark, Brain } from "lucide-react";
-import { Library } from "./Library";
 import { LibraryBig } from "lucide-react";
 import { Planning, widgets } from "./Planning";
 import {
@@ -17,7 +13,7 @@ import {
   Layers,
   History,
 } from "lucide-react";
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Settings,
@@ -30,6 +26,18 @@ import {
 import { api, type Profile } from "./api";
 import "@fontsource-variable/inter";
 import "./theme.css";
+import "./desktop.css";
+
+const Extras = lazy(() =>
+  import("./Extras").then((m) => ({ default: m.Extras })),
+);
+const Coach = lazy(() => import("./Coach").then((m) => ({ default: m.Coach })));
+const Revision = lazy(() =>
+  import("./Revision").then((m) => ({ default: m.Revision })),
+);
+const Library = lazy(() =>
+  import("./Library").then((m) => ({ default: m.Library })),
+);
 
 function Brand() {
   return (
@@ -89,6 +97,10 @@ function SettingsPage({
               motion: f.has("motion"),
               density: String(f.get("density")),
               effects: f.has("effects"),
+              pauseAI: f.has("pauseAI"),
+              pauseFeeds: f.has("pauseFeeds"),
+              pauseReports: f.has("pauseReports"),
+              quality: String(f.get("quality")),
               sound: f.has("sound"),
               rewards: f.has("rewards"),
               layout: Object.fromEntries(
@@ -215,6 +227,19 @@ function SettingsPage({
           Optional 3D effects
         </label>
         <label>
+          Animation quality
+          <select name="quality" defaultValue={String(p.quality ?? "Balanced")}>
+            <option>Eco</option>
+            <option>Balanced</option>
+            <option>High</option>
+          </select>
+        </label>
+        <p>
+          Eco limits the mentor animation to 12 fps. Balanced uses 24 fps and
+          High uses 36 fps. Roadmaps redraw on interaction. Reduced motion
+          overrides effects.
+        </p>
+        <label>
           <input type="checkbox" name="sound" defaultChecked={p.sound} /> Sound
           effects
         </label>
@@ -226,6 +251,30 @@ function SettingsPage({
           />{" "}
           Show rewards
         </label>
+        <details>
+          <summary>Background activity</summary>
+          <p>
+            Pausing keeps your existing records. Calls already sent may finish.
+            Resume only when you want background work to continue.
+          </p>
+          {[
+            [
+              "pauseAI",
+              "Pause new AI requests and block queued requests at dispatch",
+            ],
+            ["pauseFeeds", "Pause subscribed news updates"],
+            ["pauseReports", "Pause scheduled reports (catch up on resume)"],
+          ].map(([key, label]) => (
+            <label key={key} className="line">
+              <input
+                name={key}
+                type="checkbox"
+                defaultChecked={p[key] === true}
+              />
+              {label}
+            </label>
+          ))}
+        </details>
         <details>
           <summary>Hide sidebar shortcuts</summary>
           <p>
@@ -504,7 +553,8 @@ function App() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [compact, collapse] = useState(false);
-  const [page, navigate] = useState(currentPage);
+  const [route, navigate] = useState(location.hash);
+  const requested = currentPage();
   async function act(task: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -523,7 +573,8 @@ function App() {
   useEffect(() => {
     void act(refresh);
     window.onhashchange = () => {
-      navigate(currentPage());
+      navigate(location.hash);
+      window.scrollTo(0, 0);
       setNotice("");
       setError("");
     };
@@ -543,6 +594,12 @@ function App() {
       setOwner(await api<Profile>("auth/login", data));
     });
   }
+  if (owner === undefined && !error)
+    return (
+      <div className="login" role="status">
+        Opening workspace…
+      </div>
+    );
   if (!owner?.name)
     return (
       <div className="login">
@@ -592,6 +649,9 @@ function App() {
     ["Achievements", Trophy],
     ["Settings", Settings],
   ] as const;
+  const page = routes.some(([name]) => name === requested)
+    ? requested
+    : "Dashboard";
   return (
     <Experience.Provider value={p}>
       <div
@@ -604,7 +664,7 @@ function App() {
         }
         style={{ "--accent": p.accent ?? "#608cff" } as React.CSSProperties}
       >
-        <aside>
+        <aside aria-label="Workspace navigation">
           <Brand />
           <nav>
             {routes
@@ -628,6 +688,7 @@ function App() {
           </nav>
           <button
             title="Sign out"
+            aria-label="Sign out"
             onClick={() =>
               act(async () => {
                 await api("auth/logout", {});
@@ -644,6 +705,7 @@ function App() {
           <div className="bar">
             <button
               aria-label="Toggle navigation"
+              aria-pressed={compact}
               onClick={() => collapse(!compact)}
             >
               <PanelLeft />
@@ -656,38 +718,48 @@ function App() {
             </small>
             <div className="avatar">{owner.name[0].toUpperCase()}</div>
           </div>
-          <div className="content">
+          <div className="content" key={route}>
             {message}
-            <fieldset disabled={busy} aria-busy={busy}>
-              {["Calendar", "News", "CTF Progress"].includes(page) ? (
-                <Extras page={page} key={page} />
-              ) : ["Analytics", "Achievements"].includes(page) ? (
-                <Insights page={page} />
-              ) : page === "AI Mentor" ? (
-                <Coach />
-              ) : ["Revision", "Quizzes", "Saved Questions"].includes(page) ? (
-                <Revision page={page} />
-              ) : page === "Subjects" ? (
-                <Library />
-              ) : page === "Settings" ? (
-                <SettingsPage
-                  owner={owner}
-                  save={(o) =>
-                    act(async () => {
-                      await api("preferences", o);
-                      await refresh();
-                      setNotice("Preferences saved.");
-                    })
-                  }
-                />
-              ) : (
-                <Planning
-                  key={page}
-                  page={page}
-                  name={String(p.displayName || owner.name)}
-                />
-              )}
-            </fieldset>
+            <Suspense
+              fallback={
+                <div role="status" className="panel">
+                  Loading {page}…
+                </div>
+              }
+            >
+              <fieldset disabled={busy} aria-busy={busy}>
+                {["Calendar", "News", "CTF Progress"].includes(page) ? (
+                  <Extras page={page} key={page} />
+                ) : ["Analytics", "Achievements"].includes(page) ? (
+                  <Insights page={page} />
+                ) : page === "AI Mentor" ? (
+                  <Coach />
+                ) : ["Revision", "Quizzes", "Saved Questions"].includes(
+                    page,
+                  ) ? (
+                  <Revision page={page} />
+                ) : page === "Subjects" ? (
+                  <Library />
+                ) : page === "Settings" ? (
+                  <SettingsPage
+                    owner={owner}
+                    save={(o) =>
+                      act(async () => {
+                        await api("preferences", o);
+                        await refresh();
+                        setNotice("Preferences saved.");
+                      })
+                    }
+                  />
+                ) : (
+                  <Planning
+                    key={page}
+                    page={page}
+                    name={String(p.displayName || owner.name)}
+                  />
+                )}
+              </fieldset>
+            </Suspense>
           </div>
         </main>
       </div>

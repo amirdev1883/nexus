@@ -58,6 +58,16 @@ export function Coach() {
           </button>
         ))}
       </div>
+      <div role="status" className="mentorState">
+        {data.jobs[0] &&
+          (data.jobs[0].state === "complete"
+            ? "Latest " + data.jobs[0].kind + " complete"
+            : data.jobs[0].kind +
+              " · " +
+              data.jobs[0].state +
+              " " +
+              data.jobs[0].error)}
+      </div>
       {tab === "Conversation" ? (
         <div className="split">
           <section className="panel stack">

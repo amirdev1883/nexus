@@ -16,6 +16,8 @@ test("settings cannot silently overwrite a newer tab", async ({
   const second = await context.newPage();
   await second.goto("http://127.0.0.1:18947/#Settings");
   await second.getByLabel("Display name").fill("Stale");
+  await page.getByText("Background activity", { exact: true }).click();
+  await page.getByLabel("Pause subscribed news").check();
   await page.getByText("Private profile").click();
   await page.getByLabel("Background and commitments").fill("Synthetic profile");
   await page.getByLabel("Encrypted backup interval").selectOption("12");
@@ -26,6 +28,8 @@ test("settings cannot silently overwrite a newer tab", async ({
   await expect(second.getByRole("alert")).toContainText("changed");
   await second.reload();
   await expect(second.getByLabel("Display name")).not.toHaveValue("Stale");
+  await second.getByText("Background activity", { exact: true }).click();
+  await expect(second.getByLabel("Pause subscribed news")).toBeChecked();
   await second.getByText("Private profile").click();
   await expect(second.getByLabel("Background and commitments")).toHaveValue(
     "Synthetic profile",

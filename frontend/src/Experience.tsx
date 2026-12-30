@@ -43,14 +43,18 @@ export function Visual({ steps, active }: { steps?: Row[]; active?: boolean }) {
       pref.removeEventListener("change", update);
       document.removeEventListener("visibilitychange", update);
     };
-  }, []);
+  }, [p.effects, p.motion]);
   if (!p.effects || p.motion) return null;
   return (
     <div ref={el} className="visual">
       {visible && !reduced && (
         <Fallback>
           <Suspense fallback={null}>
-            <Scene steps={steps} active={active} />
+            <Scene
+              steps={steps}
+              active={active}
+              quality={String(p.quality ?? "Balanced")}
+            />
           </Suspense>
         </Fallback>
       )}
@@ -74,7 +78,8 @@ export function beep() {
 export function Palette({ pages }: { pages: string[] }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [term, search] = useState(""),
-    [results, set] = useState<Row[]>([]);
+    [results, set] = useState<Row[]>([]),
+    [error, fail] = useState(false);
   function open() {
     ref.current?.showModal();
     search("");
@@ -92,6 +97,7 @@ export function Palette({ pages }: { pages: string[] }) {
   }, []);
   useEffect(() => {
     let live = true;
+    fail(false);
     set([]);
     const t = setTimeout(async () => {
       if (term.trim())
@@ -99,7 +105,7 @@ export function Palette({ pages }: { pages: string[] }) {
           const r = await api<Row[]>("search", { term });
           if (live) set(r);
         } catch {
-          if (live) set([]);
+          if (live) fail(true);
         }
     }, 240);
     return () => {
@@ -134,14 +140,28 @@ export function Palette({ pages }: { pages: string[] }) {
                 <ArrowUpRight />
               </a>
             ))}
+          {error && (
+            <p role="alert">
+              Record search failed. Page links are still available.
+            </p>
+          )}
           {results.map((r) => (
             <a
               key={r.id}
-              href={"#" + encodeURIComponent(r.page)}
+              href={
+                "#" +
+                encodeURIComponent(r.page) +
+                "?record=" +
+                r.id +
+                (r.date ? "&date=" + r.date : "")
+              }
               onClick={() => ref.current?.close()}
             >
               {r.title}
-              <small>{r.page}</small>
+              <small>
+                {r.category}
+                {r.date ? " · " + r.date : ""} · {r.page}
+              </small>
             </a>
           ))}
           <button onClick={() => ref.current?.close()}>Close</button>

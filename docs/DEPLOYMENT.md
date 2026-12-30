@@ -2,7 +2,7 @@
 
 ## Backup preferences
 
-Settings → Private profile controls the interval between scheduled encrypted backups (6, 12 or 24 hours, default 24). The worker must be running. The export toggle can block new plaintext CLI exports. Existing exports and encrypted archives remain untouched. A portable export contains private records even though credentials are excluded. Keep it in protected storage.
+Settings → Private profile controls the interval between scheduled encrypted backups (6, 12 or 24 hours, default 24). The dedicated backup service must be running. The export toggle can block new plaintext CLI exports. Existing exports and encrypted archives remain untouched. A portable export contains private records even though credentials are excluded. Keep it in protected storage.
 
 
 ## Commands

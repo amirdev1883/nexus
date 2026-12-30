@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, type ReactNode } from "react";
-import { X, Plus } from "lucide-react";
+import { X, Plus, ArrowUpRight } from "lucide-react";
 import { api } from "./api";
 export interface Row {
   id: string;
@@ -7,6 +7,23 @@ export interface Row {
   version: number;
   archived?: boolean;
   [field: string]: any;
+}
+export function selectedRecord() {
+  return new URLSearchParams(location.hash.split("?")[1]).get("record") ?? "";
+}
+export function useRecordFocus(ready: boolean) {
+  useEffect(() => {
+    const record = selectedRecord();
+    if (!ready || !record) return;
+    const target = document.getElementById("record-" + record);
+    if (!target) return;
+    const group = target.closest("details");
+    if (group) group.open = true;
+    target.classList.add("located");
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+  }, [ready]);
 }
 export type Change = (d: object) => Promise<boolean>;
 export function useData<T>(path: string) {
@@ -242,16 +259,41 @@ export function Ring({
   detail: string;
 }) {
   return (
-    <div className="panel ring">
+    <div
+      className="panel ring"
+      style={{ "--tone": color } as React.CSSProperties}
+    >
+      <ArrowUpRight className="drill" aria-hidden="true" />
       <svg
-        width="110"
-        height="110"
+        width="126"
+        height="126"
         viewBox="0 0 110 110"
         role="img"
         aria-label={
           label + " · " + (value == null ? "No measurement" : value + "%")
         }
       >
+        <circle
+          cx="55"
+          cy="55"
+          r="53"
+          stroke={color}
+          strokeWidth="2.4"
+          opacity=".45"
+          pathLength="120"
+          strokeDasharray=".48 1.52"
+          fill="none"
+        />
+        <circle
+          cx="55"
+          cy="55"
+          r="37"
+          fill="var(--surface)"
+          fillOpacity=".55"
+          stroke={color}
+          strokeOpacity=".2"
+          strokeWidth="1"
+        />
         <circle
           cx="55"
           cy="55"
@@ -269,10 +311,20 @@ export function Ring({
           fill="none"
           stroke={color}
           strokeWidth="8"
-          strokeLinecap="round"
+          strokeLinecap={value ? "round" : "butt"}
           strokeDasharray={value ? value + " 100" : "0 100"}
           transform="rotate(-90 55 55)"
         />
+        {!!value && (
+          <circle
+            className="tip"
+            cx="55"
+            cy="9"
+            r="2.65"
+            fill="white"
+            style={{ transform: "rotate(" + value * 3.6 + "deg)" }}
+          />
+        )}
         <text
           x="55"
           y="61"
@@ -285,6 +337,13 @@ export function Ring({
         </text>
       </svg>
       <div>
+        <small>
+          {label === "Mastery"
+            ? "Knowledge"
+            : label === "Main goal"
+              ? "Roadmap"
+              : "Planner"}
+        </small>
         <h3>{label}</h3>
         <p>{detail}</p>
       </div>

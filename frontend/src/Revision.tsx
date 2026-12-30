@@ -74,7 +74,9 @@ export function Revision({ page }: { page: string }) {
   const { data, message, submit, refresh } = useData<Data>(
     "revision/history?view=outline",
   );
-  const [review, read] = useState(""),
+  const [review, read] = useState(
+      () => new URLSearchParams(location.hash.split("?")[1]).get("part") ?? "",
+    ),
     [focus, open] = useState(
       () =>
         new URLSearchParams(location.hash.split("?")[1]).get("attempt") ?? "",
@@ -89,6 +91,12 @@ export function Revision({ page }: { page: string }) {
       return () => clearTimeout(t);
     }
   }, [data]);
+  useEffect(() => {
+    if (review && data && page === "Revision")
+      document
+        .getElementById("part-" + review)
+        ?.scrollIntoView({ block: "start" });
+  }, [review, !!data, page]);
   if (!data) return <>{message}Loading revision history…</>;
   const { parts, summaries, jobs, attempts } = data;
   const topic = (id: string) => {
@@ -119,7 +127,7 @@ export function Revision({ page }: { page: string }) {
         if (ok) {
           open(a?.id ?? "");
           show("");
-          location.hash = "Quizzes";
+          location.hash = a ? "Quizzes?attempt=" + a.id : "Quizzes";
         }
         return ok;
       }}
@@ -396,7 +404,7 @@ export function Revision({ page }: { page: string }) {
           {parts.map((p) => {
             const s = summaries.find((x) => x.part_id === p.id);
             return (
-              <section key={p.id} className="panel stack">
+              <section key={p.id} id={"part-" + p.id} className="panel stack">
                 <div className="row">
                   <h2>
                     {p.subject} · {p.title}

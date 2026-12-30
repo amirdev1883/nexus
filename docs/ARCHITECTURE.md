@@ -1,5 +1,12 @@
 # Architecture
 
+## Desktop refinement
+
+The React shell keeps route fragments local and loads learning, Markdown, coaching, optional workspaces and 3D separately. Global search resolves IDs and recorded dates through authenticated domain views. Settings distinguish sidebar layout from pausing background activity. Scheduled reports can catch up when resumed. Feed pause retains subscriptions. An AI pause rejects new requests and is checked before reserving costs. Pausing cannot retract requests already in flight. Backups run independently of these controls.
+
+The [desktop review](DESKTOP_REVIEW.md) shows the SVG indicators and optional demand-rendered roadmap. Grade and reward derivations remain on the server. Badge counts use later correct attempts, hard items and improving recall. They add no XP.
+
+
 This document records accepted boundaries and the reasons for them. See the [delivery status](DEVELOPMENT_STATUS.md) and [test results](TEST_RESULTS.md) for current evidence.
 
 ## System boundary

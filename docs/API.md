@@ -1,8 +1,13 @@
 # API design
 
+## Desktop evidence and worker controls
+
+Daily insights include links to dated assessments and their actual scores. The best day is selected by logged minutes, newest on ties. Correcting an activity removes its contribution. Corrections, hard assessments and recall gains are badges only. Weekly views keep only counts and aggregates. Preferences accept quality (Eco, Balanced, High) and booleans pauseAI, pauseFeeds and pauseReports. All three default to false. Installation-wide sharing and spending gates still apply.
+
+
 ## Dashboard projections
 
-`GET planning/dashboard?view=home` returns today's plan, recent activities and linked steps. Planner and goals use `view=planner` or `view=goals`. Use `view=history&offset=0&term=...` for 30 recorded dates at a time, newest first. Read `page_days` and `has_more`. The current day can appear separately. Search covers activity title, subject snapshot and notes. Only unfiltered snapshots promise complete historical totals. Pass `targetVersion` with a task or step report and routine application to reject stale actions. Changes use the existing idempotency and version protocol.
+`GET planning/dashboard?view=home` returns today's plan, recent activities and linked steps. Planner and goals use `view=planner` or `view=goals`. Use `view=history&offset=0&term=...` for 30 recorded dates at a time, newest first. Read `page_days` and `has_more`. The current day can appear separately. Filter by one recorded date via on=YYYY-MM-DD. Search covers task and activity titles, subject snapshots and notes. Global search returns opaque IDs, record category and relevant dates for deep links. Only unfiltered snapshots promise complete historical totals. Pass `targetVersion` with a task or step report and routine application to reject stale actions. Changes use the existing idempotency and version protocol.
 
 `GET insights?view=week` returns at most seven recent daily aggregates with session counts, part count and the latest eligible score alongside lifetime XP and mastery. Full insights retain the detailed records. Extras returns separate archived events and challenges.
 

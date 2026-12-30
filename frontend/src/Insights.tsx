@@ -5,13 +5,23 @@ import {
   useContext,
   useState,
   useEffect,
+  useRef,
 } from "react";
-import { Trophy, Flame, Star } from "lucide-react";
+import {
+  Trophy,
+  Flame,
+  Star,
+  Clock3,
+  CalendarCheck,
+  BookOpenCheck,
+  Sparkles,
+} from "lucide-react";
 import { type Row, useData, Ring } from "./ui";
 interface Trends {
   days: Row[];
   latest_score?: number | null;
   part_count?: number;
+  best: Row | null;
   mastery: number | null;
   parts: Row[];
   goals: Row[];
@@ -42,6 +52,92 @@ export function DashboardData({ children }: { children: ReactNode }) {
     </Snapshot.Provider>
   );
 }
+export function Briefing({
+  day,
+  remaining,
+  estimate,
+}: {
+  day: string;
+  remaining: number;
+  estimate: number;
+}) {
+  const data = useContext(Snapshot),
+    prefs = useContext(Experience);
+  const previous = useRef<number | undefined>(undefined);
+  const [award, celebrate] = useState("");
+  const unlocked = useRef<Set<string> | undefined>(undefined);
+  useEffect(() => {
+    if (data && prefs.rewards !== false) {
+      if (previous.current && data.level > previous.current)
+        celebrate("Level " + data.level + " reached");
+      else if (unlocked.current) {
+        const gained = data.awards.find(
+          (a) => a.value >= a.goal && !unlocked.current?.has(a.title),
+        );
+        if (gained) celebrate("Earned · " + gained.title);
+      }
+      unlocked.current = new Set(
+        data.awards.filter((a) => a.value >= a.goal).map((a) => a.title),
+      );
+      previous.current = data.level;
+    }
+  }, [data, prefs.rewards]);
+  useEffect(() => {
+    if (award) {
+      const id = setTimeout(() => celebrate(""), 5200);
+      return () => clearTimeout(id);
+    }
+  }, [award]);
+  const record = data?.days.find((d) => d.date === day);
+  return (
+    <>
+      <div className="briefing">
+        <a href="#Daily%20Planner">
+          <CalendarCheck />
+          <span>
+            <b>{remaining} remaining</b>
+            {estimate > 0 ? " · " + estimate + " min planned" : ""}
+          </span>
+        </a>
+        <a href={"#Analytics?date=" + day}>
+          <Clock3 />
+          <span>
+            <b>{record ? record.minutes + " min" : "—"}</b> logged today
+          </span>
+        </a>
+        <a href={data?.next ? "#Revision?part=" + data.next.id : "#Revision"}>
+          <BookOpenCheck />
+          <span>
+            {data?.next ? (
+              <>
+                <b>{data.next.title}</b> ·{" "}
+                {Date.parse(data.next.due) <= Date.now()
+                  ? "Review due"
+                  : "Next review"}
+              </>
+            ) : (
+              "Choose a review"
+            )}
+          </span>
+        </a>
+        {data && prefs.rewards !== false && (
+          <a href="#Achievements">
+            <Sparkles />
+            <span>
+              <b>Level {data.level}</b> · {data.xp} XP
+            </span>
+          </a>
+        )}
+      </div>
+      {award && (
+        <div className="celebrate" role="status">
+          <Trophy />
+          {award}
+        </div>
+      )}
+    </>
+  );
+}
 export function Mastery() {
   const data = useContext(Snapshot);
   return (
@@ -52,7 +148,10 @@ export function Mastery() {
         value={data?.mastery ?? null}
         detail={
           data?.assessed
-            ? data.assessed + " of " + data.part_count + " parts assessed"
+            ? data.assessed +
+              " of " +
+              data.part_count +
+              (data.part_count === 1 ? " part assessed" : " parts assessed")
             : "Awaiting evidence"
         }
       />
@@ -143,7 +242,9 @@ export function Insights({ page }: { page: string }) {
   const [from, start] = useState(""),
     [to, end] = useState(""),
     [field, metric] = useState("minutes"),
-    [date, select] = useState(""),
+    [date, select] = useState(
+      () => new URLSearchParams(location.hash.split("?")[1]).get("date") ?? "",
+    ),
     [span, period] = useState(0),
     [goal, pickGoal] = useState(""),
     [subject, pickSubject] = useState("");
@@ -183,7 +284,7 @@ export function Insights({ page }: { page: string }) {
       group.sessions.push({ ...activity, date: day.date });
       studyTime.set(key, group);
     }
-  const topics = data.parts.filter((p) => !subject || p.subject === subject);
+  const topics = data.parts.filter((p) => !subject || p.subject_id === subject);
   const sorted = topics
     .filter((p) => p.count)
     .sort((a, b) => a.mastery - b.mastery);
@@ -215,7 +316,18 @@ export function Insights({ page }: { page: string }) {
               </div>
             ))}
           </div>
-          <progress value={data.xp % 100} max={100} />
+          <progress
+            aria-label="Level progress"
+            value={data.xp % 100}
+            max={100}
+          />
+          {data.best && (
+            <a className="panel" href={"#Analytics?date=" + data.best.date}>
+              <Clock3 />
+              Personal best · {data.best.minutes} min logged on {data.best.date}{" "}
+              →
+            </a>
+          )}
           <p>
             {100 - (data.xp % 100)} XP until your next level · Maximum 75 XP per
             personal day
@@ -230,7 +342,11 @@ export function Insights({ page }: { page: string }) {
               >
                 <Trophy />
                 <h2>{a.title}</h2>
-                <progress value={a.value} max={a.goal} />
+                <progress
+                  aria-label={a.title}
+                  value={Math.min(a.value, a.goal)}
+                  max={a.goal}
+                />
                 {a.value >= a.goal ? "Earned" : a.value + " / " + a.goal}
               </section>
             ))}
@@ -310,13 +426,17 @@ export function Insights({ page }: { page: string }) {
               {days.reduce((n, d) => n + d.minutes, 0)} min ·{" "}
               {quizzes(days.reduce((n, d) => n + d.scores.length, 0))}
             </p>
-            <div className="bars">
+            {from && to && from > to && (
+              <p role="alert">Choose a start date before the end date.</p>
+            )}
+            <div className="bars" aria-label="Daily values" role="group">
               {days.map((d) => (
                 <button
                   key={d.date}
                   title={d.date + " · " + (d[field] ?? "No data")}
                   onClick={() => select(d.date)}
                   style={{ height: ((d[field] ?? 0) / max) * 95 + 3 + "%" }}
+                  aria-pressed={picked?.date === d.date}
                   aria-label={d.date + " " + (d[field] ?? "No data")}
                 />
               ))}
@@ -326,6 +446,8 @@ export function Insights({ page }: { page: string }) {
               {days.map((d) => (
                 <button
                   key={d.date}
+                  aria-pressed={picked?.date === d.date}
+                  aria-label={d.date + " · " + d.work.length + " activities"}
                   title={d.date + " · " + d.work.length + " activities"}
                   onClick={() => select(d.date)}
                   style={{ opacity: Math.min(1, 0.2 + 0.15 * d.work.length) }}
@@ -338,6 +460,19 @@ export function Insights({ page }: { page: string }) {
                   {picked.date} · {picked[field] ?? "No data"} {field} ·{" "}
                   {quizzes(picked.scores.length)}
                 </b>
+                <div className="row">
+                  {picked.assessments?.map((a: Row) => (
+                    <a key={a.id} href={"#Quizzes?attempt=" + a.id}>
+                      {a.mode} · {a.score}% →
+                    </a>
+                  ))}
+                </div>
+                {field === "xp" &&
+                  picked.awards.map((a: Row, i: number) => (
+                    <p key={i}>
+                      {a.reason} · {a.points} XP
+                    </p>
+                  ))}
                 {picked.work.map((w: Row) => (
                   <div key={w.id}>
                     {w.title} · {w.minutes} min
@@ -382,8 +517,14 @@ export function Insights({ page }: { page: string }) {
                 onChange={(e) => pickSubject(e.target.value)}
               >
                 <option value="">All subjects</option>
-                {[...new Set(data.parts.map((p) => p.subject))].map((s) => (
-                  <option key={s}>{s}</option>
+                {[
+                  ...new Map(
+                    data.parts.map((p) => [p.subject_id, p.subject]),
+                  ).entries(),
+                ].map(([id, s]) => (
+                  <option value={id} key={id}>
+                    {s}
+                  </option>
                 ))}
               </select>
             </label>
@@ -396,7 +537,11 @@ export function Insights({ page }: { page: string }) {
             {topics.map((p) => (
               <div key={p.id}>
                 <b>{p.title}</b>
-                <progress max={100} value={p.mastery ?? 0} />
+                <progress
+                  aria-label={p.title + " mastery"}
+                  max={100}
+                  value={p.mastery ?? 0}
+                />
                 <p>
                   {p.count} sessions · mastery {p.mastery ?? "—"} · retention{" "}
                   {p.retention ?? "—"}
@@ -447,20 +592,27 @@ export function Suggestions({
             {range.reduce((m, d) => m + d.minutes, 0)} min →
           </a>
         </div>
-        <div className="tiles">
+        <div className="weekBars">
           {range.map((d) => (
             <a
-              href="#Analytics"
               key={d.date}
-              title={d.date}
+              href={"#Analytics?date=" + d.date}
+              title={d.date + " · " + d.minutes + " min"}
               aria-label={d.date + " · " + d.minutes + " min"}
-              style={{
-                height: 24,
-                borderRadius: 4,
-                background: "var(--aqua)",
-                opacity: Math.min(1, 0.2 + 0.15 * d.sessions),
-              }}
-            />
+            >
+              <strong>{d.minutes}</strong>
+              <i
+                style={{
+                  height:
+                    3 +
+                    (d.minutes / Math.max(...range.map((x) => x.minutes), 1)) *
+                      50,
+                }}
+              />
+              {new Date(d.date + "T12:00:00").toLocaleDateString("en", {
+                weekday: "short",
+              })}
+            </a>
           ))}
         </div>
         {prefs.rewards !== false && (
@@ -488,7 +640,7 @@ export function Suggestions({
         </a>
       ))}
       {data.next ? (
-        <a href="#Revision">
+        <a href={"#Revision?part=" + data.next.id}>
           Review {data.next.title} ·{" "}
           {new Date(data.next.due).toLocaleDateString()}
         </a>
@@ -533,6 +685,40 @@ function LearningCharts({ topics, dates }: { topics: Row[]; dates: string[] }) {
   }
   return (
     <>
+      <section className="knowledgeMap">
+        <h3>Knowledge map</h3>
+        {!topics.length && <p>Add a subject and part to start a map.</p>}
+        {[...new Set(topics.map((p) => p.subject_id))].map((id) => {
+          const group = topics.filter((p) => p.subject_id === id);
+          return (
+            <details key={id} open={group.some((p) => p.id === selected?.id)}>
+              <summary>
+                {group[0].subject} · {group.filter((p) => p.count).length}/
+                {group.length} assessed
+              </summary>
+              <div className="row">
+                {group.map((p) => (
+                  <button
+                    key={p.id}
+                    aria-pressed={p.id === selected?.id}
+                    onClick={() => select(p.id)}
+                  >
+                    {p.title} · {p.signals.band}{" "}
+                    {p.mastery != null ? p.mastery + "%" : ""}
+                  </button>
+                ))}
+              </div>
+            </details>
+          );
+        })}
+        {selected && (
+          <p>
+            {selected.title} · {selected.signals.missed_sessions} sessions with
+            mistakes · {selected.count} assessed{" "}
+            <a href={"#Revision?part=" + selected.id}>Review part →</a>
+          </p>
+        )}
+      </section>
       {dimensions.length >= 3 && (
         <div className="grid">
           <svg

@@ -110,7 +110,12 @@ def ingest(f, raw):
 
 
 def refresh():
-    if settings.ENV != "production":
+    from core.models import Owner
+
+    if (
+        settings.ENV != "production"
+        or Owner.objects.filter(preferences__pauseFeeds=True).exists()
+    ):
         return
     for feed in Feed.objects.filter(enabled=True):
         if feed.checked and feed.checked > now() - timedelta(hours=6):
