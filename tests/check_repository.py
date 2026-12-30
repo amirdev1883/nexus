@@ -26,6 +26,8 @@ DOCS = (
     "tests/README.md",
     "docs/ACCEPTANCE.md",
     "docs/TASKS.md",
+    "docs/REQUIREMENTS_AUDIT.md",
+    "docs/PHASE_10_READINESS.md",
     "docs/TEST_RESULTS.md",
     "docs/KNOWN_ISSUES.md",
     "docs/DECISIONS.md",
@@ -69,6 +71,25 @@ class RepositoryChecks(unittest.TestCase):
                 match,
                 f"Ledger entry missing or out of order in the specification: {entry}",
             )
+
+    def test_audit_matches_baseline_and_open_items(self):
+        ledger = read("docs/TASKS.md").splitlines()
+        audit = read("docs/REQUIREMENTS_AUDIT.md")
+        ids = re.findall(r"^\| NX-(\d+) \| (\d+) \| (.+?) \| ", audit, re.M)
+        self.assertEqual(len(ids), 177)
+        self.assertEqual(len({i for i, _, _ in ids}), len(ids))
+        indexed = {(section, text) for _, section, text in ids}
+        statements = set()
+        section = "0"
+        for line in ledger:
+            if match := re.match(r"^## (\d+)\. ", line):
+                section = match[1]
+            if line.startswith(("- [x]", "- [ ]")):
+                pair = (section, line[6:])
+                statements.add(pair)
+                if line.startswith("- [ ]"):
+                    self.assertIn(pair, indexed)
+        self.assertFalse(indexed - statements)
 
     def test_product_section_sequence(self):
         sections = re.findall(
