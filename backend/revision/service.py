@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from statistics import mean
 
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, OuterRef, Subquery
 from django.utils.timezone import now
 from rest_framework.exceptions import ValidationError
 
@@ -15,6 +15,26 @@ from knowledge.models import Job, Part, Source, Summary
 from planning.service import personal_date
 
 from .models import Attempt, Dispute, Grade, Item, Question
+
+
+def round_record(batch, owner) -> dict:
+    """Freeze only grades known at submission, including pending evidence."""
+    latest = Grade.objects.filter(item_id=OuterRef("pk")).order_by("-created", "-id")
+    marks = list(
+        batch.annotate(mark=Subquery(latest.values("points")[:1])).values_list(
+            "mark", "question__disputed"
+        )
+    )
+    valid = [score for score, disputed in marks if score is not None and not disputed]
+    return dict(
+        algorithm="graded-mean-v1",
+        score=round(mean(valid)) if valid else None,
+        graded=len(valid),
+        total=len(marks),
+        window=owner.preferences.get("masteryWindow", 5),
+        zone=owner.zone,
+        boundary=str(owner.boundary)[:5],
+    )
 
 
 def unique(s):
@@ -474,6 +494,7 @@ def write(o, d):
                     number=item.batch,
                     finished=a.finished.isoformat(),
                     date=str(a.study_date),
+                    submitted=round_record(batch, o),
                     seconds=round((a.finished - started).total_seconds()),
                     minutes=a.minutes,
                 )
@@ -559,6 +580,14 @@ def snapshot(*, outline=False):
             and (last_batch is None or i["batch"] <= last_batch)
         ]
         a["score"] = round(mean(scores)) if scores else None
+        if a["rounds"]:
+            marks_by_round = {}
+            for item in batch:
+                if item["points"] is not None:
+                    marks_by_round.setdefault(item["batch"], []).append(item["points"])
+            for record in a["rounds"]:
+                marks = marks_by_round.get(record["number"], [])
+                record["current"] = round(mean(marks)) if marks else None
         if a["last_finished"] and a["mode"] != "practice" and scores:
             if a["mode"] == "combined":
                 groups = {}

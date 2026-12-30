@@ -80,6 +80,10 @@ class RepositoryChecks(unittest.TestCase):
         self.assertEqual(len(ids), 177)
         self.assertEqual(len({i for i, _, _ in ids}), len(ids))
         indexed = {(section, text) for _, section, text in ids}
+        verified = set(
+            re.findall(r"^\| NX-(\d+) .*?\| Verified · ", audit, re.MULTILINE)
+        )
+        completed = {(section, text) for key, section, text in ids if key in verified}
         statements = set()
         section = "0"
         for line in ledger:
@@ -88,9 +92,17 @@ class RepositoryChecks(unittest.TestCase):
             if line.startswith(("- [x]", "- [ ]")):
                 pair = (section, line[6:])
                 statements.add(pair)
+                if pair in indexed:
+                    self.assertEqual(line.startswith("- [x]"), pair in completed, pair)
                 if line.startswith("- [ ]"):
                     self.assertIn(pair, indexed)
         self.assertFalse(indexed - statements)
+        checked = sum(line.startswith("- [x]") for line in ledger)
+        pending = sum(line.startswith("- [ ]") for line in ledger)
+        self.assertIn(
+            f"{checked:,} checked statements and {pending:,} open statements",
+            read("docs/DEVELOPMENT_STATUS.md"),
+        )
 
     def test_product_section_sequence(self):
         sections = re.findall(

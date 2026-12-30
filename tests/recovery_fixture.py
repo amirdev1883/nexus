@@ -130,6 +130,10 @@ assert Task.objects.count() == 1464 and Day.objects.count() >= 366
 assert Activity.objects.filter(corrected__isnull=False).count() == 1
 assert Activity.objects.get(subject__isnull=False).subject.title == "Mathematics"
 assert Grade.objects.get().item.question.saved
+assert Grade.objects.get().item.assistance is None
+assert Activity.objects.count() == 916
+assert Item.objects.count() == 1 and Source.objects.count() == 1
+assert Step.objects.count() == 4 and Goal.objects.get().main
 assert Grade.objects.get().points == 100 and Summary.objects.count() == 2
 source = Source.objects.get()
 assert str(source.pk) in Grade.objects.get().item.question.summary.sources

@@ -78,6 +78,20 @@ class Recovery(TransactionTestCase):
                 save(root / "backup", key)
                 save(root / "portable", None)
                 load(root / "backup", key, "verify")
+                self.assertNotIn(b"sample text", (root / "backup" / file).read_bytes())
+                self.assertFalse((root / "portable" / "core.owner.json").exists())
+                with self.assertRaises(InvalidToken):
+                    load(root / "backup", Fernet.generate_key(), "verify")
+                from unittest.mock import patch
+
+                with (
+                    patch(
+                        "core.management.commands.archive.schema",
+                        return_value=["future"],
+                    ),
+                    self.assertRaises(CommandError),
+                ):
+                    load(root / "backup", key, "verify")
                 with self.assertRaises(CommandError):
                     load(root / "backup", key, "restore")
                 self.assertEqual(Owner.objects.count(), 1)
@@ -161,6 +175,7 @@ class RewardEvidence(TestCase):
 
         def result(end, mark, mode):
             return dict(
+                id=end,
                 last_finished=end,
                 mode=mode,
                 items=[
@@ -180,15 +195,26 @@ class RewardEvidence(TestCase):
             attempts=[first, correction],
             parts=[
                 dict(
+                    title="Astronomy",
                     history=[
-                        dict(mode="recall", score=75),
-                        dict(mode="recall", score=60),
-                    ]
+                        dict(id=5, mode="recall", score=75),
+                        dict(id=4, mode="recall", score=60),
+                    ],
                 )
             ],
         )
         self.assertEqual([v for _, v, _ in milestones(data)], [1, 0, 1])
+        sources = {}
+        labels = [title for title, _, _ in milestones(data, sources)]
+        self.assertEqual(sources[labels[0]][0]["previous"], 1)
+        self.assertEqual(sources[labels[0]][0]["attempt"], 2)
+        self.assertEqual(sources[labels[2]][0]["previous"], 4)
+        self.assertEqual(sources[labels[2]][0]["attempt"], 5)
         data["attempts"].append(third)
         self.assertEqual([v for _, v, _ in milestones(data)], [0, 1, 1])
+        current = {}
+        milestones(data, current)
+        self.assertNotIn(labels[0], current)
+        self.assertEqual(current[labels[1]][0]["attempt"], 3)
         third["items"][0]["points"] = None
         self.assertEqual([v for _, v, _ in milestones(data)], [1, 0, 1])

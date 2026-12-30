@@ -1,5 +1,17 @@
 # API design
 
+## Reward and submission evidence
+
+`GET insights?view=achievements` returns level, XP, streak, best day, awards with linked sources, and dated reward history. Each source identifies a date or an assessment, optionally paired with an earlier assessment. A contributing day can include multiple sessions. A part can have multiple delayed assessments. The count of links can differ from the number of points or distinct parts. Weekly responses omit the sources.
+
+In revision history each round exposes a server-computed `current` score. New completions also include an immutable `submitted` record with the then-known score and grading context. An unanswered grade is null. Older rounds omit the snapshot.
+
+
+## Revision projections
+
+Authenticated GET revision/history keeps the full response and existing outline view. The browser uses three smaller projections. With view=review, return part metrics and summary metadata without attempts. With view=quiz, return one attempt, its previous comparable score, and an index window of up to 25 attempts. Use offset for the window and attempt for an exact ID, including older records outside it. With view=saved, return the latest answered instance of each bookmarked question across all attempts. These projections omit per-part chart history. Mastery is calculated before projection. GET insights?view=reward&attempt=ID returns the sum of that attempt’s awarded points under the existing per-day cap.
+
+
 ## Desktop evidence and worker controls
 
 Daily insights include links to dated assessments and their actual scores. The best day is selected by logged minutes, newest on ties. Correcting an activity removes its contribution. Corrections, hard assessments and recall gains are badges only. Weekly views keep only counts and aggregates. Preferences accept quality (Eco, Balanced, High) and booleans pauseAI, pauseFeeds and pauseReports. All three default to false. Installation-wide sharing and spending gates still apply.

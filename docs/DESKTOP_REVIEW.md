@@ -35,7 +35,7 @@ At 1440 × 900 with effects off, followed by the optional 3D views. Each link op
 
 ## Decisions
 
-Keep keyboard-accessible SVG rings on the everyday dashboard and show missing evidence with a dash. The links lead to the planner, current goal and analytics. The strip distinguishes logged minutes from remaining estimates. Corrected records leave active totals. Recorded days have a path to the underlying sessions. A subject map opens part evidence and review. Displayed mastery is a rolling estimate, independent of delayed retention.
+Keep keyboard-accessible SVG rings on the everyday dashboard and show missing evidence with a dash. The links lead to the planner, current goal and analytics. The Achievements comparison includes the final source links. Expand a badge to inspect contributing days or assessments. The strip distinguishes logged minutes from remaining estimates. Corrected records leave active totals. Recorded days have a path to the underlying sessions. A subject map opens part evidence and review. Displayed mastery is a rolling estimate, independent of delayed retention.
 
 Reserve WebGL for an optional mentor indicator and milestone inspection. The checklist remains the complete roadmap. Eco, Balanced and High cap animation requests. Stopping rendering while hidden and avoiding idle redraw on the roadmap are more useful than persistent particles. A trophy and timed award notice accompany the actual earned state. No continuously spinning trophies, particle field, duplicated skill tree or haptics. Reading and answer entry stay in 2D. The owner can reduce motion or switch off effects.
 

@@ -16,9 +16,12 @@ from revision.service import snapshot as learning
 from .http import private
 
 
-def milestones(study: dict) -> list[tuple[str, int, int]]:
+def milestones(study: dict, sources: dict | None = None) -> list[tuple[str, int, int]]:
     # Count distinct questions improved through later practice. A regrade
     # replaces earlier evidence and never constitutes a second answer.
+    second = "Second chance · correct a missed question"
+    hard_mode = "Hard mode · average 80% on hard items"
+    gain = "Recall gain · improve a delayed score"
     answers = {}
     difficult = 0
     for attempt in study["attempts"]:
@@ -33,30 +36,58 @@ def milestones(study: dict) -> list[tuple[str, int, int]]:
             ):
                 continue
             answers.setdefault(item["question_id"], []).append(
-                (item["answered"], item["points"])
+                (item["answered"], item["points"], attempt.get("id"))
             )
             if item["question"]["difficulty"] == "Hard":
                 hard.append(item["points"])
         if hard and attempt["mode"] != "practice" and mean(hard) >= 80:
             difficult += 1
+            if sources is not None:
+                sources.setdefault(hard_mode, []).append(
+                    dict(
+                        attempt=attempt["id"],
+                        label=f"{mean(hard):.1f}% on {len(hard)} hard questions",
+                    )
+                )
     recovered = 0
     for history in answers.values():
-        latest, score = max(history)
-        if score == 100 and any(mark < 100 and when < latest for when, mark in history):
+        latest, score, attempt_id = max(history)
+        earlier = max(
+            (entry for entry in history if entry[1] < 100 and entry[0] < latest),
+            default=None,
+        )
+        if score == 100 and earlier:
             recovered += 1
+            if sources is not None:
+                sources.setdefault(second, []).append(
+                    dict(
+                        attempt=attempt_id,
+                        previous=earlier[2],
+                        label=f"{earlier[1]}% → 100%",
+                    )
+                )
     improving = 0
     for p in study["parts"]:
-        recalls = [h["score"] for h in p["history"] if h["mode"] == "recall"]
-        if len(recalls) > 1 and recalls[0] > recalls[1]:
+        recalls = [h for h in p["history"] if h["mode"] == "recall"]
+        if len(recalls) > 1 and recalls[0]["score"] > recalls[1]["score"]:
             improving += 1
+            if sources is not None:
+                current, prior = recalls[:2]
+                sources.setdefault(gain, []).append(
+                    dict(
+                        attempt=current["id"],
+                        previous=prior["id"],
+                        label=f"{p['title']} · {prior['score']}% → {current['score']}%",
+                    )
+                )
     return [
-        ("Second chance · correct a missed question", recovered, 1),
-        ("Hard mode · average 80% on hard items", difficult, 1),
-        ("Recall gain · improve a delayed score", improving, 1),
+        (second, recovered, 1),
+        (hard_mode, difficult, 1),
+        (gain, improving, 1),
     ]
 
 
-def aggregate(owner):
+def aggregate(owner, *, include_sources: bool = False):
     from extras.models import Article
     from extras.service import reminders
 
@@ -111,21 +142,22 @@ def aggregate(owner):
         d["xp"] = 75 - available
         d["minutes"] = sum(a["minutes"] for a in d["work"])
         d["quiz"] = round(mean(d["scores"])) if d["scores"] else None
-    streak = 0
-    date = personal_date(owner)
+    streak_days = []
+    today = next(day["date"] for day in plan["days"] if day["id"] == plan["today"])
+    date = today
     while date in daily:
         d = daily[date]
         if not d["rest"]:
             if d["work"] or d["scores"]:
-                streak += 1
-            elif date != personal_date(owner):
+                streak_days.append(date)
+            elif date != today:
                 break
         date -= timedelta(days=1)
     xp = sum(d["xp"] for d in daily.values())
     parts = study["parts"]
     values = [p["mastery"] for p in parts if p["count"]]
     due = sorted([p for p in parts if p["due"]], key=lambda p: p["due"])
-    today = next(day["date"] for day in plan["days"] if day["id"] == plan["today"])
+    streak = len(streak_days)
     local = now().astimezone(ZoneInfo(owner.zone))
     alerts = reminders(owner)
     for task in plan["tasks"]:
@@ -155,14 +187,17 @@ def aggregate(owner):
         key=lambda s: s["target"],
     )
     recent = [d for d in daily.values() if 0 <= (today - d["date"]).days < 7]
+    sources = {} if include_sources else None
+    mission = "Daily mission · log a session"
+    challenge = "Weekly challenge · study on three days"
     awards = [
         dict(
-            title="Daily mission · log a session",
+            title=mission,
             value=len(daily[today]["work"]),
             goal=1,
         ),
         dict(
-            title="Weekly challenge · study on three days",
+            title=challenge,
             value=sum(bool(d["work"] or d["scores"]) for d in recent),
             goal=3,
         ),
@@ -174,9 +209,51 @@ def aggregate(owner):
             ("Scholar", sum(p["count"] for p in parts), 5),
             ("Long memory", sum(p["retention"] is not None for p in parts), 3),
             ("Trailblazer", xp, 250),
-            *milestones(study),
+            *milestones(study, sources),
         ]
     ]
+    if sources is not None:
+        dates = sorted(daily, reverse=True)
+        sources[mission] = [
+            dict(date=today, label=w["title"]) for w in daily[today]["work"]
+        ]
+        sources[challenge] = [
+            dict(date=d["date"])
+            for d in sorted(recent, key=lambda d: d["date"], reverse=True)
+            if d["work"] or d["scores"]
+        ]
+        sources["In rhythm"] = [dict(date=day) for day in streak_days]
+        sources["First step"] = [
+            dict(date=day, label=f"Sessions · {len(daily[day]['work'])}")
+            for day in dates
+            if daily[day]["work"]
+        ]
+        sources["Trailblazer"] = [
+            dict(date=day, label=f"{daily[day]['xp']} XP", metric="xp")
+            for day in dates
+            if daily[day]["xp"]
+        ]
+        for part in parts:
+            for test in part["history"]:
+                row = dict(
+                    attempt=test["id"],
+                    label=f"{test['date']} · {part['title']} · {test['score']}%",
+                )
+                sources.setdefault("Scholar", []).append(row)
+                if test["mode"] == "recall":
+                    sources.setdefault("Long memory", []).append(row)
+        units = {
+            mission: "sessions",
+            challenge: "days",
+            "First step": "sessions",
+            "In rhythm": "days",
+            "Scholar": "part assessments",
+            "Long memory": "parts",
+            "Trailblazer": "XP",
+        }
+        for award in awards:
+            award["unit"] = units.get(award["title"], "")
+            award["sources"] = sources.get(award["title"], [])
     return dict(
         algorithm="insights-v2",
         best=max(
@@ -221,7 +298,27 @@ def aggregate(owner):
 @extend_schema(responses=OpenApiTypes.OBJECT)
 @api_view(["GET"])
 def insights(r):
-    result = aggregate(r.user)
+    achievements = r.query_params.get("view") == "achievements"
+    result = aggregate(r.user, include_sources=achievements)
+    if achievements:
+        payload = {
+            key: result[key] for key in ("level", "awards", "xp", "best", "streak")
+        }
+        payload["rewards"] = [
+            dict(date=d["date"], xp=d["xp"], awards=d["awards"])
+            for d in reversed(result["days"])
+            if d["xp"]
+        ]
+        return private(Response(payload))
+    if r.query_params.get("view") == "reward":
+        target = r.query_params.get("attempt")
+        points = sum(
+            award["points"]
+            for d in result["days"]
+            for award in d["awards"]
+            if str(award["source"]) == target and "part" in award
+        )
+        return private(Response({"points": points}))
     if r.query_params.get("view") == "week":
         today = personal_date(r.user)
         result["latest_score"] = next(

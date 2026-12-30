@@ -27,7 +27,28 @@ test("goals, commitments, challenge log and private memory", async ({
     page.getByRole("link", { name: pageName, exact: true }).first().click();
   await add("Add goal", { Title: "Study systems" });
   await add("Add step", { Title: "Read the guide" });
-  await button("Complete Read the guide").first().click();
+  if (
+    await page.evaluate(
+      () => !!document.createElement("canvas").getContext("webgl2"),
+    )
+  ) {
+    await visit("Settings");
+    await page.getByLabel("Optional 3D effects").check();
+    await page.getByLabel("Reduce motion").uncheck();
+    await button("Save preferences").click();
+    await expect(page.getByText("Preferences saved.")).toBeVisible();
+    await visit("Main Goal");
+    await page.locator(".visual").first().scrollIntoViewIfNeeded();
+    await page
+      .getByLabel("Inspect milestone")
+      .first()
+      .selectOption({ label: "Read the guide" });
+    await button("Show open step").click();
+    await expect(button("Complete Read the guide").first()).toBeFocused();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator("canvas")).toHaveCount(0);
+  }
+  await button("Complete Read the guide").first().press("Enter");
   await expect(button("Undo Read the guide").first()).toBeVisible();
   await add("Quick report", {
     "Activity or lesson": "Read chapter one",

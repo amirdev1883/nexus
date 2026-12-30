@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · release verification
+
+- Page assessment history and retain links to old attempts, bookmarks and contributing award evidence. Keep new submission-time grades alongside corrected results.
+- Register the keyboard palette before the first workspace paint and ship the local icon in the container.
+- Check the audit against the ledger. Exercise a populated update, encrypted recovery, schema mismatch and wrong-key refusal. See the [upgrade guide](docs/DEPLOYMENT.md) for existing installations.
+
+
 ## Unreleased · desktop and analytics
 
 - Added an interactive dashboard briefing, layered rings, a subject map, evidence links, improved rewards, keyboard-accessible milestone inspection and motion budgets. See [all 16 page comparisons](docs/DESKTOP_REVIEW.md).

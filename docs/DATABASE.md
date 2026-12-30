@@ -1,5 +1,10 @@
 # Database design
 
+## Round history
+
+New round JSON stores the graded mean algorithm, known score, graded and total counts, local timezone and day boundary, and mastery window at submission. A later grade, dispute, correction or settings change can alter current results. It never backfills the submission snapshot. Older rounds remain readable. Historical rolling estimates use the active window. This is additive metadata in an existing column.
+
+
 ## Additive learning evidence migrations
 
 `knowledge.0003_job_progress` and `revision.0004_answer_assistance` each add one nullable field. No backfill, default credit, or record replacement. Older rows retain NULL. Apply through the reviewed update workflow with a verified pre-upgrade backup. Keep the old release and its archive together. Restoration and portable import compare migration sets exactly. For rollback, recover the matching release into a separate unused root. Never reverse these columns on a populated installation. Preserve newer writes for reconciliation.

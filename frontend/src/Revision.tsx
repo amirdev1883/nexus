@@ -13,7 +13,17 @@ function SourceReview({ id }: { id: string }) {
     </details>
   );
 }
-type Data = { parts: Row[]; summaries: Row[]; jobs: Row[]; attempts: Row[] };
+type Data = {
+  parts: Row[];
+  summaries: Row[];
+  jobs: Row[];
+  attempts: Row[];
+  index: Row[];
+  previous?: number;
+  more?: boolean;
+  offset: number;
+  saved?: Row[];
+};
 const fields: Field[] = [
   ["count", "Questions (1–20)", "number!"],
   ["difficulty", "Difficulty", "text!", ["Easy", "Medium", "Hard", "Adaptive"]],
@@ -39,12 +49,11 @@ function score(v: number | null) {
   return v == null ? "Insufficient evidence" : v + "%";
 }
 function Earned({ id }: { id: string }) {
-  const { data, message } = useData<{ days: Row[] }>("insights");
+  const { data, message } = useData<{ points: number }>(
+    "insights?view=reward&attempt=" + id,
+  );
   if (!data) return <>{message || "Checking rewards…"}</>;
-  const points = data.days
-    .flatMap((d) => d.awards as Row[])
-    .filter((a) => a.source === id)
-    .reduce((n, a) => n + a.points, 0);
+  const points = data.points;
   return (
     <a href="#Achievements">
       {points} XP earned · View daily limits and rewards →
@@ -71,15 +80,24 @@ function Timer({ start, minutes }: { start: string; minutes: number }) {
 }
 export function Revision({ page }: { page: string }) {
   const prefs = useContext(Experience);
+  const query = new URLSearchParams(location.hash.split("?")[1]);
+  const view =
+    page === "Revision"
+      ? "review"
+      : page === "Saved Questions"
+        ? "saved"
+        : "quiz";
+  const offset = Number(query.get("offset"));
+  const args = new URLSearchParams({
+    view,
+    attempt: query.get("attempt") ?? "",
+    offset: String(Number.isSafeInteger(offset) && offset > 0 ? offset : 0),
+  });
   const { data, message, submit, refresh } = useData<Data>(
-    "revision/history?view=outline",
+    "revision/history?" + args,
   );
   const [review, read] = useState(
       () => new URLSearchParams(location.hash.split("?")[1]).get("part") ?? "",
-    ),
-    [focus, open] = useState(
-      () =>
-        new URLSearchParams(location.hash.split("?")[1]).get("attempt") ?? "",
     ),
     [inspect, show] = useState(""),
     [included, include] = useState<string[]>([]),
@@ -125,7 +143,6 @@ export function Revision({ page }: { page: string }) {
           ...(a ? refOf(a) : {}),
         });
         if (ok) {
-          open(a?.id ?? "");
           show("");
           location.hash = a ? "Quizzes?attempt=" + a.id : "Quizzes";
         }
@@ -133,7 +150,7 @@ export function Revision({ page }: { page: string }) {
       }}
     />
   );
-  const attempt = attempts.find((a) => a.id === focus) ?? attempts[0];
+  const attempt = attempts[0];
   const questions: Row[] = attempt?.items || [];
   const item =
     questions.find((i) => i.id === inspect) ??
@@ -141,7 +158,6 @@ export function Revision({ page }: { page: string }) {
     questions.at(-1);
   const practice = async (ids: string[]) => {
     if (await submit({ kind: "practice", questions: ids })) {
-      open("");
       show("");
       location.hash = "Quizzes";
     }
@@ -337,14 +353,7 @@ export function Revision({ page }: { page: string }) {
       </section>
     );
   }
-  const saved = Array.from(
-    new Map<string, Row>(
-      attempts
-        .flatMap((a) => a.items)
-        .filter((i) => i.question.saved && i.answered)
-        .map((i) => [i.question.id, i]),
-    ).values(),
-  );
+  const saved = data.saved ?? [];
   return (
     <div className="stack">
       <header>
@@ -471,7 +480,6 @@ export function Revision({ page }: { page: string }) {
                           ...values,
                         });
                         if (ok) {
-                          open("");
                           show("");
                           location.hash = "Quizzes";
                         }
@@ -622,41 +630,33 @@ export function Revision({ page }: { page: string }) {
                   </div>
                 )}
                 {attempt.rounds.map((r: Row) => {
-                  const scores = questions.filter(
-                    (i) => i.batch === r.number && i.points !== null,
-                  );
                   return (
                     <p key={r.number}>
-                      Round {r.number} · {r.seconds}s{" "}
-                      {r.minutes > 0 ? "of " + r.minutes + " min" : ""} ·{" "}
-                      {score(
-                        scores.length
-                          ? Math.round(
-                              scores.reduce((n, i) => n + i.points, 0) /
-                                scores.length,
-                            )
-                          : null,
+                      Round {r.number} · {r.date && r.date + " · "}
+                      {r.seconds}s{" "}
+                      {r.minutes > 0 ? "of " + r.minutes + " min" : ""} ·
+                      Current {score(r.current)}
+                      {r.submitted && (
+                        <>
+                          <br />
+                          At submission · {score(r.submitted.score)} ·{" "}
+                          {r.submitted.graded} of {r.submitted.total} graded ·{" "}
+                          {r.submitted.zone} · {r.submitted.boundary} reset ·
+                          mastery window {r.submitted.window}
+                        </>
                       )}
                     </p>
                   );
                 })}
-                {attempts
-                  .filter(
-                    (a) =>
-                      a.part_id === attempt.part_id &&
-                      a.created < attempt.created &&
-                      a.mode === attempt.mode &&
-                      a.finished &&
-                      a.score != null,
-                  )
-                  .slice(0, 1)
-                  .map((a) => (
-                    <p key={a.id}>
-                      Previous · {score(a.score)}{" "}
-                      {attempt.score != null &&
-                        " · Change " + (attempt.score - a.score) + " points"}
-                    </p>
-                  ))}
+                {data.previous != null && (
+                  <p>
+                    Previous · {score(data.previous)}
+                    {attempt.score != null &&
+                      " · Change " +
+                        (attempt.score - data.previous) +
+                        " points"}
+                  </p>
+                )}
                 <div className="row">
                   <a href="#Revision">Finish session</a>
                   <a href="#Saved%20Questions">Practice saved questions</a>
@@ -711,11 +711,23 @@ export function Revision({ page }: { page: string }) {
           </div>
           <section className="panel stack">
             <h2>Quiz history</h2>
-            {attempts.map((a) => (
+            <div className="row">
+              {data.offset > 0 && (
+                <a href={"#Quizzes?offset=" + Math.max(0, data.offset - 25)}>
+                  Newer
+                </a>
+              )}
+              <small>Page {Math.floor(data.offset / 25) + 1}</small>
+              {data.more && (
+                <a href={"#Quizzes?offset=" + (data.offset + 25)}>Older</a>
+              )}
+            </div>
+            {data.index.map((a) => (
               <button
                 key={a.id}
                 onClick={() => {
-                  open(a.id);
+                  location.hash =
+                    "Quizzes?attempt=" + a.id + "&offset=" + data.offset;
                   show("");
                 }}
               >

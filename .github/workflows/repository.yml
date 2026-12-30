@@ -44,6 +44,8 @@ jobs:
           export COMPOSE_PROJECT_NAME="nexus-$(printf %s "$NEXUS_ROOT" | sha256sum | cut -c1-12)"
           docker compose run --rm -T web python manage.py shell < tests/browser_fixture.py
           ./nexus start
+          ./nexus health
+          curl --fail --silent --show-error http://127.0.0.1:18947/nexus.svg | cmp frontend/public/nexus.svg -
           cd frontend
           npm ci --ignore-scripts --no-fund --no-audit
           npm run components
@@ -62,6 +64,9 @@ jobs:
             docker compose run --rm -T web python manage.py shell < tests/recovery_fixture.py
           }
           ./nexus install
+          verify_history
+          ./nexus update
+          ./nexus health
           verify_history
           name=$(./nexus backup | tail -n 1)
           ./nexus verify "$name"

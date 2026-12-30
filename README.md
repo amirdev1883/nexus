@@ -8,7 +8,9 @@ on the owner's machine.
 **Under development** · See [development status](docs/DEVELOPMENT_STATUS.md)
 and [known issues](docs/KNOWN_ISSUES.md) before using personal data.
 
-From a clean reviewed checkout on Ubuntu with Docker Engine, Compose v2+
+**Already installed?** Follow the [upgrade procedure](docs/DEPLOYMENT.md) after reviewing the [branch order](docs/HANDOFF.md). Keep your existing installation root, port and account. Review the [desktop comparisons](docs/DESKTOP_REVIEW.md) and [verification record](docs/TEST_RESULTS.md) first.
+
+**First installation only.** From a clean reviewed checkout on Ubuntu with Docker Engine, Compose v2+
 and Python 3, run `./nexus install`, `./nexus owner`, then `./nexus start`.
 Open [NEXUS on localhost](http://127.0.0.1:8787). Use `./nexus stop` to stop
 services without deleting data. Read the [runbook](docs/DEPLOYMENT.md)
