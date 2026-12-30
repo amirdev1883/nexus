@@ -16,6 +16,8 @@ import { ChevronRight, ChevronLeft, ExternalLink } from "lucide-react";
 interface Extra {
   today: string;
   events: Row[];
+  archived_events: Row[];
+  archived_challenges: Row[];
   milestones: Row[];
   reminders: string[];
   challenges: Row[];
@@ -133,7 +135,12 @@ export function Extras({ page }: { page: string }) {
           ["Independent", "Hints", "Guided"],
         ],
         minutes,
-        ["goal", "Preparation goal", "text", data.goals],
+        [
+          "goal",
+          "Preparation goal",
+          "text",
+          data.goals.filter((g) => !g.archived || g.id === r?.goal_id),
+        ],
         note,
       ],
       r,
@@ -151,6 +158,12 @@ export function Extras({ page }: { page: string }) {
       ],
       r,
     );
+  const archived =
+    page === "Calendar"
+      ? data.archived_events
+      : page === "CTF Progress"
+        ? data.archived_challenges
+        : [];
   const events = (s: string) => data.events.filter((e) => appears(e, s));
   const milestones = (s: string) =>
     data.milestones.filter((e) => e.target === s);
@@ -179,6 +192,31 @@ export function Extras({ page }: { page: string }) {
           challenge()
         )}
       </header>
+      {!!archived.length && (
+        <details className="panel">
+          <summary>
+            Archived {page === "Calendar" ? "events" : "challenges"} ·{" "}
+            {archived.length}
+          </summary>
+          {archived.map((r) => (
+            <div className="line" key={r.id}>
+              {r.date} · {r.title}{" "}
+              <button
+                className="push"
+                onClick={() =>
+                  submit({
+                    kind: page === "Calendar" ? "event" : "challenge",
+                    ...refOf(r),
+                    archived: false,
+                  })
+                }
+              >
+                Restore
+              </button>
+            </div>
+          ))}
+        </details>
+      )}
       {page === "Calendar" ? (
         <>
           {data.reminders.map((r, i) => (

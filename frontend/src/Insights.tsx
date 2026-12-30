@@ -10,6 +10,8 @@ import { Trophy, Flame, Star } from "lucide-react";
 import { type Row, useData, Ring } from "./ui";
 interface Trends {
   days: Row[];
+  latest_score?: number | null;
+  part_count?: number;
   mastery: number | null;
   parts: Row[];
   goals: Row[];
@@ -27,7 +29,12 @@ interface Trends {
 const quizzes = (n: number) => n + " " + (n === 1 ? "quiz" : "quizzes");
 const Snapshot = createContext<Trends | undefined>(undefined);
 export function DashboardData({ children }: { children: ReactNode }) {
-  const { data, message } = useData<Trends>("insights");
+  const { data, message, refresh } = useData<Trends>("insights?view=week");
+  useEffect(() => {
+    const reload = () => void refresh();
+    window.addEventListener("nexus-plan-changed", reload);
+    return () => window.removeEventListener("nexus-plan-changed", reload);
+  }, []);
   return (
     <Snapshot.Provider value={data}>
       {message}
@@ -45,7 +52,7 @@ export function Mastery() {
         value={data?.mastery ?? null}
         detail={
           data?.assessed
-            ? data.assessed + " of " + data.parts.length + " parts assessed"
+            ? data.assessed + " of " + data.part_count + " parts assessed"
             : "Awaiting evidence"
         }
       />
@@ -53,12 +60,23 @@ export function Mastery() {
   );
 }
 export function Focus() {
-  const [end, setEnd] = useState(0),
+  const [end, setEnd] = useState(() =>
+      Number(sessionStorage.getItem("nexus-focus") || 0),
+    ),
+    [problem, warn] = useState(""),
     [now, tick] = useState(Date.now()),
     [duration, set] = useState(25);
   useEffect(() => {
-    if (!end) return;
-    const id = setInterval(() => tick(Date.now()), 1000);
+    if (!end) {
+      sessionStorage.removeItem("nexus-focus");
+      return;
+    }
+    sessionStorage.setItem("nexus-focus", String(end));
+    if (end <= Date.now()) return;
+    const id = setInterval(() => {
+      tick(Date.now());
+      if (Date.now() >= end) clearInterval(id);
+    }, 1000);
     return () => clearInterval(id);
   }, [end]);
   const s = Math.max(0, Math.ceil((end - now) / 1000));
@@ -70,13 +88,19 @@ export function Focus() {
           className="push"
           onClick={async (e) => {
             const panel = e.currentTarget.closest("section");
-            if (document.fullscreenElement) await document.exitFullscreen();
-            else await panel?.requestFullscreen();
+            try {
+              warn("");
+              if (document.fullscreenElement) await document.exitFullscreen();
+              else await panel?.requestFullscreen();
+            } catch {
+              warn("Full screen unavailable. The timer still works here.");
+            }
           }}
         >
           Toggle full screen
         </button>
       </div>
+      {problem && <p role="status">{problem}</p>}
       {end ? (
         <>
           <h1>
@@ -99,7 +123,9 @@ export function Focus() {
           />{" "}
           min
           <button
-            disabled={duration < 1 || duration > 180}
+            disabled={
+              !Number.isInteger(duration) || duration < 1 || duration > 180
+            }
             onClick={() => {
               tick(Date.now());
               setEnd(Date.now() + duration * 60000);
@@ -412,7 +438,7 @@ export function Suggestions({
     const range = data.days.filter(
       (d) => Date.parse(latest) - Date.parse(d.date) < 7 * 86400000,
     );
-    const last = data.days.filter((d) => d.scores.length).at(-1);
+    const last = data.latest_score;
     return (
       <section className="panel stack">
         <div className="row">
@@ -432,7 +458,7 @@ export function Suggestions({
                 height: 24,
                 borderRadius: 4,
                 background: "var(--aqua)",
-                opacity: Math.min(1, 0.2 + 0.15 * d.work.length),
+                opacity: Math.min(1, 0.2 + 0.15 * d.sessions),
               }}
             />
           ))}
@@ -443,9 +469,7 @@ export function Suggestions({
           </a>
         )}
         <a href="#Quizzes">
-          {last
-            ? "Latest quiz · " + last.scores.at(-1) + "%"
-            : "Quiz history →"}
+          {last != null ? "Latest quiz · " + last + "%" : "Quiz history →"}
         </a>
       </section>
     );

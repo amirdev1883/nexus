@@ -105,12 +105,24 @@ def preferences(o, d):
     if o.boundary.tzinfo or o.boundary.second or o.boundary.microsecond:
         raise ValueError
     p = d["preferences"]
+    if not isinstance(p, dict) or len(str(p)) > 12000:
+        raise ValueError
+    for key, maximum in (("displayName", 80), ("background", 1500), ("location", 100)):
+        if not isinstance(p.get(key, ""), str) or len(p.get(key, "")) > maximum:
+            raise ValidationError("Profile field exceeds its limit.")
+    if p.get("backupHours", 24) not in (6, 12, 24) or not isinstance(
+        p.get("allowPlainExport", True), bool
+    ):
+        raise ValidationError("Select a supported backup interval and export setting.")
+    if (
+        not isinstance(p.get("intervals", ""), str)
+        or not 1 <= int(p.get("quizCount", 5)) <= 20
+    ):
+        raise ValidationError("Check your revision defaults.")
     if "reportTime" in p:
         when = time.fromisoformat(p["reportTime"])
         if when.tzinfo or when.second or when.microsecond:
             raise ValueError
-    if not isinstance(p, dict) or len(str(p)) > 12000:
-        raise ValueError
     if not isinstance(p.get("hide", []), list) or {
         "Dashboard",
         "Settings",
