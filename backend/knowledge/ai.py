@@ -35,6 +35,8 @@ def policy(kind):
         raise Unavailable(
             "Sharing disabled for " + kind + ". Configure permitted scopes privately."
         )
+    if Owner.objects.filter(preferences__pauseAI=True).exists():
+        raise Unavailable("AI requests are paused in Settings.")
     if (
         not model
         or not env.get("NEXUS_AI_URL", "").startswith("https://")
@@ -130,7 +132,9 @@ def generate(job, instruction, context, schema, partial=None):
         raise Unavailable("Select a smaller section of material.")
     reserve = math.ceil(((size + 256) * price_in + 4096 * price_out) / 100)
     with transaction.atomic():
-        Owner.objects.select_for_update().get()
+        owner = Owner.objects.select_for_update().get()
+        if owner.preferences.get("pauseAI") is True:
+            raise Unavailable("AI requests are paused in Settings.")
         t = now()
         for start, limit in [(t.date(), day), (t.date().replace(day=1), month)]:
             spent = (

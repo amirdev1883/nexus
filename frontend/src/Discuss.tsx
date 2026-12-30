@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { api } from "./api";
 import type { Row } from "./ui";
-import { Rich } from "./Markdown";
+const Rich = lazy(() =>
+  import("./Markdown").then((m) => ({ default: m.Rich })),
+);
 
 export function Discuss({ excerpt }: { excerpt: string }) {
   const [open, show] = useState(false);
@@ -76,7 +78,9 @@ function Conversation({ excerpt }: { excerpt: string }) {
       {messages.map((m) => (
         <div key={m.id}>
           <small>{m.role}</small>
-          <Rich text={m.text} />
+          <Suspense fallback={<p>{m.text}</p>}>
+            <Rich text={m.text} />
+          </Suspense>
         </div>
       ))}
       <label>

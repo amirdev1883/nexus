@@ -110,12 +110,22 @@ def preferences(o, d):
     for key, maximum in (("displayName", 80), ("background", 1500), ("location", 100)):
         if not isinstance(p.get(key, ""), str) or len(p.get(key, "")) > maximum:
             raise ValidationError("Profile field exceeds its limit.")
+    for flag in (
+        "pauseAI",
+        "pauseReports",
+        "pauseFeeds",
+        "shareMaterials",
+        "shareSchedule",
+    ):
+        if not isinstance(p.get(flag, False), bool):
+            raise ValidationError("Choose a valid background and sharing policy.")
     if p.get("backupHours", 24) not in (6, 12, 24) or not isinstance(
         p.get("allowPlainExport", True), bool
     ):
         raise ValidationError("Select a supported backup interval and export setting.")
     if (
-        p.get("masteryWindow", 5) not in (3, 5, 10)
+        p.get("quality", "Balanced") not in ("Eco", "Balanced", "High")
+        or p.get("masteryWindow", 5) not in (3, 5, 10)
         or type(p.get("masteryWindow", 5)) is not int
         or not isinstance(p.get("intervals", ""), str)
         or not 1 <= int(p.get("quizCount", 5)) <= 20

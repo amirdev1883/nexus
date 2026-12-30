@@ -7,6 +7,8 @@ import {
   type Field,
   type Row,
   useData,
+  selectedRecord,
+  useRecordFocus,
   refOf,
   title,
   note,
@@ -43,8 +45,19 @@ function appears(e: Row, date: string) {
 export function Extras({ page }: { page: string }) {
   const { data, message, submit, refresh } = useData<Extra>("extras/workspace");
   const prefs = useContext(Experience);
-  const [day, select] = useState(""),
-    [q, find] = useState(page === "News" ? String(prefs.interests ?? "") : ""),
+  useRecordFocus(!!data);
+  const seed =
+    new URLSearchParams(location.hash.split("?")[1]).get("date") ?? "";
+  const [day, select] = useState(() =>
+      page === "Calendar" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(seed) &&
+      !isNaN(+parse(seed))
+        ? seed
+        : "",
+    ),
+    [q, find] = useState(
+      page === "News" && !selectedRecord() ? String(prefs.interests ?? "") : "",
+    ),
     [filter, choose] = useState("All"),
     [range, view] = useState("Month");
   useEffect(() => {
@@ -199,7 +212,7 @@ export function Extras({ page }: { page: string }) {
             {archived.length}
           </summary>
           {archived.map((r) => (
-            <div className="line" key={r.id}>
+            <div className="line" id={"record-" + r.id} key={r.id}>
               {r.date} · {r.title}{" "}
               <button
                 className="push"
@@ -301,7 +314,7 @@ export function Extras({ page }: { page: string }) {
           <section className="panel">
             <h2>{date}</h2>
             {events(date).map((e) => (
-              <div className="line" key={e.id}>
+              <div className="line" id={"record-" + e.id} key={e.id}>
                 {e.clock.slice(0, 5)} · {e.title} · {e.repeat} {e.note}
                 {event(e)}
               </div>
@@ -367,7 +380,7 @@ export function Extras({ page }: { page: string }) {
           <section className="panel">
             <h2>Practice log</h2>
             {challenges.map((c) => (
-              <div className="line" key={c.id}>
+              <div className="line" id={"record-" + c.id} key={c.id}>
                 <div>
                   <b>{c.title}</b>
                   <p>
@@ -495,7 +508,7 @@ export function Extras({ page }: { page: string }) {
             <p>No matching articles. Check your filters and subscriptions.</p>
           )}
           {articles.map((a) => (
-            <section className="panel stack" key={a.id}>
+            <section className="panel stack" id={"record-" + a.id} key={a.id}>
               <small>
                 {a.category} ·{" "}
                 {data.feeds.find((f) => f.id === a.feed_id)?.title} ·{" "}

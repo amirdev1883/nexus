@@ -1,7 +1,13 @@
 import { Experience, Visual, beep } from "./Experience";
 import { Discuss } from "./Discuss";
 import { useContext, useEffect } from "react";
-import { DashboardData, Mastery, Focus, Suggestions } from "./Insights";
+import {
+  DashboardData,
+  Briefing,
+  Mastery,
+  Focus,
+  Suggestions,
+} from "./Insights";
 import { useState } from "react";
 import {
   Check,
@@ -13,6 +19,8 @@ import {
 } from "lucide-react";
 import {
   useData,
+  useRecordFocus,
+  selectedRecord,
   Form,
   Ring,
   type Row,
@@ -64,6 +72,9 @@ function Clock({ zone }: { zone: string }) {
 const target: Field = ["target", "Target date", "date"];
 export function Planning({ page, name }: { page: string; name: string }) {
   const [query, find] = useState("");
+  const [on, chooseDate] = useState(
+    () => new URLSearchParams(location.hash.split("?")[1]).get("date") ?? "",
+  );
   const [offset, browse] = useState(0);
   const [term, setTerm] = useState("");
   useEffect(() => {
@@ -79,13 +90,27 @@ export function Planning({ page, name }: { page: string; name: string }) {
       : page === "Daily Planner"
         ? "planner"
         : page === "History"
-          ? "history&offset=" + offset + "&term=" + encodeURIComponent(term)
+          ? "history&offset=" +
+            offset +
+            "&on=" +
+            encodeURIComponent(on) +
+            "&term=" +
+            encodeURIComponent(term)
           : "goals";
   const { data, submit, message } = useData<Plan>(
     "planning/dashboard?view=" + view,
   );
   const prefs = useContext(Experience);
-  if (!data) return <>{message}Preparing your workspace…</>;
+  useRecordFocus(!!data);
+  if (!data)
+    return (
+      <>
+        {message}
+        <div className="panel" role="status">
+          Preparing your workspace…
+        </div>
+      </>
+    );
   const { today, days, activities, tasks, routines, steps, goals } = data;
   const day = days.find((d) => d.id === today)!,
     current = goals.find((g) => g.main),
@@ -164,7 +189,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
   function entry(kind: "task" | "step", t: Row) {
     const a = activities.find((a) => a.id === t.completion);
     return (
-      <div className="line" key={t.id}>
+      <div className="line" id={"record-" + t.id} key={t.id}>
         <button
           className={"tick " + (a ? "done" : "")}
           disabled={!!t.blocked && !a}
@@ -214,9 +239,9 @@ export function Planning({ page, name }: { page: string; name: string }) {
               .join(" · ")}
           </p>
         </div>
-        {!!t.minutes && (
+        {!!(a ? a.minutes : t.minutes) && (
           <span className="chip">
-            <Clock3 /> {t.minutes}m
+            <Clock3 /> {a ? a.minutes : t.minutes}m
           </span>
         )}
         {page !== "Dashboard" && (
@@ -300,7 +325,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
   });
   const primary = roadmap.filter((s) => s.goal_id === current?.id);
   const main = (
-    <section className="panel stack">
+    <section className="panel stack goalCard">
       <div className="row">
         <Flag />
         <small>MAIN GOAL</small>
@@ -311,7 +336,11 @@ export function Planning({ page, name }: { page: string; name: string }) {
       <h2>{current?.title || "Set your direction"}</h2>
       {current ? (
         <>
-          <progress value={current.progress ?? 0} max={100} />
+          <progress
+            aria-label="Main goal completion"
+            value={current.progress ?? 0}
+            max={100}
+          />
           <p>
             {current.note || current.target || "Track milestones and lessons."}
           </p>
@@ -388,7 +417,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
       )
       .slice(0, limit)
       .map((a) => (
-        <div className="line" key={a.id}>
+        <div className="line" id={"record-" + a.id} key={a.id}>
           <div>
             <b>{a.title}</b>
             <p>
@@ -472,7 +501,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
       </header>
       {page === "Dashboard" ? (
         <DashboardData>
-          <div className="grid">
+          <div className="metrics">
             <a className="ringLink" href="#Daily%20Planner">
               <Ring
                 label="Daily progress"
@@ -497,10 +526,19 @@ export function Planning({ page, name }: { page: string; name: string }) {
             </a>
             <Mastery />
           </div>
+          <Briefing
+            day={day.date}
+            remaining={active.length - done}
+            estimate={active.reduce(
+              (sum, t) => sum + (t.completion ? 0 : t.minutes),
+              0,
+            )}
+          />
           <div className="split dashboard">
             {layout.map((w) => (
               <div
                 key={w.name}
+                data-widget={w.name}
                 style={{
                   gridColumn: w.size === "Full row" ? "1 / -1" : undefined,
                 }}
@@ -572,6 +610,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
         <section className="panel">
           <input
             type="search"
+            aria-label="Filter activity or tasks"
             placeholder="Filter activity"
             value={query}
             onChange={(e) => find(e.target.value)}
@@ -591,12 +630,33 @@ export function Planning({ page, name }: { page: string; name: string }) {
               Older days
             </button>
           </div>
+          <label>
+            Recorded day
+            <input
+              type="date"
+              value={on}
+              onChange={(e) => {
+                chooseDate(e.target.value);
+                browse(0);
+              }}
+            />
+          </label>
+          {on && (
+            <button onClick={() => chooseDate("")}>All recorded dates</button>
+          )}
           {!data.page_days.length && <p>No matching records.</p>}
           {history(activities.length)}
           {days
             .filter((d) => data.page_days.includes(d.id))
             .map((d) => (
-              <details key={d.id}>
+              <details
+                key={d.id}
+                open={
+                  tasks.some(
+                    (t) => t.day_id === d.id && t.id === selectedRecord(),
+                  ) || undefined
+                }
+              >
                 <summary>
                   {d.date} ·{" "}
                   {d.rest
@@ -608,7 +668,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
                 {tasks
                   .filter((t) => t.day_id === d.id)
                   .map((t) => (
-                    <p key={t.id}>
+                    <p id={"record-" + t.id} key={t.id}>
                       {t.title} ·{" "}
                       {t.completion ? "Done" : t.archived ? "Archived" : "Open"}
                     </p>
@@ -629,7 +689,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
           {goals
             .filter((g) => (page === "Main Goal" ? g.main : !g.main))
             .map((g) => (
-              <section key={g.id} className="panel stack">
+              <section id={"record-" + g.id} key={g.id} className="panel stack">
                 <div className="row">
                   <h2>{g.title}</h2>
                   <span className="chip">
@@ -649,7 +709,11 @@ export function Planning({ page, name }: { page: string; name: string }) {
                 </p>
                 {!g.archived && (
                   <>
-                    <progress value={g.progress ?? 0} max={100} />
+                    <progress
+                      aria-label={g.title + " progress"}
+                      value={g.progress ?? 0}
+                      max={100}
+                    />
                     {roadmap.some((s) => s.goal_id === g.id) && (
                       <Visual
                         steps={roadmap.filter((s) => s.goal_id === g.id)}

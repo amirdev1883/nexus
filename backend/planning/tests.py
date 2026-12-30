@@ -151,6 +151,13 @@ class Planner(TestCase):
         self.assertTrue(view("history")["has_more"])
         self.assertEqual(len(view("history&offset=30")["page_days"]), 6)
         self.assertEqual(len(view("history&term=Day%2035")["activities"]), 1)
+        self.assertEqual(
+            view("history&on=" + str(past.date))["activities"][0]["title"], "Day 35"
+        )
+        Task.objects.create(day=past, title="Original title")
+        self.assertEqual(
+            view("history&term=Original")["tasks"][0]["title"], "Original title"
+        )
         week = self.client.get("/api/v1/insights?view=week").json()
         self.assertEqual(len(week["days"]), 7)
         self.assertNotIn("work", week["days"][0])

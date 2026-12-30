@@ -19,6 +19,7 @@ def dashboard(request):
                 view=query.get("view", ""),
                 offset=max(0, int(query.get("offset", 0))),
                 term=query.get("term", "").strip()[:150],
+                on=query.get("on", ""),
             )
         )
     )

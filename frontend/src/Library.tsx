@@ -1,7 +1,17 @@
 import { Discuss } from "./Discuss";
 import { Rich } from "./Markdown";
 import { useState, useEffect } from "react";
-import { type Row, useData, Form, title, note, refOf, type Field } from "./ui";
+import {
+  type Row,
+  selectedRecord,
+  useRecordFocus,
+  useData,
+  Form,
+  title,
+  note,
+  refOf,
+  type Field,
+} from "./ui";
 import { api } from "./api";
 import { ArrowRight } from "lucide-react";
 export interface LibraryData {
@@ -163,9 +173,10 @@ export function Library() {
   const { data, submit, refresh, message } = useData<LibraryData>(
     "knowledge/library?view=outline",
   );
-  const [pid, select] = useState(""),
+  useRecordFocus(!!data);
+  const [pid, select] = useState(selectedRecord),
     [q, search] = useState(""),
-    [archived, toggle] = useState(false);
+    [archived, toggle] = useState(!!selectedRecord());
   useEffect(() => {
     if (data?.jobs.some((j) => ["running", "queued"].includes(j.state))) {
       const id = setTimeout(refresh, 3000);
@@ -257,7 +268,7 @@ export function Library() {
           {subjects
             .filter((s) => archived || !s.archived)
             .map((s) => (
-              <section className="stack" key={s.id}>
+              <section className="stack" id={"record-" + s.id} key={s.id}>
                 <h2
                   style={{
                     borderLeft: "4px solid " + s.color,
@@ -273,6 +284,7 @@ export function Library() {
                   .map((p) => (
                     <button
                       key={p.id}
+                      id={"record-" + p.id}
                       className={p === part ? "primary" : ""}
                       onClick={() => select(p.id)}
                     >

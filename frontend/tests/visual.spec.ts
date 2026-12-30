@@ -5,8 +5,11 @@ test("keyboard palette and optional effects", async ({ page }) => {
   await page.getByLabel("Password").fill("fixture");
   await page.getByText("Sign in", { exact: true }).click();
   await page.getByLabel("Optional 3D effects").check();
+  await page.getByLabel("Animation quality").selectOption("Eco");
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(page.getByText("Preferences saved.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Animation quality")).toHaveValue("Eco");
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Find").fill("Mentor");

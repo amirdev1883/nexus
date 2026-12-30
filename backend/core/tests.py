@@ -153,3 +153,42 @@ class BackupPreferences(TestCase):
             o.save()
             Command().handle("due", None)
             perform.assert_called_once()
+
+
+class RewardEvidence(TestCase):
+    def test_evidence_not_just_completions(self):
+        from .insights import milestones
+
+        def result(end, mark, mode):
+            return dict(
+                last_finished=end,
+                mode=mode,
+                items=[
+                    dict(
+                        question_id=1,
+                        answered=end,
+                        points=mark,
+                        question=dict(difficulty="Hard"),
+                    )
+                ],
+            )
+
+        first = result(1, 20, "review")
+        correction = result(2, 100, "practice")
+        third = result(3, 90, "review")
+        data = dict(
+            attempts=[first, correction],
+            parts=[
+                dict(
+                    history=[
+                        dict(mode="recall", score=75),
+                        dict(mode="recall", score=60),
+                    ]
+                )
+            ],
+        )
+        self.assertEqual([v for _, v, _ in milestones(data)], [1, 0, 1])
+        data["attempts"].append(third)
+        self.assertEqual([v for _, v, _ in milestones(data)], [0, 1, 1])
+        third["items"][0]["points"] = None
+        self.assertEqual([v for _, v, _ in milestones(data)], [1, 0, 1])

@@ -1,5 +1,13 @@
 # Test results
 
+## Desktop checkpoint · 2026-12-30
+
+- 36 Django tests on PostgreSQL 18, four React render checks and a production build passed. The original 13 browser journeys passed with the new desktop. The expanded run found an ambiguous Edit locator in the new test. Targeting the actual button fixed it. Both new journeys and both integrity journeys passed on rerun.
+- Reviewed the [screenshots](DESKTOP_REVIEW.md) from 16 destinations. Playwright traversed each at 1280 × 720, 1366 × 768, 1440 × 900, 1920 × 1080, 880 × 680 and 640 × 360. No page overflow. The annual bar series scrolls inside its chart. Chromium in a disposable profile repeated the routes at actual 125%, 150% and 200% zoom from 1280 × 720. Planner dialogs stayed within the viewport. Fixed the favicon 404 and repeated with no unexpected HTTP or console errors.
+- Entry JavaScript went from 477.23 to 289.72 kB minified (149.08 to 92.01 kB gzip). Markdown and learning surfaces load on demand. The optional 945.90 kB scene still triggers a build warning. In three seconds at rest the mentor went from 180 to 72 WebGL drawing frames on Balanced and the roadmap from 181 to zero. Counted distinct document timeline timestamps on indexed draw calls after warmup. These are browser samples without hardware power measurements.
+- Final 366-day fixture returned 5,559 planning and 1,479 weekly insights bytes. The earlier 4,910-byte checkpoint crossed a day boundary. Final three reloads took 448, 493 and 444 ms through the weekly widget. The baseline sampled earlier at the rings, with a different host load. No latency speedup is claimed. The annual insights response remains about 413 kB for this fixture.
+
+
 ## Learning checkpoint · 2026-12-30
 
 34 Django tests passed on isolated PostgreSQL 18 with no migration drift. Three component tests and six targeted Chromium flows passed. Covered retained tables, branching diagram text, source navigation, archive and restore, self-reported assistance, help and unknown values, repeated job rejection, calendar and material privacy, spending refusal, coaching section validation and dates in excerpts. Provider evidence is deterministic only.

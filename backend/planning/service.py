@@ -66,7 +66,9 @@ def percentage(done: int, total: int) -> int | None:
     return min(99, round(100 * done / total))
 
 
-def snapshot(o, *, view: str = "", offset: int = 0, term: str = "") -> dict:
+def snapshot(
+    o, *, view: str = "", offset: int = 0, term: str = "", on: str = ""
+) -> dict:
     current = today(o)
     activities = Activity.objects.order_by("-created", "-id")
     plans = Day.objects.order_by("-date")
@@ -86,13 +88,18 @@ def snapshot(o, *, view: str = "", offset: int = 0, term: str = "") -> dict:
         )
         task_rows = task_rows.filter(day=current)
     elif view == "history":
+        if on:
+            plans = plans.filter(date=on)
         if term:
             matching = activities.filter(
                 Q(title__icontains=term)
                 | Q(subject_title__icontains=term)
                 | Q(note__icontains=term)
             )
-            plans = plans.filter(pk__in=matching.values("day_id"))
+            plans = plans.filter(
+                Q(pk__in=matching.values("day_id"))
+                | Q(pk__in=Task.objects.filter(title__icontains=term).values("day_id"))
+            )
         window = list(plans.values_list("pk", flat=True)[offset : offset + 31])
         has_more = len(window) > 30
         plans = Day.objects.filter(id__in=set(window[:30]) | {current.id}).order_by(

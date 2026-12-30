@@ -11,6 +11,52 @@ from .service import REPORT_SECTIONS, tick, write
 
 
 class Reports(TestCase):
+    def test_pause_background_without_discarding_history(self):
+        import os
+        from unittest.mock import patch
+
+        from rest_framework.exceptions import ValidationError
+
+        from extras.models import Feed
+        from extras.service import refresh
+        from knowledge.ai import queue, run_one
+        from knowledge.models import Job, Part, Source, Subject
+        from knowledge.tests import fixture
+
+        o = Owner.objects.create(
+            username="learner", date_joined=datetime.fromisoformat("2026-11-28T12:00Z")
+        )
+        end = datetime.fromisoformat("2026-12-02T15:00Z")
+        Feed.objects.create(title="The Verge", enabled=True)
+        with patch.dict(os.environ, fixture):
+            part = Part.objects.create(
+                title="Chapter", subject=Subject.objects.create(title="Example")
+            )
+            source = Source.objects.create(part=part, title="Text", text="Synthetic")
+            queue("summary", part=str(part.id), sources=[str(source.id)])
+            o.preferences = dict(pauseAI=True, pauseFeeds=True, pauseReports=True)
+            o.save()
+            with (
+                self.settings(ENV="production"),
+                patch("extras.service.httpx.stream") as transport,
+            ):
+                refresh()
+                transport.assert_not_called()
+            with self.assertRaises(ValidationError):
+                queue("mentor", message="blocked")
+            tick(end)
+            self.assertFalse(Report.objects.exists())
+            with patch("knowledge.ai.adapter") as adapter:
+                run_one()
+                adapter.assert_not_called()
+            self.assertEqual(Job.objects.get().state, "failed")
+            self.assertIn("paused", Job.objects.get().error)
+            o.preferences = {}
+            o.save()
+            tick(end)
+            self.assertTrue(Report.objects.exists())
+            self.assertTrue(Feed.objects.get().enabled)
+
     def test_catchup(self):
         o = Owner.objects.create(
             username="demo", date_joined=datetime.fromisoformat("2026-11-28T12:00Z")

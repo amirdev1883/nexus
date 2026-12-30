@@ -1,9 +1,14 @@
-import { Canvas, useFrame } from "@react-three/fiber";
-import { useRef, useMemo, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useRef, useMemo, useState, useEffect } from "react";
 import { CatmullRomCurve3, Vector3, type Group } from "three";
 import type { Row } from "./ui";
 
-function Orb({ active }: { active: boolean }) {
+function Orb({ active, fps }: { active: boolean; fps: number }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    const timer = setInterval(() => invalidate(), Math.ceil(1000 / fps));
+    return () => clearInterval(timer);
+  }, [invalidate, fps]);
   const group = useRef<Group>(null);
   useFrame(({ clock, pointer }, dt) => {
     if (group.current) {
@@ -36,10 +41,15 @@ function Orb({ active }: { active: boolean }) {
           wireframe
         />
       </mesh>
-      {Array.from({ length: 9 }, (_, i) => (
+      {Array.from({ length: fps === 12 ? 5 : 8 }, (_, i) => (
         <mesh key={i} rotation={[i * 0.31, i * 0.7, 0.6]}>
           <torusGeometry
-            args={[1.24 + 0.055 * i, i % 3 ? 0.008 : 0.021, 8, 110]}
+            args={[
+              1.22 + 0.055 * i,
+              i % 3 ? 0.008 : 0.021,
+              6,
+              fps === 12 ? 64 : 96,
+            ]}
           />
           <meshBasicMaterial
             color={i % 3 ? "#7599ff" : "#6bfbea"}
@@ -71,9 +81,16 @@ function MapView({
       })),
     [steps],
   );
+  const { gl, invalidate, viewport } = useThree();
+  useEffect(() => {
+    const repaint = () => invalidate();
+    gl.domElement.addEventListener("pointermove", repaint);
+    return () => gl.domElement.removeEventListener("pointermove", repaint);
+  }, [gl, invalidate]);
   useFrame(({ pointer }) => {
     if (group.current) {
-      group.current.rotation.y = pointer.x * 0.42;
+      group.current.scale.setScalar(Math.min(1, viewport.width / 10));
+      group.current.rotation.y = pointer.x * 0.32;
       group.current.rotation.x = -pointer.y * 0.34;
     }
   });
@@ -122,31 +139,69 @@ function MapView({
 export default function Scene({
   steps,
   active = false,
+  quality,
 }: {
   steps?: Row[];
   active?: boolean;
+  quality: string;
 }) {
-  const [selected, select] = useState<Row>();
+  const [chosen, choose] = useState("");
+  const selected = steps?.find((s) => s.id === chosen);
+  const select = (r: Row) => choose(r.id);
+  const fps = quality === "Eco" ? 12 : quality === "High" ? 36 : 24;
   return (
     <div className={steps ? "roadScene" : "orb"}>
       <Canvas
-        dpr={[1, 1.5]}
+        frameloop="demand"
+        dpr={fps === 12 ? 0.8 : fps === 36 ? [1, 1.5] : 1}
         camera={{ position: [0, 0, steps ? 6 : 5], fov: 46 }}
         fallback={<span>2D view</span>}
       >
-        <ambientLight intensity={1.2} />
+        <hemisphereLight
+          color="#e1f4ff"
+          groundColor="#3e2677"
+          intensity={1.4}
+        />
         <pointLight position={[1, 2, 2]} color="#64faff" intensity={35} />
         <pointLight position={[-3, -1, 3]} color="#c987ff" intensity={60} />
         {steps ? (
           <MapView steps={steps} select={select} />
         ) : (
-          <Orb active={active} />
+          <Orb active={active} fps={fps} />
         )}
       </Canvas>
       {steps && (
-        <span className="chip">
-          {selected?.title ?? "Point at a milestone to inspect it"}
-        </span>
+        <div className="sceneControls">
+          <select
+            aria-label="Inspect milestone"
+            value={chosen}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="">Inspect a milestone</option>
+            {steps.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.title}
+              </option>
+            ))}
+          </select>
+          {selected && (
+            <button
+              onClick={() => {
+                const row = document.getElementById("record-" + selected.id);
+                row?.scrollIntoView({ block: "center" });
+                row?.querySelector("button")?.focus({ preventScroll: true });
+              }}
+            >
+              Show{" "}
+              {selected.completion
+                ? "completed"
+                : selected.blocked
+                  ? "blocked"
+                  : "open"}{" "}
+              step
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

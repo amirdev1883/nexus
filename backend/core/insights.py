@@ -16,6 +16,46 @@ from revision.service import snapshot as learning
 from .http import private
 
 
+def milestones(study: dict) -> list[tuple[str, int, int]]:
+    # Count distinct questions improved through later practice. A regrade
+    # replaces earlier evidence and never constitutes a second answer.
+    answers = {}
+    difficult = 0
+    for attempt in study["attempts"]:
+        if not attempt["last_finished"]:
+            continue
+        hard = []
+        for item in attempt["items"]:
+            if (
+                item["points"] is None
+                or not item["answered"]
+                or item["answered"] > attempt["last_finished"]
+            ):
+                continue
+            answers.setdefault(item["question_id"], []).append(
+                (item["answered"], item["points"])
+            )
+            if item["question"]["difficulty"] == "Hard":
+                hard.append(item["points"])
+        if hard and attempt["mode"] != "practice" and mean(hard) >= 80:
+            difficult += 1
+    recovered = 0
+    for history in answers.values():
+        latest, score = max(history)
+        if score == 100 and any(mark < 100 and when < latest for when, mark in history):
+            recovered += 1
+    improving = 0
+    for p in study["parts"]:
+        recalls = [h["score"] for h in p["history"] if h["mode"] == "recall"]
+        if len(recalls) > 1 and recalls[0] > recalls[1]:
+            improving += 1
+    return [
+        ("Second chance · correct a missed question", recovered, 1),
+        ("Hard mode · average 80% on hard items", difficult, 1),
+        ("Recall gain · improve a delayed score", improving, 1),
+    ]
+
+
 def aggregate(owner):
     from extras.models import Article
     from extras.service import reminders
@@ -38,6 +78,9 @@ def aggregate(owner):
             dict(date=date, rest=False, progress=None, work=[], scores=[], awards=[]),
         )
         d["scores"].append(result["score"])
+        d.setdefault("assessments", []).append(
+            dict(id=result["id"], score=result["score"], mode=result["mode"])
+        )
         for part_id, marks in result["marks"].items():
             key = (date, part_id)
             if key in earned:
@@ -131,10 +174,20 @@ def aggregate(owner):
             ("Scholar", sum(p["count"] for p in parts), 5),
             ("Long memory", sum(p["retention"] is not None for p in parts), 3),
             ("Trailblazer", xp, 250),
+            *milestones(study),
         ]
     ]
     return dict(
         algorithm="insights-v2",
+        best=max(
+            (
+                dict(date=d["date"], minutes=d["minutes"])
+                for d in daily.values()
+                if d["minutes"]
+            ),
+            key=lambda d: (d["minutes"], d["date"]),
+            default=None,
+        ),
         headlines=[
             row
             for category in ("Cybersecurity", "Technology")
@@ -214,12 +267,19 @@ def search(r):
             (Challenge, "CTF Progress"),
             (Article, "News"),
         ]:
-            for item in model.objects.filter(title__icontains=term)[:8]:
+            candidates = model.objects.filter(title__icontains=term)
+            if model in (Activity, Task):
+                candidates = candidates.select_related("day")
+            for item in candidates[:8]:
                 result.append(
                     dict(
                         title=item.title,
                         page="Main Goal" if getattr(item, "main", False) else page,
                         id=item.id,
+                        date=item.day.date
+                        if model in (Activity, Task)
+                        else getattr(item, "date", None),
+                        category=model._meta.model_name,
                     )
                 )
     return private(Response(result))

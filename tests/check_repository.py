@@ -27,6 +27,7 @@ DOCS = (
     "docs/ACCEPTANCE.md",
     "docs/TASKS.md",
     "docs/REQUIREMENTS_AUDIT.md",
+    "docs/DESKTOP_REVIEW.md",
     "docs/PHASE_10_READINESS.md",
     "docs/TEST_RESULTS.md",
     "docs/KNOWN_ISSUES.md",

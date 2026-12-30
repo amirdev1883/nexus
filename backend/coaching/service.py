@@ -102,7 +102,7 @@ def metrics(owner, start, end):
 
 def tick(instant=None):
     owner = Owner.objects.first()
-    if not owner:
+    if not owner or owner.preferences.get("pauseReports") is True:
         return
     moment = instant or now()
     current = personal_date(owner, moment)
@@ -389,6 +389,9 @@ def snapshot():
         threads=rows(Thread.objects.order_by("-created")),
         messages=rows(Message),
         memory=rows(Memory.objects.exclude(text="")),
-        jobs=rows(Job.objects.order_by("-created")[:20], "args"),
+        jobs=rows(
+            Job.objects.filter(kind__in=("coach", "mentor")).order_by("-created")[:20],
+            "args",
+        ),
         usage=Job.objects.aggregate(tokens=Sum("tokens"), micros=Sum("micros")),
     )

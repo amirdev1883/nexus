@@ -2,7 +2,11 @@
 
 This candidate includes code in every delivery phase. Use the [requirement ledger](TASKS.md) for feature-level coverage. [Test results](TEST_RESULTS.md) are engineering evidence. The checks below are for owner acceptance on the intended laptop. Leave them open until performed there.
 
-## Screens from the test installation
+## Existing installation
+
+Use the [desktop comparison](DESKTOP_REVIEW.md) to review every destination without exposing any personal records. Check the [update procedure](DEPLOYMENT.md) before applying reviewed changes. Skip first installation for an installed copy. Personal acceptance stays open until the owner has tried the release.
+
+## Historical screens from the test installation
 
 All examples use generated fixture records, including the grade. No paid model produced any of this material.
 
