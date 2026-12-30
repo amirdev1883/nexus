@@ -78,6 +78,20 @@ class Recovery(TransactionTestCase):
                 save(root / "backup", key)
                 save(root / "portable", None)
                 load(root / "backup", key, "verify")
+                self.assertNotIn(b"sample text", (root / "backup" / file).read_bytes())
+                self.assertFalse((root / "portable" / "core.owner.json").exists())
+                with self.assertRaises(InvalidToken):
+                    load(root / "backup", Fernet.generate_key(), "verify")
+                from unittest.mock import patch
+
+                with (
+                    patch(
+                        "core.management.commands.archive.schema",
+                        return_value=["future"],
+                    ),
+                    self.assertRaises(CommandError),
+                ):
+                    load(root / "backup", key, "verify")
                 with self.assertRaises(CommandError):
                     load(root / "backup", key, "restore")
                 self.assertEqual(Owner.objects.count(), 1)

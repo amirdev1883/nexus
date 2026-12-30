@@ -7,6 +7,8 @@
 !frontend/package.json
 !frontend/package-lock.json
 !frontend/index.html
+!frontend/public/
+!frontend/public/nexus.svg
 !frontend/tsconfig.json
 !frontend/src/
 !frontend/src/**
