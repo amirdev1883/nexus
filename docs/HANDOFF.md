@@ -1,5 +1,10 @@
 # Engineering handoff
 
+## Learning checkpoint
+
+Review #14 then #15 before the learning changes. Two nullable fields need the [database upgrade procedure](DATABASE.md). Run the historical upgrade and isolated recovery drills with the desktop changes before accepting a release.
+
+
 ## Core refinement checkpoint
 
 Review audit #14 before the dependent core workflow changes. No schema change. Test only in disposable roots. The installed copy remains separate. Continue learning evidence and desktop verification using the [audit](REQUIREMENTS_AUDIT.md).

@@ -105,6 +105,9 @@ function SettingsPage({
               quizCount: Number(f.get("quizCount")),
               studyMinutes: Number(f.get("studyMinutes")),
               intervals: String(f.get("intervals")),
+              masteryWindow: Number(f.get("masteryWindow")),
+              shareSchedule: f.has("shareSchedule"),
+              shareMaterials: f.has("shareMaterials"),
               tone: String(f.get("tone")),
               interests: String(f.get("interests")),
               readingMinutes: Number(f.get("readingMinutes")),
@@ -330,6 +333,21 @@ function SettingsPage({
             />
           </label>
           <label>
+            Mastery window (completed assessments per part)
+            <select
+              name="masteryWindow"
+              defaultValue={String(p.masteryWindow ?? 5)}
+            >
+              {[3, 5, 10].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <p>
+            Recalculates rolling trends. Saved grades and past reports stay
+            unchanged.
+          </p>
+          <label>
             Review intervals in days
             <input
               name="intervals"
@@ -412,6 +430,24 @@ function SettingsPage({
             defaultChecked={!!p.sharePlan}
           />{" "}
           Share today’s task titles and activity totals with the mentor
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="shareSchedule"
+            defaultChecked={p.shareSchedule === true}
+          />{" "}
+          Share up to 12 calendar titles and times in the next 7 days with the
+          mentor (includes recurring commitments)
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="shareMaterials"
+            defaultChecked={p.shareMaterials === true}
+          />{" "}
+          Share the titles and first 500 characters of up to three recent active
+          materials with the mentor. Requires the materials scope too.
         </label>
         <label>
           <input

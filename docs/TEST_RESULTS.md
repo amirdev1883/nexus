@@ -1,5 +1,10 @@
 # Test results
 
+## Learning checkpoint · 2026-12-30
+
+34 Django tests passed on isolated PostgreSQL 18 with no migration drift. Three component tests and six targeted Chromium flows passed. Covered retained tables, branching diagram text, source navigation, archive and restore, self-reported assistance, help and unknown values, repeated job rejection, calendar and material privacy, spending refusal, coaching section validation and dates in excerpts. Provider evidence is deterministic only.
+
+
 ## Core workflow checkpoint · 2026-12-30
 
 Isolated PostgreSQL 18 passed 30 Django tests, including the history window, weights, stale edits, backup intervals and export policy. Chromium passed 13 workflows after correcting a weekly widget that expected full activity arrays on compact responses. Synthetic year dashboard planning and insights JSON fell from 891,878 + 412,697 bytes to 3,686 + 1,224. The weekly response still computes lifetime totals on the server.

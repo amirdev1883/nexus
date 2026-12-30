@@ -115,7 +115,9 @@ def preferences(o, d):
     ):
         raise ValidationError("Select a supported backup interval and export setting.")
     if (
-        not isinstance(p.get("intervals", ""), str)
+        p.get("masteryWindow", 5) not in (3, 5, 10)
+        or type(p.get("masteryWindow", 5)) is not int
+        or not isinstance(p.get("intervals", ""), str)
         or not 1 <= int(p.get("quizCount", 5)) <= 20
     ):
         raise ValidationError("Check your revision defaults.")

@@ -382,7 +382,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Screenshots
 - [x] Code snippets
 - [x] Personal notes
-- [ ] Supported public web resources
+- [x] Supported public web resources
 - [x] Available video transcripts
 - [x] Allow multiple learning materials per part.
 - [x] Preserve the original submitted content.
@@ -401,10 +401,10 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Technical terminology
 - [x] Practical examples
 - [ ] Real-world applications
-- [ ] Comparison tables
+- [x] Comparison tables
 - [ ] Relevant illustrations
-- [ ] Technical diagrams
-- [ ] Flowcharts
+- [x] Technical diagrams
+- [x] Flowcharts
 - [ ] Annotated examples
 - [x] Common mistakes
 - [x] Misconceptions
@@ -504,14 +504,14 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] "More Explanation"
 - [x] When selected, generate or retrieve a detailed explanation and expand it directly beneath the current question.
 - [x] Do not redirect me to another page.
-- [ ] Why the correct answer is correct
-- [ ] Why other answers are incorrect
-- [ ] The underlying concept
-- [ ] Additional examples
-- [ ] Relevant diagrams
-- [ ] Common misunderstandings
-- [ ] References to original materials
-- [ ] Related concepts worth reviewing
+- [x] Why the correct answer is correct
+- [x] Why other answers are incorrect
+- [x] The underlying concept
+- [x] Additional examples
+- [x] Relevant diagrams
+- [x] Common misunderstandings
+- [x] References to original materials
+- [x] Related concepts worth reviewing
 - [x] Allow me to ask follow-up questions through the AI mentor without leaving the quiz.
 - [x] Store generated explanations with the corresponding question to avoid unnecessary repeated AI requests.
 
@@ -585,14 +585,14 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] An estimate of how well knowledge is retained over time, particularly during delayed assessments.
 - [x] Do not treat immediate post-revision scores as sufficient evidence of long-term retention.
 - [x] Historical quiz results
-- [ ] Question difficulty
-- [ ] Repeated mistakes
-- [ ] Independent answers
-- [ ] Use of hints
+- [x] Question difficulty
+- [x] Repeated mistakes
+- [x] Independent answers
+- [x] Use of hints
 - [x] Delayed assessment results
-- [ ] Topic coverage
-- [ ] Consistency
-- [ ] Keep scoring algorithms transparent, configurable and version-controlled.
+- [x] Topic coverage
+- [x] Consistency
+- [x] Keep scoring algorithms transparent, configurable and version-controlled.
 - [x] Allow me to challenge AI grading decisions.
 - [x] Include a Report Incorrect Question button.
 - [x] Flag disputed questions and exclude unresolved questions from mastery calculations.
@@ -667,11 +667,11 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Study history
 - [x] Quiz scores
 - [x] Knowledge inventory
-- [ ] Uploaded learning materials
+- [x] Uploaded learning materials
 - [x] Revision schedules
-- [ ] Recurring mistakes
-- [ ] Work schedules
-- [ ] University responsibilities
+- [x] Recurring mistakes
+- [x] Work schedules
+- [x] University responsibilities
 - [x] Available learning time
 - [x] Previous conversations
 - [x] Previous recommendations
@@ -709,17 +709,17 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Upcoming deadlines
 - [x] Available time
 - [x] Previous recommendations
-- [ ] What I accomplished.
-- [ ] Whether my progress was meaningful.
-- [ ] Current strengths.
-- [ ] Current weaknesses.
-- [ ] Neglected subjects.
-- [ ] Knowledge gaps.
-- [ ] Recommended revision topics.
-- [ ] Suggested priorities.
-- [ ] Recommended study duration.
-- [ ] Proposed activities for the next day.
-- [ ] Whether my learning strategy needs adjustment.
+- [x] What I accomplished.
+- [x] Whether my progress was meaningful.
+- [x] Current strengths.
+- [x] Current weaknesses.
+- [x] Neglected subjects.
+- [x] Knowledge gaps.
+- [x] Recommended revision topics.
+- [x] Suggested priorities.
+- [x] Recommended study duration.
+- [x] Proposed activities for the next day.
+- [x] Whether my learning strategy needs adjustment.
 - [x] Provide additional weekly and monthly reviews.
 - [x] Display recommendations directly on the dashboard.
 - [x] Accepted
@@ -732,7 +732,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Configurable scheduling
 - [x] Task execution logs
 - [x] Failure handling
-- [ ] Retry mechanisms
+- [x] Retry mechanisms
 - [x] Duplicate prevention
 - [x] AI usage tracking
 - [x] Spending limits
@@ -795,7 +795,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Headline
 - [x] Concise summary
 - [x] Publication date
-- [ ] Relevant event date when available
+- [x] Relevant event date when available
 - [x] Source
 - [x] Original article link
 - [x] Importance level
@@ -876,7 +876,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Conversational mentoring
 - [x] Daily analysis
 - [x] News summarization
-- [ ] Educational visual generation
+- [x] Educational visual generation
 - [x] Allow different models to be configured for different tasks.
 - [x] Structured response validation
 - [x] Usage tracking
@@ -885,7 +885,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Daily and monthly spending limits
 - [x] Response caching
 - [x] Timeouts
-- [ ] Retry handling
+- [x] Retry handling
 - [x] Error reporting
 - [x] Rate limiting
 - [x] Configurable model preferences

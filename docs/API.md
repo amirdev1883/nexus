@@ -81,8 +81,7 @@ source. A queued generation returns its durable job identifier.
 GET revision/history returns per-part scores, due times and attempts. POST
 revision/change with kind quiz, combined, author, recall, answer, bookmark, more, practice,
 grade, dispute, resolve, explain or analysis. Objective grades use exact
-sets, with normalized accepted text for blanks. Mastery is the mean of up
-to five recent graded non-practice attempts. Retention uses recall sessions
+sets, with normalized accepted text for blanks. Rolling mastery v1 averages the last 3, 5 (default) or 10 completed graded non-practice attempts per part according to preferences.masteryWindow. Changing it updates the derived series. Each answer accepts optional assistance (Independent, Hints, Guided). Missing values stay unknown. Difficulty, missed sessions and assistance are context, never bonus points. Consistency counts scores of at least 80% within the window. Bands start at 0, 60, 80 and 95. Unassessed parts have no percentage. Retention uses recall sessions
 after a 24 hour interval. The recall_after timestamp follows the latest graded, non-practice assessment of the part, including combined sessions. Both exclude unresolved questions. These are
 preliminary estimates. Grades are retained as revisions.
 

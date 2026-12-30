@@ -270,7 +270,7 @@ export function Coach() {
           ))}
         </>
       )}
-      <Jobs jobs={data.jobs} />
+      <Jobs jobs={data.jobs} refresh={refresh} />
     </div>
   );
 }

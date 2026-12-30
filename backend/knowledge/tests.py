@@ -34,6 +34,40 @@ def sample_guide(text):
 
 
 class Library(TestCase):
+    @patch.dict(os.environ, fixture)
+    def test_safe_retry_and_chunk_progress(self):
+        o = Owner.objects.create(username="local")
+        p = Part.objects.create(
+            title="Reading", subject=Subject.objects.create(title="Earth")
+        )
+        Source.objects.create(title="Record", text="A" * 14500, part=p)
+        write(o, dict(kind="summary", part=str(p.id)))
+        with patch.dict(os.environ, NEXUS_AI_SPENDING_ENABLED="false"):
+            run_one()
+            failed = Job.objects.get()
+            retry = dict(kind="retry", id=failed.id)
+            with self.assertRaises(ValidationError):
+                write(o, retry)
+        write(o, retry)
+        with self.assertRaises(ValidationError):
+            write(o, retry)
+        progress = []
+
+        def simulate(*args):
+            progress.append(Job.objects.last().progress)
+            return (
+                sample_guide("Example") if len(progress) == 3 else {"text": "Notes"}
+            ), usage
+
+        with patch("knowledge.ai.adapter", side_effect=simulate):
+            run_one()
+        self.assertEqual(progress, [0, 33, 66])
+        self.assertEqual(Job.objects.last().progress, 100)
+        self.assertEqual(Job.objects.first().state, "failed")
+        Job.objects.filter(pk=failed.pk).update(micros=10)
+        with self.assertRaises(ValidationError):
+            write(o, retry)
+
     def test_privacy_and_versions(self):
         o = Owner.objects.create(username="sample")
         p = Part.objects.create(

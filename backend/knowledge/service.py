@@ -8,7 +8,7 @@ from core.domain import require, save
 from core.models import Upload
 
 from . import ai
-from .models import Part, Source, Subject, Summary
+from .models import Job, Part, Source, Subject, Summary
 
 
 def extract(f):
@@ -38,15 +38,44 @@ def extract(f):
 
 def write(o, d):
     k = d["kind"]
+    if k == "retry":
+        job = Job.objects.select_for_update().get(pk=d["id"])
+        require(
+            job.state == "failed"
+            and job.kind in ("summary", "explanation", "coach", "grade")
+            and not job.micros
+            and not job.tokens
+            and not job.model,
+            "Only failed requests that never reached a provider can be retried here.",
+        )
+        require(
+            not Job.objects.filter(
+                kind=job.kind, args=job.args, created__gt=job.created
+            ).exists(),
+            "Use the most recent request.",
+        )
+        if job.kind == "summary":
+            require(
+                Part.objects.filter(
+                    pk=job.args["part"], archived=False, subject__archived=False
+                ).exists(),
+                "Restore the part first.",
+            )
+        return ai.queue(job.kind, **job.args)
     if k == "subject":
         return save(Subject, d, "title note archived color position icon")
     if k == "part":
+        if not d.get("id"):
+            require(
+                Subject.objects.filter(id=d["subject"], archived=False).exists(),
+                "Restore the subject first.",
+            )
         return save(
             Part,
             d,
             "title note archived position" + ("" if d.get("id") else " subject"),
         )
-    part = Part.objects.get(pk=d["part"], archived=False)
+    part = Part.objects.get(pk=d["part"], archived=False, subject__archived=False)
     if k == "source":
         require(
             not d.get("id") and (d.get("upload") or d.get("text", "").strip()),
@@ -98,6 +127,10 @@ def write(o, d):
 def summarize(job):
     args = job.args
     sources = Source.objects.filter(part_id=args["part"], id__in=args["sources"])
+    if not Part.objects.filter(
+        pk=args["part"], archived=False, subject__archived=False
+    ).exists():
+        raise ai.Unavailable("Restore the archived part before generating a summary.")
     chunks = [
         {"id": str(s.id), "offset": i, "text": s.text[i : i + 14000]}
         for s in sources
@@ -114,13 +147,17 @@ def summarize(job):
     for chunk in chunks:
         chunk["source"] = ref[chunk.pop("id")]
     if len(chunks) > 1:
-        for chunk in chunks:
+        for index, chunk in enumerate(chunks):
+            job.progress = 100 * index // (len(chunks) + 1)
+            job.save(update_fields=["progress"])
             chunk["text"] = ai.generate(
                 job,
                 "Extract concise technical notes from only this section. Preserve definitions, examples and limitations. Add no outside knowledge.",
                 chunk,
                 ai.obj(text=ai.text),
             )["text"]
+    job.progress = 100 * len(chunks) // (len(chunks) + 1) if len(chunks) > 1 else 0
+    job.save(update_fields=["progress"])
     reference = {"enum": sorted({c["source"] for c in chunks})}
     lesson = ai.obj(
         text={**ai.text, "pattern": r"\S"},
@@ -145,7 +182,7 @@ def summarize(job):
         "Create an educational Markdown study guide. Ground each section in the supplied sources and cite their numbers in sources. "
         "Explain technical terms precisely. Annotate worked examples and add comparison tables when relevant. "
         "Explicitly acknowledge gaps where material is insufficient. Put all additional explanations or real-world examples beyond the sources only in supplement, otherwise leave it empty. "
-        "Give short editable flowchart labels in sequence only when they improve understanding. Address the optional learning request.",
+        "Give short editable flowchart steps only when helpful. For a decision use one line per branch in the format Condition -> Result. Address the optional learning request.",
         dict(material=chunks, learning_request=args.get("focus", "")),
         ai.obj(
             **dict.fromkeys(sections, lesson),

@@ -1,5 +1,12 @@
 # AI integration policy and design
 
+## Learning and mentor refinements
+
+Two independent switches default off. Schedule sharing attaches at most twelve occurrences over seven local calendar dates (date, clock and title only). Sharing materials requires both the mentor and materials scopes plus the UI switch. Only the latest three nonempty texts from active subjects and parts contribute titles and up to 500 characters each. Do not enable either for private content without the owner's choice. Background and location fields stay local. Learning sharing includes counts of sessions with repeated misses. Sharing is evaluated when the worker runs.
+
+The new explanation and eleven coaching fields are schema checked. Original summaries remain accessible for comparison. Job progress represents completed chunks out of chunks plus final synthesis. A manual retry via knowledge/change with kind retry and the original job id is limited to failed summary, grade, explanation and coach jobs without dispatch or cost evidence. It creates a fresh job, checks policy again, preserves the original and rejects a stale retry after a newer request. Other operations need a fresh request after usage review. An interrupted or ambiguous provider call is never retried automatically. Mock replies verify structure and boundaries only.
+
+
 AI is optional. No provider, model, key, paid request or background job is
 configured in Phase 0. Planning, goals, history and existing learning content
 must remain usable when providers are absent or unavailable.

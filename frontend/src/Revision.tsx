@@ -4,6 +4,15 @@ import { type Row, useData, Form, refOf, type Field, note } from "./ui";
 import { Discuss } from "./Discuss";
 import { Rich } from "./Markdown";
 import { Jobs, Version } from "./Library";
+function SourceReview({ id }: { id: string }) {
+  const [open, set] = useState(false);
+  return (
+    <details onToggle={(e) => set(e.currentTarget.open)}>
+      <summary>Review original summary and sources</summary>
+      {open && <Version id={id} />}
+    </details>
+  );
+}
 type Data = { parts: Row[]; summaries: Row[]; jobs: Row[]; attempts: Row[] };
 const fields: Field[] = [
   ["count", "Questions (1–20)", "number!"],
@@ -154,6 +163,8 @@ export function Revision({ page }: { page: string }) {
                 : i.points + " / 100"}
         </h3>
         <p>Your answer · {i.response.join(", ")}</p>
+        {i.assistance && <small>Self-reported · {i.assistance}</small>}
+        <SourceReview id={q.summary_id} />
         <b>Answer · {q.solution.join(", ")}</b>
         {q.options?.map((s: string, n: number) => (
           <p key={s} className="line">
@@ -262,8 +273,17 @@ export function Revision({ page }: { page: string }) {
             className="stack"
             onSubmit={async (e) => {
               e.preventDefault();
-              const response = new FormData(e.currentTarget).getAll("response");
-              if (await submit({ kind: "answer", response, ...refOf(i) }))
+              const form = new FormData(e.currentTarget);
+              const response = form.getAll("response");
+              const assistance = form.get("assistance");
+              if (
+                await submit({
+                  kind: "answer",
+                  assistance,
+                  response,
+                  ...refOf(i),
+                })
+              )
                 show(i.id);
             }}
           >
@@ -294,6 +314,15 @@ export function Revision({ page }: { page: string }) {
             ) : (
               <textarea aria-label="Answer" name="response" required />
             )}
+            <label>
+              Help used (optional)
+              <select name="assistance" defaultValue="">
+                <option value="">Unreported</option>
+                <option>Independent</option>
+                <option>Hints</option>
+                <option>Guided</option>
+              </select>
+            </label>
             <button className="primary">Submit answer</button>
           </form>
         )}
@@ -318,7 +347,7 @@ export function Revision({ page }: { page: string }) {
         <button onClick={refresh}>Refresh</button>
       </header>
       {message}
-      <Jobs jobs={jobs} />
+      <Jobs jobs={jobs} refresh={refresh} />
       {page === "Revision" ? (
         <>
           <p>
@@ -383,6 +412,32 @@ export function Revision({ page }: { page: string }) {
                   Mastery · {score(p.mastery)}　 Retention ·{" "}
                   {score(p.retention)}
                 </p>
+                <details>
+                  <summary>
+                    {p.signals.band} · How mastery is calculated
+                  </summary>
+                  <p>
+                    Rolling v1 averages the latest {p.signals.window} completed,
+                    graded assessments of this part. Practice and disputed
+                    answers are excluded. Retention uses delayed recall only.
+                  </p>
+                  <p>
+                    {p.signals.consistent} of {p.signals.observed} recent scores
+                    reached 80%. {p.signals.missed_sessions} sessions with
+                    missed or partial answers overall.
+                  </p>
+                  <p>
+                    Difficulty and help provide context without changing your
+                    grades.
+                  </p>
+                  {[p.signals.levels, p.signals.assistance].map((counts, n) => (
+                    <p key={n}>
+                      {Object.entries(counts)
+                        .map(([label, count]) => label + " · " + count)
+                        .join(" / ")}
+                    </p>
+                  ))}
+                </details>
                 {!s ? (
                   <a href="#Subjects">Write or generate a summary first</a>
                 ) : review === p.id ? (

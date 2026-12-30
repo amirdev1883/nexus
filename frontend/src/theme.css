@@ -572,3 +572,29 @@ kbd {
 .dashboard > div {
   min-width: 0;
 }
+
+.flow {
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.flow ol {
+  padding-left: 1.2rem;
+}
+.flow li {
+  margin-top: 8px;
+  color: var(--aqua);
+}
+.flow span {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 0.6rem;
+  padding-right: 0.6rem;
+}
+.flow b {
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--aqua) 8%, transparent);
+}
