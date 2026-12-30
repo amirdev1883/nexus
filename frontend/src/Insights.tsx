@@ -237,11 +237,134 @@ export function Focus() {
     </section>
   );
 }
+function AwardRecords({ records }: { records: Row[] }) {
+  const [limit, show] = useState(0);
+  if (!records.length) return null;
+  return (
+    <details onToggle={(e) => show(e.currentTarget.open ? 20 : 0)}>
+      <summary>View evidence ({records.length})</summary>
+      {records.slice(0, limit).map((record, index) => (
+        <p key={index}>
+          {record.previous && (
+            <>
+              <a href={"#Quizzes?attempt=" + record.previous}>Earlier</a>
+              {" · "}
+            </>
+          )}
+          {record.attempt ? (
+            <a href={"#Quizzes?attempt=" + record.attempt}>{record.label} →</a>
+          ) : (
+            <a
+              href={
+                "#Analytics?date=" +
+                record.date +
+                (record.metric === "xp" ? "&measure=xp" : "")
+              }
+            >
+              {record.date}
+              {record.label ? " · " + record.label : ""} →
+            </a>
+          )}
+        </p>
+      ))}
+      {limit > 0 && records.length > limit && (
+        <button onClick={() => show(limit + 20)}>Show more records</button>
+      )}
+    </details>
+  );
+}
+
+type Rewards = Pick<Trends, "level" | "xp" | "streak" | "awards" | "best"> & {
+  rewards: Row[];
+};
+function Achievements() {
+  const { data, message } = useData<Rewards>("insights?view=achievements");
+  if (!data) return <>{message}Loading…</>;
+  return (
+    <div className="stack">
+      {message}
+      <header>
+        <div>
+          <small>PERSONAL RECORDS</small>
+          <h1>Achievements</h1>
+        </div>
+      </header>
+
+      <div className="grid">
+        {[
+          [Star, "Level", data.level],
+          [Trophy, "Total XP", data.xp],
+          [Flame, "Day streak", data.streak],
+        ].map(([Icon, label, value]: any) => (
+          <div className="panel stack" key={label}>
+            <small>
+              <Icon />
+              {label}
+            </small>
+            <h1>{value}</h1>
+          </div>
+        ))}
+      </div>
+      <progress aria-label="Level progress" value={data.xp % 100} max={100} />
+      {data.best && (
+        <a className="panel" href={"#Analytics?date=" + data.best.date}>
+          <Clock3 />
+          Personal best · {data.best.minutes} min logged on {data.best.date} →
+        </a>
+      )}
+      <p>
+        {100 - (data.xp % 100)} XP until your next level · Maximum 75 XP per
+        personal day
+      </p>
+      <div className="grid">
+        {data.awards.map((a) => (
+          <section
+            className={"panel stack " + (a.value >= a.goal ? "unlocked" : "")}
+            key={a.title}
+          >
+            <Trophy />
+            <h2>{a.title}</h2>
+            <progress
+              aria-label={a.title}
+              value={Math.min(a.value, a.goal)}
+              max={a.goal}
+            />
+            <span>
+              {a.value >= a.goal ? "Earned · " : ""}
+              {a.unit && a.unit + " · "}
+              {a.value >= a.goal ? a.value : a.value + " / " + a.goal}
+            </span>
+            <AwardRecords records={a.sources} />
+          </section>
+        ))}
+      </div>
+      <details>
+        <summary>Reward history</summary>
+        {data.rewards.map((d) => (
+          <div className="line" key={d.date}>
+            <a href={"#Analytics?date=" + d.date + "&measure=xp"}>
+              {d.date} · {d.xp} XP →
+            </a>{" "}
+            {d.awards.map((a: Row) => a.reason + " +" + a.points).join(", ")}
+          </div>
+        ))}
+      </details>
+    </div>
+  );
+}
+
 export function Insights({ page }: { page: string }) {
+  return page === "Achievements" ? <Achievements /> : <Analytics />;
+}
+function Analytics() {
   const { data, message } = useData<Trends>("insights");
   const [from, start] = useState(""),
     [to, end] = useState(""),
-    [field, metric] = useState("minutes"),
+    [field, metric] = useState(() =>
+      new URLSearchParams(location.hash.split("?")[1]).get("measure") === "xp"
+        ? "xp"
+        : "minutes",
+    ),
     [date, select] = useState(
       () => new URLSearchParams(location.hash.split("?")[1]).get("date") ?? "",
     ),
@@ -296,262 +419,191 @@ export function Insights({ page }: { page: string }) {
       <header>
         <div>
           <small>PERSONAL RECORDS</small>
-          <h1>{page}</h1>
+          <h1>Analytics</h1>
         </div>
       </header>
-      {page === "Achievements" ? (
-        <>
-          <div className="grid">
-            {[
-              [Star, "Level", data.level],
-              [Trophy, "Total XP", data.xp],
-              [Flame, "Day streak", data.streak],
-            ].map(([Icon, label, value]: any) => (
-              <div className="panel stack" key={label}>
-                <small>
-                  <Icon />
-                  {label}
-                </small>
-                <h1>{value}</h1>
-              </div>
-            ))}
-          </div>
-          <progress
-            aria-label="Level progress"
-            value={data.xp % 100}
-            max={100}
-          />
-          {data.best && (
-            <a className="panel" href={"#Analytics?date=" + data.best.date}>
-              <Clock3 />
-              Personal best · {data.best.minutes} min logged on {data.best.date}{" "}
-              →
-            </a>
-          )}
-          <p>
-            {100 - (data.xp % 100)} XP until your next level · Maximum 75 XP per
-            personal day
-          </p>
-          <div className="grid">
-            {data.awards.map((a) => (
-              <section
-                className={
-                  "panel stack " + (a.value >= a.goal ? "unlocked" : "")
-                }
-                key={a.title}
-              >
-                <Trophy />
-                <h2>{a.title}</h2>
-                <progress
-                  aria-label={a.title}
-                  value={Math.min(a.value, a.goal)}
-                  max={a.goal}
-                />
-                {a.value >= a.goal ? "Earned" : a.value + " / " + a.goal}
-              </section>
-            ))}
-          </div>
-          <details>
-            <summary>Reward history</summary>
-            {days
-              .filter((d) => d.xp)
-              .map((d) => (
-                <div className="line" key={d.date}>
-                  {d.date} · {d.xp} XP ·{" "}
-                  {d.awards
-                    .map((a: Row) => a.reason + " +" + a.points)
-                    .join(", ")}
-                </div>
-              ))}
-          </details>
-        </>
-      ) : (
-        <>
-          <div className="panel stack">
-            <div className="row">
-              <h2>Daily trends</h2>
-              <label>
-                Range
-                <select
-                  value={span}
-                  onChange={(e) => period(Number(e.target.value))}
-                >
-                  {["All time", "Today", "7 days", "30 days", "365 days"].map(
-                    (s, i) => (
-                      <option key={s} value={[0, 1, 7, 30, 365][i]}>
-                        {s}
-                      </option>
-                    ),
-                  )}
-                </select>
-              </label>
-              <label className="push">
-                From
-                <input type="date" onChange={(e) => start(e.target.value)} />
-              </label>
-              <label>
-                Through
-                <input type="date" onChange={(e) => end(e.target.value)} />
-              </label>
-              <label>
-                Measure
-                <select
-                  onChange={(e) => {
-                    pickGoal("");
-                    metric(e.target.value);
-                  }}
-                >
-                  <option value="minutes">Recorded minutes</option>
-                  <option value="progress">Required progress</option>
-                  <option value="xp">XP</option>
-                  <option value="quiz">Quiz average</option>
-                </select>
-              </label>
-            </div>
-            {field === "minutes" && (
-              <label>
-                Filter logged time by goal
-                <select value={goal} onChange={(e) => pickGoal(e.target.value)}>
-                  <option value="">All activities</option>
-                  {data.goals.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <p>
-              {days.length} recorded {days.length === 1 ? "day" : "days"} ·{" "}
-              {days.reduce((n, d) => n + d.minutes, 0)} min ·{" "}
-              {quizzes(days.reduce((n, d) => n + d.scores.length, 0))}
-            </p>
-            {from && to && from > to && (
-              <p role="alert">Choose a start date before the end date.</p>
-            )}
-            <div className="bars" aria-label="Daily values" role="group">
-              {days.map((d) => (
-                <button
-                  key={d.date}
-                  title={d.date + " · " + (d[field] ?? "No data")}
-                  onClick={() => select(d.date)}
-                  style={{ height: ((d[field] ?? 0) / max) * 95 + 3 + "%" }}
-                  aria-pressed={picked?.date === d.date}
-                  aria-label={d.date + " " + (d[field] ?? "No data")}
-                />
-              ))}
-            </div>
-            <h3>Activity heatmap</h3>
-            <div className="tiles">
-              {days.map((d) => (
-                <button
-                  key={d.date}
-                  aria-pressed={picked?.date === d.date}
-                  aria-label={d.date + " · " + d.work.length + " activities"}
-                  title={d.date + " · " + d.work.length + " activities"}
-                  onClick={() => select(d.date)}
-                  style={{ opacity: Math.min(1, 0.2 + 0.15 * d.work.length) }}
-                />
-              ))}
-            </div>
-            {picked ? (
-              <>
-                <b>
-                  {picked.date} · {picked[field] ?? "No data"} {field} ·{" "}
-                  {quizzes(picked.scores.length)}
-                </b>
-                <div className="row">
-                  {picked.assessments?.map((a: Row) => (
-                    <a key={a.id} href={"#Quizzes?attempt=" + a.id}>
-                      {a.mode} · {a.score}% →
-                    </a>
-                  ))}
-                </div>
-                {field === "xp" &&
-                  picked.awards.map((a: Row, i: number) => (
-                    <p key={i}>
-                      {a.reason} · {a.points} XP
-                    </p>
-                  ))}
-                {picked.work.map((w: Row) => (
-                  <div key={w.id}>
-                    {w.title} · {w.minutes} min
-                  </div>
-                ))}
-              </>
-            ) : (
-              <p>No recorded days in this range.</p>
-            )}
-          </div>
-          <section className="panel stack">
-            <h2>Study time by subject</h2>
-            <p>
-              Logged minutes for the selected dates and goal. Expand a subject
-              for its original activity records.
-            </p>
-            {studyTime.size === 0 && (
-              <p>Choose a study subject when reporting a session.</p>
-            )}
-            {Array.from(studyTime)
-              .sort((a, b) => b[1].minutes - a[1].minutes)
-              .map(([id, group]) => (
-                <details key={id}>
-                  <summary>
-                    {group.title} · {group.minutes} min
-                  </summary>
-                  {group.sessions.map((r) => (
-                    <div className="line" key={r.id}>
-                      {r.date} · {r.title} · {r.minutes} min{" "}
-                      {r.subject_title && " · " + r.subject_title} {r.note}
-                    </div>
-                  ))}
-                </details>
-              ))}
-          </section>
-          <section className="panel stack">
-            <h2>Knowledge by part</h2>
-            <label>
-              Subject
-              <select
-                value={subject}
-                onChange={(e) => pickSubject(e.target.value)}
-              >
-                <option value="">All subjects</option>
-                {[
-                  ...new Map(
-                    data.parts.map((p) => [p.subject_id, p.subject]),
-                  ).entries(),
-                ].map(([id, s]) => (
-                  <option value={id} key={id}>
+
+      <div className="panel stack">
+        <div className="row">
+          <h2>Daily trends</h2>
+          <label>
+            Range
+            <select
+              value={span}
+              onChange={(e) => period(Number(e.target.value))}
+            >
+              {["All time", "Today", "7 days", "30 days", "365 days"].map(
+                (s, i) => (
+                  <option key={s} value={[0, 1, 7, 30, 365][i]}>
                     {s}
                   </option>
-                ))}
-              </select>
-            </label>
-            <LearningCharts topics={topics} dates={days.map((d) => d.date)} />
-            {sorted.length >= 2 && (
-              <p>
-                Strongest · {sorted.at(-1)?.title}　Lowest · {sorted[0].title}
-              </p>
-            )}
-            {topics.map((p) => (
-              <div key={p.id}>
-                <b>{p.title}</b>
-                <progress
-                  aria-label={p.title + " mastery"}
-                  max={100}
-                  value={p.mastery ?? 0}
-                />
-                <p>
-                  {p.count} sessions · mastery {p.mastery ?? "—"} · retention{" "}
-                  {p.retention ?? "—"}
+                ),
+              )}
+            </select>
+          </label>
+          <label className="push">
+            From
+            <input type="date" onChange={(e) => start(e.target.value)} />
+          </label>
+          <label>
+            Through
+            <input type="date" onChange={(e) => end(e.target.value)} />
+          </label>
+          <label>
+            Measure
+            <select
+              value={field}
+              onChange={(e) => {
+                pickGoal("");
+                metric(e.target.value);
+              }}
+            >
+              <option value="minutes">Recorded minutes</option>
+              <option value="progress">Required progress</option>
+              <option value="xp">XP</option>
+              <option value="quiz">Quiz average</option>
+            </select>
+          </label>
+        </div>
+        {field === "minutes" && (
+          <label>
+            Filter logged time by goal
+            <select value={goal} onChange={(e) => pickGoal(e.target.value)}>
+              <option value="">All activities</option>
+              {data.goals.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <p>
+          {days.length} recorded {days.length === 1 ? "day" : "days"} ·{" "}
+          {days.reduce((n, d) => n + d.minutes, 0)} min ·{" "}
+          {quizzes(days.reduce((n, d) => n + d.scores.length, 0))}
+        </p>
+        {from && to && from > to && (
+          <p role="alert">Choose a start date before the end date.</p>
+        )}
+        <div className="bars" aria-label="Daily values" role="group">
+          {days.map((d) => (
+            <button
+              key={d.date}
+              title={d.date + " · " + (d[field] ?? "No data")}
+              onClick={() => select(d.date)}
+              style={{ height: ((d[field] ?? 0) / max) * 95 + 3 + "%" }}
+              aria-pressed={picked?.date === d.date}
+              aria-label={d.date + " " + (d[field] ?? "No data")}
+            />
+          ))}
+        </div>
+        <h3>Activity heatmap</h3>
+        <div className="tiles">
+          {days.map((d) => (
+            <button
+              key={d.date}
+              aria-pressed={picked?.date === d.date}
+              aria-label={d.date + " · " + d.work.length + " activities"}
+              title={d.date + " · " + d.work.length + " activities"}
+              onClick={() => select(d.date)}
+              style={{ opacity: Math.min(1, 0.2 + 0.15 * d.work.length) }}
+            />
+          ))}
+        </div>
+        {picked ? (
+          <>
+            <b>
+              {picked.date} · {picked[field] ?? "No data"} {field} ·{" "}
+              {quizzes(picked.scores.length)}
+            </b>
+            <div className="row">
+              {picked.assessments?.map((a: Row) => (
+                <a key={a.id} href={"#Quizzes?attempt=" + a.id}>
+                  {a.mode} · {a.score}% →
+                </a>
+              ))}
+            </div>
+            {field === "xp" &&
+              picked.awards.map((a: Row, i: number) => (
+                <p key={i}>
+                  {a.reason} · {a.points} XP
                 </p>
+              ))}
+            {picked.work.map((w: Row) => (
+              <div key={w.id}>
+                {w.title} · {w.minutes} min
               </div>
             ))}
-            <a href="#Quizzes">Inspect quiz history →</a>
-          </section>
-        </>
-      )}
+          </>
+        ) : (
+          <p>No recorded days in this range.</p>
+        )}
+      </div>
+      <section className="panel stack">
+        <h2>Study time by subject</h2>
+        <p>
+          Logged minutes for the selected dates and goal. Expand a subject for
+          its original activity records.
+        </p>
+        {studyTime.size === 0 && (
+          <p>Choose a study subject when reporting a session.</p>
+        )}
+        {Array.from(studyTime)
+          .sort((a, b) => b[1].minutes - a[1].minutes)
+          .map(([id, group]) => (
+            <details key={id}>
+              <summary>
+                {group.title} · {group.minutes} min
+              </summary>
+              {group.sessions.map((r) => (
+                <div className="line" key={r.id}>
+                  {r.date} · {r.title} · {r.minutes} min{" "}
+                  {r.subject_title && " · " + r.subject_title} {r.note}
+                </div>
+              ))}
+            </details>
+          ))}
+      </section>
+      <section className="panel stack">
+        <h2>Knowledge by part</h2>
+        <label>
+          Subject
+          <select value={subject} onChange={(e) => pickSubject(e.target.value)}>
+            <option value="">All subjects</option>
+            {[
+              ...new Map(
+                data.parts.map((p) => [p.subject_id, p.subject]),
+              ).entries(),
+            ].map(([id, s]) => (
+              <option value={id} key={id}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <LearningCharts topics={topics} dates={days.map((d) => d.date)} />
+        {sorted.length >= 2 && (
+          <p>
+            Strongest · {sorted.at(-1)?.title}　Lowest · {sorted[0].title}
+          </p>
+        )}
+        {topics.map((p) => (
+          <div key={p.id}>
+            <b>{p.title}</b>
+            <progress
+              aria-label={p.title + " mastery"}
+              max={100}
+              value={p.mastery ?? 0}
+            />
+            <p>
+              {p.count} sessions · mastery {p.mastery ?? "—"} · retention{" "}
+              {p.retention ?? "—"}
+            </p>
+          </div>
+        ))}
+        <a href="#Quizzes">Inspect quiz history →</a>
+      </section>
     </div>
   );
 }

@@ -43,8 +43,22 @@ class Planner(TestCase):
         a = write(o, dict(kind="report", task=t["id"]))
         self.assertEqual(aggregate(o)["xp"], 10)
         self.assertEqual(aggregate(o)["xp"], 10)
+        self.client.force_login(o)
+        stats = self.client.get("/api/v1/insights?view=achievements").json()
+        self.assertEqual(stats["rewards"][0]["xp"], 10)
+        self.assertNotIn("parts", stats)
+        self.assertEqual(len([a for a in stats["awards"] if a["sources"]]), 5)
+        self.assertFalse(
+            any(
+                "sources" in a
+                for a in self.client.get("/api/v1/insights?view=week").json()["awards"]
+            )
+        )
         write(o, dict(kind="correct", id=a["id"], version=1))
         self.assertEqual(aggregate(o)["xp"], 0)
+        updated = self.client.get("/api/v1/insights?view=achievements").json()
+        self.assertFalse(updated["rewards"])
+        self.assertFalse(any(a["sources"] for a in updated["awards"]))
 
     def test_import_reminder_and_protected_steps(self):
         from unittest.mock import patch

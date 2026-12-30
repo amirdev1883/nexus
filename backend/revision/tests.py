@@ -125,6 +125,50 @@ class Learning(TestCase):
         self.assertEqual(Grade.objects.count(), 2)
         self.assertEqual(snapshot()["parts"][0]["mastery"], 50)
         self.assertIsNone(snapshot()["parts"][0]["retention"])
+        o.preferences = {"masteryWindow": 10}
+        o.zone = "UTC"
+        o.save()
+        current = snapshot()["attempts"][0]
+        self.assertEqual(current["score"], 50)
+        self.assertEqual(current["rounds"][0]["current"], 50)
+        self.assertEqual(
+            current["rounds"][0]["submitted"],
+            dict(
+                algorithm="graded-mean-v1",
+                score=100,
+                graded=1,
+                total=1,
+                window=5,
+                zone="America/Toronto",
+                boundary="04:00",
+            ),
+        )
+
+    def test_ungraded_submission_remains_unknown_after_later_grading(self):
+        from .models import Attempt, Question
+
+        owner = Owner.objects.create(username="learner")
+        part = Part.objects.create(
+            title="Phases", subject=Subject.objects.create(title="Astronomy")
+        )
+        summary = Summary.objects.create(part=part, text="Orbit", origin="Owner")
+        item = Item.objects.create(
+            attempt=Attempt.objects.create(summary=summary),
+            question=Question.objects.create(
+                summary=summary,
+                kind="open",
+                solution=["Orbit"],
+                prompt="Explain the phases",
+                difficulty="Hard",
+            ),
+        )
+        write(owner, dict(kind="answer", id=item.id, version=1, response=["Orbit"]))
+        Grade.objects.create(item=item, points=75, reason="Review", origin="Test")
+        result = snapshot()["attempts"][0]
+        self.assertEqual(result["score"], 75)
+        record = result["rounds"][0]["submitted"]
+        self.assertIsNone(record["score"])
+        self.assertEqual((record["graded"], record["total"]), (0, 1))
 
     @patch.dict(os.environ, fixture)
     def test_matching_and_rounds(self):

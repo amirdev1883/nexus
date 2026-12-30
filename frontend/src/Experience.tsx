@@ -6,6 +6,7 @@ import {
   useState,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   type ReactNode,
 } from "react";
@@ -81,11 +82,13 @@ export function Palette({ pages }: { pages: string[] }) {
     [results, set] = useState<Row[]>([]),
     [error, fail] = useState(false);
   function open() {
+    if (ref.current?.open) return;
     ref.current?.showModal();
     search("");
     set([]);
   }
-  useEffect(() => {
+  // Register before the first authenticated paint, including after a reload.
+  useLayoutEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();

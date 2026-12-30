@@ -862,7 +862,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Difficulty
 - [x] Activity type
 - [x] Support daily, weekly, monthly, yearly and all-time views.
-- [ ] Allow me to open the underlying records behind calculated statistics.
+- [x] Allow me to open the underlying records behind calculated statistics.
 
 ## 30. AI Architecture and Cost Management
 - [x] Create a centralized AI service layer.

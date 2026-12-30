@@ -630,20 +630,20 @@ export function Revision({ page }: { page: string }) {
                   </div>
                 )}
                 {attempt.rounds.map((r: Row) => {
-                  const scores = questions.filter(
-                    (i) => i.batch === r.number && i.points !== null,
-                  );
                   return (
                     <p key={r.number}>
-                      Round {r.number} · {r.seconds}s{" "}
-                      {r.minutes > 0 ? "of " + r.minutes + " min" : ""} ·{" "}
-                      {score(
-                        scores.length
-                          ? Math.round(
-                              scores.reduce((n, i) => n + i.points, 0) /
-                                scores.length,
-                            )
-                          : null,
+                      Round {r.number} · {r.date && r.date + " · "}
+                      {r.seconds}s{" "}
+                      {r.minutes > 0 ? "of " + r.minutes + " min" : ""} ·
+                      Current {score(r.current)}
+                      {r.submitted && (
+                        <>
+                          <br />
+                          At submission · {score(r.submitted.score)} ·{" "}
+                          {r.submitted.graded} of {r.submitted.total} graded ·{" "}
+                          {r.submitted.zone} · {r.submitted.boundary} reset ·
+                          mastery window {r.submitted.window}
+                        </>
                       )}
                     </p>
                   );
