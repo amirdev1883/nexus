@@ -75,7 +75,7 @@ class RepositoryChecks(unittest.TestCase):
     def test_audit_matches_baseline_and_open_items(self):
         ledger = read("docs/TASKS.md").splitlines()
         audit = read("docs/REQUIREMENTS_AUDIT.md")
-        ids = re.findall(r"^\| NX-(\d+) \| (\d+) \| (.+?) \| ", audit, re.M)
+        ids = re.findall(r"^\| NX-(\d+) \| (\d+) \| (.+?) \| ", audit, re.MULTILINE)
         self.assertEqual(len(ids), 177)
         self.assertEqual(len({i for i, _, _ in ids}), len(ids))
         indexed = {(section, text) for _, section, text in ids}
