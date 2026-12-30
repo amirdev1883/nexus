@@ -78,7 +78,11 @@ function SettingsPage({
             boundary: String(f.get("boundary")),
             preferences: {
               ...p,
-              displayName: String(f.get("displayName")),
+              displayName: String(f.get("displayName")).trim(),
+              location: String(f.get("location")).trim(),
+              background: String(f.get("background")).trim(),
+              backupHours: Number(f.get("backupHours")),
+              allowPlainExport: f.has("allowPlainExport"),
               hide: f.getAll("hide").map(String),
               theme: String(f.get("theme")),
               accent: String(f.get("accent")),
@@ -123,6 +127,29 @@ function SettingsPage({
             placeholder={owner.name}
           />
         </label>
+        <details>
+          <summary>Private profile</summary>
+          <p>
+            These optional details stay in this installation and its exports.
+            They are excluded from mentor context.
+          </p>
+          <label>
+            Location
+            <input
+              name="location"
+              maxLength={100}
+              defaultValue={String(p.location ?? "")}
+            />
+          </label>
+          <label>
+            Background and commitments
+            <textarea
+              name="background"
+              maxLength={1500}
+              defaultValue={String(p.background ?? "")}
+            />
+          </label>
+        </details>
         <p>
           Adjust when a new day begins. Recorded days keep their original dates.
         </p>
@@ -395,6 +422,32 @@ function SettingsPage({
           Request AI interpretation of new period totals automatically when
           permitted
         </label>
+        <h2>Backup and export</h2>
+        <label>
+          Encrypted backup interval (hours)
+          <select name="backupHours" defaultValue={Number(p.backupHours ?? 24)}>
+            {[6, 12, 24].map((h) => (
+              <option key={h}>{h}</option>
+            ))}
+          </select>
+        </label>
+        <p>
+          The backup service checks every five minutes while running. Shorter
+          intervals use more disk space. Check age and free space with{" "}
+          <code>./nexus health</code>.
+        </p>
+        <label>
+          <input
+            name="allowPlainExport"
+            type="checkbox"
+            defaultChecked={p.allowPlainExport !== false}
+          />{" "}
+          Allow local plaintext export with <code>./nexus export NAME</code>
+        </label>
+        <p>
+          Exports include private records and original files. Turning this off
+          preserves existing exports and encrypted backups.
+        </p>
         <button className="primary">Save preferences</button>
       </form>
     </>
@@ -542,6 +595,7 @@ function App() {
             onClick={() =>
               act(async () => {
                 await api("auth/logout", {});
+                sessionStorage.removeItem("nexus-focus");
                 location.reload();
               })
             }
@@ -592,6 +646,7 @@ function App() {
                 />
               ) : (
                 <Planning
+                  key={page}
                   page={page}
                   name={String(p.displayName || owner.name)}
                 />

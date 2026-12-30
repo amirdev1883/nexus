@@ -38,8 +38,9 @@ export async function api<T = unknown>(
   if (!r.ok) {
     if (r.status === 403 && path !== "auth/login") window.location.reload();
     throw new Error(
-      result?.detail ??
-        result?.errors?.join(" ") ??
+      (Array.isArray(result?.errors) && result.errors.length
+        ? result.errors.join(" ")
+        : result?.detail) ??
         (result
           ? Object.values(result).join(" ")
           : "Request failed. Please retry."),

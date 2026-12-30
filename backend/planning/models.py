@@ -71,7 +71,11 @@ class Step(Entry):
             seen = {self.pk}
             node = getattr(self, field)
             while node:
-                if node.pk in seen or node.goal_id != self.goal_id:
+                if (
+                    node.pk in seen
+                    or node.goal_id != self.goal_id
+                    or (node.archived and not self.archived)
+                ):
                     raise ValidationError("Roadmap cycle or mismatched goal.")
                 seen.add(node.pk)
                 node = getattr(node, field)

@@ -23,6 +23,8 @@ import {
   minutes,
 } from "./ui";
 export interface Plan {
+  has_more: boolean;
+  page_days: string[];
   today: string;
   days: Row[];
   activities: Row[];
@@ -61,8 +63,27 @@ function Clock({ zone }: { zone: string }) {
 }
 const target: Field = ["target", "Target date", "date"];
 export function Planning({ page, name }: { page: string; name: string }) {
-  const { data, submit, message } = useData<Plan>("planning/dashboard");
   const [query, find] = useState("");
+  const [offset, browse] = useState(0);
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setTerm(query.trim());
+      browse(0);
+    }, 260);
+    return () => clearTimeout(t);
+  }, [query]);
+  const view =
+    page === "Dashboard"
+      ? "home"
+      : page === "Daily Planner"
+        ? "planner"
+        : page === "History"
+          ? "history&offset=" + offset + "&term=" + encodeURIComponent(term)
+          : "goals";
+  const { data, submit, message } = useData<Plan>(
+    "planning/dashboard?view=" + view,
+  );
   const prefs = useContext(Experience);
   if (!data) return <>{message}Preparing your workspace…</>;
   const { today, days, activities, tasks, routines, steps, goals } = data;
@@ -77,6 +98,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
             ["High", "Normal", "Low"].indexOf(b.priority),
       );
   const done = active.filter((t) => t.completion).length;
+  const required = active.filter((t) => !t.optional);
   const roadmap = steps.filter((s) => !s.archived);
   const studySubject: Field = [
     "subject",
@@ -85,12 +107,18 @@ export function Planning({ page, name }: { page: string; name: string }) {
     data.subjects,
   ];
   function send(kind: string, d: object = {}, item?: Row) {
-    return submit({ kind, today, ...(item ? refOf(item) : {}), ...d }).then(
-      (ok) => {
-        if (ok && kind === "report" && prefs.sound) beep();
-        return ok;
-      },
-    );
+    const step = "step" in d ? steps.find((s) => s.id === d.step) : undefined;
+    return submit({
+      kind,
+      today,
+      ...(item ? refOf(item) : {}),
+      ...(step ? { targetVersion: step.version } : {}),
+      ...d,
+    }).then((ok) => {
+      if (ok) window.dispatchEvent(new Event("nexus-plan-changed"));
+      if (ok && kind === "report" && prefs.sound) beep();
+      return ok;
+    });
   }
   function edit(
     kind: string,
@@ -142,7 +170,9 @@ export function Planning({ page, name }: { page: string; name: string }) {
           disabled={!!t.blocked && !a}
           aria-label={(a ? "Undo " : "Complete ") + t.title}
           onClick={() =>
-            a ? send("correct", {}, a) : send("report", { [kind]: t.id })
+            a
+              ? send("correct", {}, a)
+              : send("report", { [kind]: t.id, targetVersion: t.version })
           }
         >
           {a && <Check />}
@@ -204,7 +234,11 @@ export function Planning({ page, name }: { page: string; name: string }) {
                   "report",
                   [minutes, studySubject, note],
                   undefined,
-                  { [kind]: t.id, minutes: t.minutes },
+                  {
+                    [kind]: t.id,
+                    minutes: t.minutes,
+                    targetVersion: t.version,
+                  },
                   "Log time and complete",
                 )}
               {!a && archive(kind, t)}
@@ -307,7 +341,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
                 (i: Row) => (i.optional ? "?" : "") + i.title + "|" + i.minutes,
               )
               .join("\n")
-          : "Review and quiz|30\nMain goal|45\nSecurity news|5\nTechnology news|5\nPersonal planning|10\n?Side goals|20",
+          : "Review|30\nMain goal|45\nPlan tomorrow|10\n?Explore|20",
       },
     );
   }
@@ -348,7 +382,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
   const history = (limit: number) =>
     activities
       .filter((a) =>
-        (a.title + " " + a.subject_title)
+        (a.title + " " + a.subject_title + " " + a.note)
           .toLowerCase()
           .includes(query.toLowerCase()),
       )
@@ -449,10 +483,7 @@ export function Planning({ page, name }: { page: string; name: string }) {
                     ? "Rest day"
                     : day.progress == null
                       ? "No required activities"
-                      : done +
-                        (done === 1
-                          ? " activity complete"
-                          : " activities complete")
+                      : `${required.filter((t) => t.completion).length} of ${required.length} required · weighted`
                 }
               />
             </a>
@@ -482,6 +513,28 @@ export function Planning({ page, name }: { page: string; name: string }) {
       ) : page === "Daily Planner" ? (
         <>
           {list}
+          {[...tasks, ...routines].some((r) => r.archived) && (
+            <details className="panel">
+              <summary>Archived tasks and routines</summary>
+              {tasks
+                .filter((t) => t.archived)
+                .map((t) => (
+                  <div className="line" key={t.id}>
+                    {t.title}
+                    {archive("task", t)}
+                  </div>
+                ))}
+              {routines
+                .filter((t) => t.archived)
+                .map((t) => (
+                  <div className="line" key={t.id}>
+                    {t.title}
+                    {routine(t)}
+                    {archive("routine", t)}
+                  </div>
+                ))}
+            </details>
+          )}
           <section className="panel stack">
             <div className="row">
               <h2>Routine library</h2>
@@ -503,7 +556,9 @@ export function Planning({ page, name }: { page: string; name: string }) {
                   </div>
                   <button
                     className="push"
-                    onClick={() => send("apply", { routine: r.id })}
+                    onClick={() =>
+                      send("apply", { routine: r.id, targetVersion: r.version })
+                    }
                   >
                     Apply today
                   </button>
@@ -521,27 +576,45 @@ export function Planning({ page, name }: { page: string; name: string }) {
             value={query}
             onChange={(e) => find(e.target.value)}
           />
+          <div className="row">
+            <button
+              disabled={!offset}
+              onClick={() => browse(Math.max(0, offset - 30))}
+            >
+              Newer days
+            </button>
+            <small>Page {offset / 30 + 1} · Up to 30 recorded days</small>
+            <button
+              disabled={!data.has_more}
+              onClick={() => browse(offset + 30)}
+            >
+              Older days
+            </button>
+          </div>
+          {!data.page_days.length && <p>No matching records.</p>}
           {history(activities.length)}
-          {days.map((d) => (
-            <details key={d.id}>
-              <summary>
-                {d.date} ·{" "}
-                {d.rest
-                  ? "Rest"
-                  : d.progress == null
-                    ? "No required tasks"
-                    : d.progress + "%"}
-              </summary>
-              {tasks
-                .filter((t) => t.day_id === d.id)
-                .map((t) => (
-                  <p key={t.id}>
-                    {t.title} ·{" "}
-                    {t.completion ? "Done" : t.archived ? "Archived" : "Open"}
-                  </p>
-                ))}
-            </details>
-          ))}
+          {days
+            .filter((d) => data.page_days.includes(d.id))
+            .map((d) => (
+              <details key={d.id}>
+                <summary>
+                  {d.date} ·{" "}
+                  {d.rest
+                    ? "Rest"
+                    : d.progress == null
+                      ? "No required tasks"
+                      : d.progress + "%"}
+                </summary>
+                {tasks
+                  .filter((t) => t.day_id === d.id)
+                  .map((t) => (
+                    <p key={t.id}>
+                      {t.title} ·{" "}
+                      {t.completion ? "Done" : t.archived ? "Archived" : "Open"}
+                    </p>
+                  ))}
+              </details>
+            ))}
         </section>
       ) : (
         <>
@@ -583,6 +656,19 @@ export function Planning({ page, name }: { page: string; name: string }) {
                       />
                     )}
                     <div>{tree(g)}</div>
+                    {steps.some((s) => s.goal_id === g.id && s.archived) && (
+                      <details>
+                        <summary>Archived steps</summary>
+                        {steps
+                          .filter((s) => s.goal_id === g.id && s.archived)
+                          .map((s) => (
+                            <div className="line" key={s.id}>
+                              {s.title}
+                              {archive("step", s)}
+                            </div>
+                          ))}
+                      </details>
+                    )}
                     <details>
                       <summary>Timeline and logged time</summary>
                       <p>

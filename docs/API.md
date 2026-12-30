@@ -1,5 +1,12 @@
 # API design
 
+## Dashboard projections
+
+`GET planning/dashboard?view=home` returns today's plan, recent activities and linked steps. Planner and goals use `view=planner` or `view=goals`. Use `view=history&offset=0&term=...` for 30 recorded dates at a time, newest first. Read `page_days` and `has_more`. The current day can appear separately. Search covers activity title, subject snapshot and notes. Only unfiltered snapshots promise complete historical totals. Pass `targetVersion` with a task or step report and routine application to reject stale actions. Changes use the existing idempotency and version protocol.
+
+`GET insights?view=week` returns at most seven recent daily aggregates with session counts, part count and the latest eligible score alongside lifetime XP and mastery. Full insights retain the detailed records. Extras returns separate archived events and challenges.
+
+
 The application uses a same-origin REST API under `/api/v1/` served by
 Django REST Framework. See the authenticated `/api/v1/schema` for live paths. Use POST for domain writes with a unique UUID Idempotency-Key, the current record version for updates and an X-CSRFToken from the nexus_csrf cookie. File upload and session routes use CSRF without a receipt. Preferences are returned by auth/session and saved with POST preferences.
 

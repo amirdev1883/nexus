@@ -96,3 +96,61 @@ class Planner(TestCase):
         self.assertEqual(recorded["minutes"], 15)
         write(owner, dict(kind="correct", id=report["id"], version=1))
         self.assertEqual(aggregate(owner)["days"][-1]["work"], [])
+
+    def test_required_rounding_and_stale_completion(self):
+        from core.http import Conflict
+        from core.insights import aggregate
+
+        o = Owner.objects.create(username="example")
+        first = write(o, dict(kind="task", title="First", weight=999))
+        second = write(o, dict(kind="task", title="Second", weight=1))
+        write(o, dict(kind="report", task=first["id"]))
+        self.assertEqual(snapshot(o)["days"][0]["progress"], 99)
+        self.assertEqual(aggregate(o)["xp"], 0)
+        write(o, dict(kind="task", id=second["id"], version=1, title="Replaced title"))
+        with self.assertRaises(Conflict):
+            write(o, dict(kind="report", task=second["id"], targetVersion=1))
+        write(o, dict(kind="report", task=second["id"], targetVersion=2))
+        self.assertEqual(aggregate(o)["xp"], 10)
+
+    def test_schedule_conflict_on_restore(self):
+        from rest_framework.exceptions import ValidationError
+
+        from .models import Routine
+
+        o = Owner.objects.create(username="planner")
+        template = dict(kind="routine", title="Study", days="12345", lines="Read|30")
+        original = write(o, template.copy())
+        write(o, dict(kind="routine", id=original["id"], version=1, archived=True))
+        write(o, {**template, "title": "Alternative"})
+        with self.assertRaises(ValidationError):
+            write(o, dict(kind="routine", id=original["id"], version=2, archived=False))
+        self.assertEqual(Routine.objects.filter(archived=False).count(), 1)
+
+    def test_paged_history_and_home(self):
+        from datetime import timedelta
+
+        from .models import Activity, Day
+        from .service import today
+
+        o = Owner.objects.create(username="history")
+        d = today(o)
+        for i in range(1, 36):
+            past = Day.objects.create(
+                date=d.date - timedelta(days=i), zone=o.zone, reset=o.boundary
+            )
+            Activity.objects.create(day=past, title=f"Day {i}", minutes=3)
+        self.client.force_login(o)
+
+        def view(query):
+            return self.client.get("/api/v1/planning/dashboard?view=" + query).json()
+
+        front = view("home")
+        self.assertEqual(len(front["activities"]), 4)
+        self.assertLessEqual(len(front["days"]), 5)
+        self.assertTrue(view("history")["has_more"])
+        self.assertEqual(len(view("history&offset=30")["page_days"]), 6)
+        self.assertEqual(len(view("history&term=Day%2035")["activities"]), 1)
+        week = self.client.get("/api/v1/insights?view=week").json()
+        self.assertEqual(len(week["days"]), 7)
+        self.assertNotIn("work", week["days"][0])

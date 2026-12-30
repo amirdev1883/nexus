@@ -1,5 +1,10 @@
 # Engineering handoff
 
+## Core refinement checkpoint
+
+Review audit #14 before the dependent core workflow changes. No schema change. Test only in disposable roots. The installed copy remains separate. Continue learning evidence and desktop verification using the [audit](REQUIREMENTS_AUDIT.md).
+
+
 Current work starts on `audit/remaining-requirements` at reviewed base 2d3881a. PR #13 is merged. See [audit](REQUIREMENTS_AUDIT.md). The verified first readiness checkpoint is 74c6fe4. Review the [status](DEVELOPMENT_STATUS.md), [decisions](DECISIONS.md), [tests](TEST_RESULTS.md), [issues](KNOWN_ISSUES.md) and [ledger](TASKS.md) together.
 
 ## Current review order

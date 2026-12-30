@@ -243,10 +243,12 @@ def snapshot(o):
     return dict(
         today=now().astimezone(ZoneInfo(o.zone)).date(),
         events=events,
+        archived_events=rows(Event.objects.filter(archived=True)),
+        archived_challenges=rows(Challenge.objects.filter(archived=True)),
         milestones=milestones,
         reminders=reminders(o),
         challenges=rows(Challenge.objects.filter(archived=False).order_by("-date")),
-        goals=rows(Goal.objects.filter(archived=False)),
+        goals=rows(Goal),
         feeds=rows(Feed),
         briefs=rows(NewsBrief.objects.order_by("-created")[:10]),
         jobs=rows(Job.objects.filter(kind="news").order_by("-created")[:10], "args"),

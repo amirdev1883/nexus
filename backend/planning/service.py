@@ -2,11 +2,11 @@ from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils.timezone import now
 
 from core.domain import require, rows, save
-from core.http import locked
+from core.http import Conflict, locked
 from knowledge.models import Subject
 
 from .models import Activity, Day, Goal, Routine, Step, Task
@@ -55,19 +55,55 @@ def today(o):
 def progress(tasks, done):
     items = [t for t in tasks if not t["optional"] and not t["archived"]]
     total = sum(t["weight"] for t in items)
-    return (
-        round(100 * sum(t["weight"] for t in items if t["id"] in done) / total)
-        if total
-        else None
-    )
+    return percentage(sum(t["weight"] for t in items if t["id"] in done), total)
 
 
-def snapshot(o):
+def percentage(done: int, total: int) -> int | None:
+    if not total:
+        return None
+    if done == total:
+        return 100
+    return min(99, round(100 * done / total))
+
+
+def snapshot(o, *, view: str = "", offset: int = 0, term: str = "") -> dict:
     current = today(o)
-    acts = rows(Activity.objects.order_by("-created"))
+    activities = Activity.objects.order_by("-created", "-id")
+    plans = Day.objects.order_by("-date")
+    task_rows = Task.objects.all()
+    has_more = False
+    if view in ("home", "planner", "goals"):
+        recent = activities.values("pk")[:4]
+        activities = activities.filter(
+            Q(day=current)
+            | Q(step__isnull=False)
+            | Q(pk__in=recent)
+            | (Q(goal__isnull=False) if view == "goals" else Q())
+        )
+        plans = plans.filter(
+            Q(id=current.id)
+            | Q(id__in=Activity.objects.filter(pk__in=recent).values("day_id"))
+        )
+        task_rows = task_rows.filter(day=current)
+    elif view == "history":
+        if term:
+            matching = activities.filter(
+                Q(title__icontains=term)
+                | Q(subject_title__icontains=term)
+                | Q(note__icontains=term)
+            )
+            plans = plans.filter(pk__in=matching.values("day_id"))
+        window = list(plans.values_list("pk", flat=True)[offset : offset + 31])
+        has_more = len(window) > 30
+        plans = Day.objects.filter(id__in=set(window[:30]) | {current.id}).order_by(
+            "-date"
+        )
+        task_rows = task_rows.filter(day_id__in=window[:30])
+        activities = activities.filter(day_id__in=window[:30])
+    acts = rows(activities)
     done = {a["task_id"] or a["step_id"]: a for a in acts if not a["corrected"]}
-    tasks = rows(Task)
-    days = rows(Day.objects.order_by("-date"))
+    tasks = rows(task_rows)
+    days = rows(plans)
     by_day = {}
     for task in tasks:
         by_day.setdefault(task["day_id"], []).append(task)
@@ -89,12 +125,14 @@ def snapshot(o):
         g["progress"] = (
             g["manual"]
             if g["manual"] is not None
-            else round(100 * sum(bool(s["completion"]) for s in leaves) / len(leaves))
+            else percentage(sum(bool(s["completion"]) for s in leaves), len(leaves))
             if leaves
             else None
         )
     return dict(
         today=current.id,
+        has_more=has_more,
+        page_days=window[:30] if view == "history" else [],
         days=days,
         tasks=tasks,
         steps=steps,
@@ -143,15 +181,21 @@ def write(o, d):
             d["items"] = items
         else:
             d.pop("items", None)
-        if d.get("days"):
-            require(all(c in "1234567" for c in d["days"]), "Use weekdays 1 through 7.")
+        previous = Routine.objects.get(pk=d["id"]) if d.get("id") else None
+        days = d.get("days", previous.days if previous else "")
+        if days and not d.get("archived", previous.archived if previous else False):
+            require(
+                all(c in "1234567" for c in days) and len(set(days)) == len(days),
+                "Use each weekday from 1 through 7 once.",
+            )
             for r in Routine.objects.filter(archived=False).exclude(pk=d.get("id")):
-                require(
-                    not set(d["days"]) & set(r.days), "A weekday already has a routine."
-                )
+                require(not set(days) & set(r.days), "A weekday already has a routine.")
         return save(Routine, d, common + " days items")
     if kind == "apply":
-        return apply(day, Routine.objects.get(id=d["routine"], archived=False))
+        routine = Routine.objects.get(id=d["routine"], archived=False)
+        if routine.version != d.get("targetVersion", routine.version):
+            raise Conflict()
+        return apply(day, routine)
     if kind == "rest":
         row = locked(Day, d)
         require(row == day, "Choose today.")
@@ -189,6 +233,11 @@ def write(o, d):
         goal.save()
         return
     if kind == "step":
+        if d.get("goal") and not d.get("id"):
+            require(
+                Goal.objects.filter(id=d["goal"], archived=False).exists(),
+                "Select an active goal.",
+            )
         if d.get("archived"):
             require(
                 not Step.objects.filter(parent_id=d["id"], archived=False).exists(),
@@ -235,6 +284,8 @@ def write(o, d):
         None if task else step.goal if step else Goal.objects.filter(main=True).first()
     )
     if obj:
+        if d.get("targetVersion", obj.version) != obj.version:
+            raise Conflict()
         d["title"] = obj.title
     subject = (
         Subject.objects.get(pk=d["subject"], archived=False)

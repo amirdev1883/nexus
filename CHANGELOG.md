@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · local workflow refinements
+
+- Smaller dashboard responses and paginated history. Correct stale task submissions, archived routine conflicts and near-complete weights. Recover archived tasks, goal steps, events and challenges. Keep the timer across navigation in the same tab.
+- Add private profile fields, configurable encrypted backup interval and an owner switch for portable plaintext exports. No schema change.
+
+
 ## Unreleased
 
 ### Phase 0 — Project governance and architecture

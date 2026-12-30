@@ -41,6 +41,7 @@ export function useData<T>(path: string) {
     window.addEventListener("focus", sync);
     const t = setInterval(sync, 60000);
     return () => {
+      ++request.current;
       clearInterval(t);
       window.removeEventListener("focus", sync);
     };
@@ -110,6 +111,7 @@ export function Form({
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
+    opened = useRef(submit),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
@@ -118,6 +120,9 @@ export function Form({
         className={primary ? "primary" : ""}
         onClick={() => {
           setError("");
+          // Keep the record version that the owner actually saw until the dialog closes.
+          opened.current = submit;
+          ref.current?.querySelector("form")?.reset();
           ref.current?.showModal();
         }}
       >
@@ -135,10 +140,12 @@ export function Form({
             );
             fields.forEach(([key, , type]) => {
               if (type === "checkbox") values[key] = Boolean(values[key]);
+              if (key === "minutes" && values[key] === "" && type === "number")
+                values[key] = 0;
             });
             setBusy(true);
             try {
-              if (await submit(values)) {
+              if (await opened.current(values)) {
                 form.reset();
                 ref.current?.close();
               } else

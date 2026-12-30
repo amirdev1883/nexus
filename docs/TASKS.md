@@ -36,15 +36,15 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Meaningful gamification
 - [ ] Reliability
 - [x] Privacy
-- [ ] Performance
+- [x] Performance
 - [x] Minimal manual data entry
 - [ ] The application should feel like a premium, futuristic personal command center that I genuinely enjoy using every day.
 
 ## 2. Personal Context
-- [ ] Support an owner who studies technical subjects, pursues professional development and balances learning with changing availability. Keep identity, location, background, interests, commitments, goals and progress editable within the installation. Never bundle an actual owner's profile or history.
+- [x] Support an owner who studies technical subjects, pursues professional development and balances learning with changing availability. Keep identity, location, background, interests, commitments, goals and progress editable within the installation. Never bundle an actual owner's profile or history.
 - [x] Support interests including cybersecurity, artificial intelligence, AI security, cloud computing, computer networking, software engineering, computer science and professional certifications. Allow entirely different interests without application changes.
 - [x] An owner can choose an external learning path as the main objective while continuously revising earlier knowledge. Changes in work, study, examinations and available time should inform planning without rewriting earlier days.
-- [ ] Do not hardcode circumstances, subjects, platforms or learning objectives. All personal information, preferences and objectives must remain editable.
+- [x] Do not hardcode circumstances, subjects, platforms or learning objectives. All personal information, preferences and objectives must remain editable.
 
 ## 3. Fundamental Architectural Principles
 - [x] This application will evolve continuously.
@@ -1017,7 +1017,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Handle concurrent edits and synchronization failures safely.
 
 ## 35. Settings and Customization
-- [ ] Provide a comprehensive settings page.
+- [x] Provide a comprehensive settings page.
 - [x] Personal profile
 - [x] Timezone
 - [x] Daily reset time
@@ -1040,7 +1040,7 @@ Checked lines identify implemented behavior or a documented design decision revi
 - [x] Quiz preferences
 - [x] News sources
 - [x] Revision intervals
-- [ ] Backup and export preferences
+- [x] Backup and export preferences
 - [x] Avoid requiring code changes for ordinary customization.
 
 ## 36. Reliability and Testing

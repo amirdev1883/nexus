@@ -1,5 +1,10 @@
 # Test results
 
+## Core workflow checkpoint · 2026-12-30
+
+Isolated PostgreSQL 18 passed 30 Django tests, including the history window, weights, stale edits, backup intervals and export policy. Chromium passed 13 workflows after correcting a weekly widget that expected full activity arrays on compact responses. Synthetic year dashboard planning and insights JSON fell from 891,878 + 412,697 bytes to 3,686 + 1,224. The weekly response still computes lifetime totals on the server.
+
+
 Phase 0 · Five repository checks passed locally. GitHub job 162480476576
 failed before starting those checks. The replacement validates FETCH_HEAD
 against the event revision.

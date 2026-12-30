@@ -168,7 +168,30 @@ def aggregate(owner):
 @extend_schema(responses=OpenApiTypes.OBJECT)
 @api_view(["GET"])
 def insights(r):
-    return private(Response(aggregate(r.user)))
+    result = aggregate(r.user)
+    if r.query_params.get("view") == "week":
+        today = personal_date(r.user)
+        result["latest_score"] = next(
+            (d["scores"][-1] for d in reversed(result["days"]) if d["scores"]), None
+        )
+        result["days"] = [
+            {
+                "date": d["date"],
+                "minutes": d["minutes"],
+                "sessions": len(d["work"]),
+                "progress": d.get("progress"),
+                "rest": d["rest"],
+            }
+            for d in result["days"]
+            if 0 <= (today - d["date"]).days < 7
+        ]
+        if result["next"]:
+            result["next"] = {
+                key: result["next"][key] for key in ("id", "title", "due")
+            }
+        result["part_count"] = len(result.pop("parts"))
+        result.pop("goals")
+    return private(Response(result))
 
 
 @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)

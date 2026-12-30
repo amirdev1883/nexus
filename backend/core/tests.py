@@ -120,3 +120,36 @@ class Bootstrap(TestCase):
             with self.assertRaises(CommandError):
                 call_command("owner")
         self.assertEqual(Owner.objects.count(), 1)
+
+
+class BackupPreferences(TestCase):
+    def test_export_permission_and_cadence(self):
+        import os
+        import time
+        from unittest.mock import patch
+
+        from .management.commands.archive import Command
+
+        o = Owner.objects.create(
+            username="offline",
+            preferences={"allowPlainExport": False, "backupHours": 12},
+        )
+        with (
+            TemporaryDirectory() as tmp,
+            self.settings(BACKUPS=Path(tmp)),
+            patch("core.management.commands.archive.backup") as perform,
+        ):
+            with self.assertRaises(CommandError):
+                Command().handle("export", "sensitive")
+            self.assertFalse((Path(tmp) / "sensitive").exists())
+            archive = Path(tmp) / "20261201-000000-bbbbbbbb"
+            archive.mkdir()
+            (archive / "manifest").touch()
+            prior = time.time() - 3600 * 13
+            os.utime(archive, (prior, prior))
+            Command().handle("due", None)
+            perform.assert_called_once()
+            o.preferences["backupHours"] = 24
+            o.save()
+            Command().handle("due", None)
+            perform.assert_called_once()

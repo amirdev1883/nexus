@@ -184,8 +184,10 @@ class Command(BaseCommand):
 
     def handle(self, mode, path, **opts):
         if mode == "due":
-            if not Owner.objects.exists():
+            owner = Owner.objects.first()
+            if not owner:
                 return
+            hours = owner.preferences.get("backupHours", 24)
             last = max(
                 (
                     d.stat().st_mtime
@@ -194,7 +196,9 @@ class Command(BaseCommand):
                 ),
                 default=0,
             )
-            if datetime.now(UTC).timestamp() - last < 86400:
+            if datetime.now(UTC).timestamp() - last < 3600 * (
+                hours if hours in (6, 12, 24) else 24
+            ):
                 return
         if mode in ("backup", "due"):
             return backup()
@@ -204,6 +208,8 @@ class Command(BaseCommand):
             raise CommandError("Invalid directory")
         folder = settings.BACKUPS / path
         if mode == "export":
+            if Owner.objects.filter(preferences__allowPlainExport=False).exists():
+                raise CommandError("Plaintext export is disabled in Settings.")
             save(folder, None)
         else:
             load(
