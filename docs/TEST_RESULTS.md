@@ -79,3 +79,7 @@ for secondary subjects, practice exclusion and analysis with isolated responses.
 Eleven Chromium journeys passed including opening an assessment from Analytics. A final repeat at a65ca89 also passed all eleven in 45 seconds including malformed fragment recovery, subject attribution and the offline reading workflow. Three React render checks passed. The optional Three.js chunk still triggers the Vite size advisory.
 
 Compose at a65ca89 passed all 26 backend tests, the schema check and migration drift check. All seven gallery routes rendered at 1440 × 960 with no page errors or horizontal overflow. Refreshed dashboard and library screenshots and added the synthetic news brief.
+
+## Refinement baseline at 2d3881a
+
+26 backend checks passed on an isolated PostgreSQL cluster. The synthetic 366-day fixture transferred 891,878 decoded bytes from planning and 412,697 from insights. In three local Chromium reloads the dashboard appeared at 291, 273 and 280 ms. All 16 pages rendered at 1440 × 900 and 880 × 680. The annual chart has its own horizontal scroll region.

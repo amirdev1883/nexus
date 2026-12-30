@@ -1,6 +1,6 @@
 # Known issues and verification boundaries
 
-Current at Phase 9. The original SHA-256 checkout failure is resolved. PR #12 merged into main at 7389e02. Publication via SSH and PR creation are working. No repository settings changed.
+Current after PR #13. The existing owner installation is protected. Never use it for development, testing or recovery rehearsal. The original SHA-256 checkout failure is resolved. PR #12 merged into main at 7389e02. Publication via SSH and PR creation are working. No repository settings changed.
 
 ## Before personal adoption
 

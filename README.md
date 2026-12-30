@@ -30,6 +30,8 @@ of scope.
 
 See the [release checklist and screenshots](docs/ACCEPTANCE.md) and [stacked branch order](docs/HANDOFF.md).
 
+See the [requirements audit](docs/REQUIREMENTS_AUDIT.md) and [Phase 10 readiness review](docs/PHASE_10_READINESS.md).
+
 ## Start here
 
 | Document | Read it to understand |

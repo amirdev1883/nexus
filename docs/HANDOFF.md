@@ -1,10 +1,10 @@
 # Engineering handoff
 
-Current branch `feature/learning-and-coaching-evidence`. The verified first readiness checkpoint is 74c6fe4. Review the [status](DEVELOPMENT_STATUS.md), [decisions](DECISIONS.md), [tests](TEST_RESULTS.md), [issues](KNOWN_ISSUES.md) and [ledger](TASKS.md) together.
+Current work starts on `audit/remaining-requirements` at reviewed base 2d3881a. PR #13 is merged. See [audit](REQUIREMENTS_AUDIT.md). The verified first readiness checkpoint is 74c6fe4. Review the [status](DEVELOPMENT_STATUS.md), [decisions](DECISIONS.md), [tests](TEST_RESULTS.md), [issues](KNOWN_ISSUES.md) and [ledger](TASKS.md) together.
 
 ## Current review order
 
-Remote main at 7389e02 includes [PR #12](https://github.com/amirdev1883/nexus/pull/12) and matches the Phase 9 checkpoint. Review only the follow-up branch against main. The first follow-up commits cover on-demand documents (a4f1069), combined and offline revision (e9a5be0), dated evidence and coaching (53bceac), study guides and reading briefs (9180c13), subject minutes (1b62de9), component checks (f4ae7fd) and recall eligibility (a65ca89). No previous PR needs to be reopened or merged again. Check the current remote base and CI before manual review. Deployment is separate.
+Remote main at 7389e02 includes [PR #12](https://github.com/amirdev1883/nexus/pull/12) and matches the Phase 9 checkpoint. That follow-up has since merged in [PR #13](https://github.com/amirdev1883/nexus/pull/13). The first follow-up commits cover on-demand documents (a4f1069), combined and offline revision (e9a5be0), dated evidence and coaching (53bceac), study guides and reading briefs (9180c13), subject minutes (1b62de9), component checks (f4ae7fd) and recall eligibility (a65ca89). No previous PR needs to be reopened or merged again. Check the current remote base and CI before manual review. Deployment is separate.
 
 ## Historical branch dependencies
 
